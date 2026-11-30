@@ -1,0 +1,7 @@
+# vNext 实施状态
+
+2026-12-01，从 cc9153a 开始。本地开发提交按任务 ID 可用 git log --oneline 查找，实际文件可用 git show --stat 查看。规划原件及基线差异见 [本轮基线](BASELINE.md)。以下均为本轮执行记录。未列出的 backlog 任务沿用各自状态。
+
+## FND-01 · 基线复核
+
+A63、A64。实际文件为 docs/vnext/ 下的规划原件、BASELINE.md、IMPLEMENTATION_STATUS.md 和 backlog.json。运行命令、结果与设备边界逐项见 BASELINE.md。根 README 和原有两份附件保持原状。此项只有开发基线文档，切回原分支即可。后继 FND-02、FND-03。
