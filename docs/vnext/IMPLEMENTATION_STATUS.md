@@ -5,3 +5,7 @@
 ## FND-01 · 基线复核
 
 A63、A64。实际文件为 docs/vnext/ 下的规划原件、BASELINE.md、IMPLEMENTATION_STATUS.md 和 backlog.json。运行命令、结果与设备边界逐项见 BASELINE.md。根 README 和原有两份附件保持原状。此项只有开发基线文档，切回原分支即可。后继 FND-02、FND-03。
+
+## FND-02 · 架构和发布身份
+
+A60、A63。实际文件为 docs/adr/0001-vnext-local.md、scripts/verify-dev-identity.mjs。node scripts/verify-dev-identity.mjs android/app/build/outputs/apk/debug/output-metadata.json 通过；apksigner 与文件 SHA-256 实测见 ADR。真机旧签名覆盖升级 BLOCKED_EXTERNAL。本项未更改包名、origin 或存储，回退只移除开发检查。

@@ -41,7 +41,7 @@
       "title": "固化重构 ADR 与发布红线",
       "phase": "M0",
       "priority": "P0",
-      "status": "planned",
+      "status": "done",
       "owner": "Codex",
       "depends_on": [
         "FND-01"
