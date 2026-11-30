@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -33,16 +33,41 @@ function offlineManifest(native: boolean, base: string): Plugin {
     },
   }
 }
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const native = mode.startsWith('native')
   const cloud = mode.includes('cloud')
   const base = native ? './' : '/health-water-app/'
-  if (mode !== 'development' && !existsSync('public/models/movenet/model.json'))
+  const localEdition = mode.includes('vnext')
+  const keys = [
+    'VITE_FIREBASE_API_KEY',
+    'VITE_FIREBASE_AUTH_DOMAIN',
+    'VITE_FIREBASE_PROJECT_ID',
+    'VITE_FIREBASE_APP_ID',
+  ]
+  const env = cloud ? loadEnv(mode, process.cwd(), 'VITE_FIREBASE_') : {}
+  const configured = cloud && keys.every((key) => Boolean(env[key]))
+  const poseBundled = [
+    'public/models/movenet/model.json',
+    ...Object.keys(JSON.parse(readFileSync('scripts/pose-assets.lock.json', 'utf8'))).map(
+      (name) => 'public/models/movenet/' + name,
+    ),
+    ...['', '-simd', '-threaded-simd'].map((s) => 'public/wasm/tfjs-backend-wasm' + s + '.wasm'),
+  ].every((file) => existsSync(file))
+  if (command === 'build' && !localEdition && !poseBundled)
     throw new Error('缺少离线识别资源，请先运行 npm run assets:pose')
   return {
     base,
     plugins: [react(), offlineManifest(native, base)],
-    define: { __CLOUD_ENABLED__: JSON.stringify(cloud) },
+    define: {
+      __CLOUD_ENABLED__: JSON.stringify(cloud),
+      __CLOUD_CONFIGURED__: JSON.stringify(configured),
+      __VNEXT_ENABLED__: JSON.stringify(localEdition),
+      __POSE_BUNDLED__: JSON.stringify(poseBundled),
+      ...Object.fromEntries(
+        keys.map((key) => ['import.meta.env.' + key, JSON.stringify(configured ? env[key] : '')]),
+      ),
+    },
+
     resolve: { alias: { '@mediapipe/pose': path.resolve('src/mediapipe-pose-shim.js') } },
     build: { target: 'es2022', reportCompressedSize: true, manifest: true },
   }

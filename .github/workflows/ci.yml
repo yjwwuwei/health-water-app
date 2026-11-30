@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [web, cloud, native, native-cloud]
+        mode: [web, cloud, native, native-cloud, vnext, native-vnext]
     env:
       VITE_FIREBASE_PROJECT_ID: demo-water-${{ matrix.mode }}
       VITE_FIREBASE_AUTH_DOMAIN: demo-water-${{ matrix.mode }}.invalid

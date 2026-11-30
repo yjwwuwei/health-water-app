@@ -508,4 +508,7 @@ export class Repository implements RepositoryPort {
     return true
   }
 }
-export const repository = new Repository()
+export const repository = new Repository(
+  undefined,
+  typeof __VNEXT_ENABLED__ !== 'undefined' && __VNEXT_ENABLED__,
+)

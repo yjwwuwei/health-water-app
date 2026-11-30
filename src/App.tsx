@@ -22,7 +22,7 @@ import {
 } from './core/types'
 import { ledger as repo } from './app/services'
 import { readLegacy } from './data/migration'
-import { nativeAndroid } from './platform/reminders'
+import { capabilities } from './app/capabilities'
 import { saveJson } from './platform/files'
 import { Modal } from './ui/Modal'
 import { useSync } from './ui/useSync'
@@ -74,7 +74,8 @@ export default function App() {
   const request = useRef(0)
   const fileRef = useRef<HTMLInputElement>(null)
   const fileTarget = useRef<ImportTarget | null>(null)
-  const sync = useSync(profile, __CLOUD_ENABLED__ && ready)
+  const features = capabilities(poseEnabled)
+  const sync = useSync(profile, features.cloud && ready)
   const switchProfile = useCallback(
     (next: Profile) => {
       if (activeProfile.current === next) return
@@ -444,7 +445,7 @@ export default function App() {
                 </button>
               </section>
             </div>
-            {poseEnabled && (
+            {features.pose && (
               <button className="card feature-link" onClick={() => setPoseOpen(true)}>
                 <span>✧ 趣味姿势打卡</span>
                 <span>试一试 →</span>
@@ -511,7 +512,7 @@ export default function App() {
                   <input
                     type="checkbox"
                     aria-label="开启饮水提醒"
-                    disabled={!nativeAndroid}
+                    disabled={!features.reminders}
                     checked={reminders.enabled}
                     onChange={(e) =>
                       void perform(() => updateReminders({ ...reminders, enabled: e.target.checked }))
@@ -521,7 +522,7 @@ export default function App() {
                 </label>
               </div>
               <p className="muted">
-                {nativeAndroid
+                {features.reminders
                   ? '达标后今天不再提醒，明天自动恢复。系统节电可能使通知延迟。'
                   : '后台提醒在 Android 安装版中提供。网页版可以继续记录和查看历史。'}
               </p>
@@ -530,7 +531,7 @@ export default function App() {
                   开始时间
                   <input
                     type="time"
-                    disabled={!nativeAndroid}
+                    disabled={!features.reminders}
                     value={reminders.start}
                     onChange={(e) =>
                       void perform(() => updateReminders({ ...reminders, start: e.target.value }))
@@ -541,7 +542,7 @@ export default function App() {
                   结束时间
                   <input
                     type="time"
-                    disabled={!nativeAndroid}
+                    disabled={!features.reminders}
                     value={reminders.end}
                     onChange={(e) =>
                       void perform(() => updateReminders({ ...reminders, end: e.target.value }))
@@ -551,7 +552,7 @@ export default function App() {
                 <label>
                   提醒间隔
                   <select
-                    disabled={!nativeAndroid}
+                    disabled={!features.reminders}
                     value={reminders.intervalMinutes}
                     onChange={(e) =>
                       void perform(() =>
@@ -580,7 +581,8 @@ export default function App() {
                   <input
                     type="checkbox"
                     aria-label="显示趣味姿势打卡"
-                    checked={poseEnabled}
+                    disabled={!features.canEnablePose}
+                    checked={features.pose}
                     onChange={(e) => {
                       const enabled = e.target.checked
                       setPoseEnabled(enabled)
@@ -597,6 +599,9 @@ export default function App() {
                   <span />
                 </label>
               </div>
+              {!features.canEnablePose && (
+                <p className="caption">当前设备缺少相机接口或本地模型。可以手动记录。</p>
+              )}
               <p className="muted">抬手做个小互动。手动记录一直可用，识别不验证真实饮水，画面不会上传。</p>
             </section>
             <section className="card">
@@ -627,7 +632,9 @@ export default function App() {
                 >
                   导出迁移前原文
                 </button>
-                <button onClick={() => openCloud('legacy')}>导入旧云数据</button>
+                {features.legacyCloudImport && (
+                  <button onClick={() => openCloud('legacy')}>导入旧云数据</button>
+                )}
               </div>
               <input
                 ref={fileRef}
@@ -645,7 +652,10 @@ export default function App() {
                 备份包含个人饮水记录，请保存在你信任的位置。旧数据迁移不会删除原数据库。
               </p>
             </section>
-            {__CLOUD_ENABLED__ && (
+            {__CLOUD_ENABLED__ && !features.cloud && (
+              <p className="card">此构建未配置云服务，记录和备份保存在本机。</p>
+            )}
+            {features.cloud && (
               <section className="card">
                 <div className="section-heading">
                   <h2>账号与同步</h2>
@@ -685,7 +695,7 @@ export default function App() {
                 )}
               </section>
             )}
-            {__CLOUD_ENABLED__ && profile !== 'guest' && (
+            {features.cloud && profile !== 'guest' && (
               <section className="card">
                 <h2>一起保持规律</h2>
                 <p className="muted">

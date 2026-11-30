@@ -1,3 +1,4 @@
+import { capabilities } from './capabilities'
 import { useEffect } from 'react'
 import type { Profile } from '../core/types'
 import { errorMessage } from '../core/error'
@@ -7,7 +8,7 @@ export function useAccount(
   setMessage: (value: string) => void,
 ) {
   useEffect(() => {
-    if (!ready || !__CLOUD_ENABLED__) return
+    if (!ready || !capabilities().cloud) return
     let active = true
     let unsubscribe: (() => void) | undefined
     void import('../cloud/firebase')

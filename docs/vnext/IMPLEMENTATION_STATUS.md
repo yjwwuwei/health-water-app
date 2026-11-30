@@ -29,3 +29,7 @@ A08、A09、A10、A11、A15。contracts/time-vectors.json、tests/unit/time-faul
 ## FND-07 · 构建矩阵与证据
 
 A63、A64。.github/workflows/ci.yml 执行单元、Rules、生产 E2E、分变体 Chromium smoke、APK、独立模拟器 instrumentation 并上传报告。scripts/{scan-secrets.mjs,smoke-build.mjs,ci-android-device.sh} 用于受控网络、密钥模式扫描和设备退出码。分别执行 npx vite build --mode web/cloud/native/native-cloud、node scripts/scan-secrets.mjs --dist、node scripts/smoke-build.mjs <mode>，4 组均通过，在 Chromium 156.0.8078.4 记录并重载。npm run lint 通过。Android 真正设备层证据见 FND-01；这四组 smoke 在浏览器执行。远端 GitHub Actions NOT_RUN（本地分支）；CI 变更可单独回退，无数据影响。
+
+## FND-08 · 能力与开发构建
+
+A17、A47、A53。src/app/capabilities.ts、useAccount、useReminders、App.tsx 以及 Vite/测试配置以平台插件、相机接口、打包资源、云配置和用户开关决定能力；新本地模式隔离云预览，未启用 AI。package.json 加入 vNext Web/Android 命令，CI 增加相应变体。npm run check 35/35；在存在旧 .env 的工作区执行 npm run build:vnext、node scripts/scan-secrets.mjs --dist、node scripts/smoke-build.mjs vnext 全部通过，真实浏览器记录和重开无外部请求。Web 不请求通知权限。厂商权限面板、外部 AI 未运行。继续用原 v3 构建可回退；vNext 不启动云同步。

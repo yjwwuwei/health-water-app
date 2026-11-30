@@ -1,12 +1,8 @@
+import { capabilities } from '../../app/capabilities'
 import { useEffect, useState } from 'react'
 import type { Profile, ReminderConfig } from '../../core/types'
 import { ledger as repo } from '../../app/services'
-import {
-  configureReminders,
-  nativeAndroid,
-  reminderStatus,
-  requestNotifications,
-} from '../../platform/reminders'
+import { configureReminders, reminderStatus, requestNotifications } from '../../platform/reminders'
 import { errorMessage } from '../../core/error'
 export function useReminders(
   ready: boolean,
@@ -19,7 +15,7 @@ export function useReminders(
 ) {
   const [reminderMessage, setReminderMessage] = useState('')
   useEffect(() => {
-    if (!ready || !nativeAndroid) return
+    if (!ready || !capabilities().reminders) return
     let active = true
     void configureReminders(reminders, profile, goal !== null && total >= goal ? today : '')
       .then(() => reminderStatus())
@@ -41,6 +37,7 @@ export function useReminders(
     }
   }, [ready, reminders, profile, total, goal, today, resumeRevision])
   async function updateReminders(next: ReminderConfig) {
+    if (!capabilities().reminders) throw new Error('此设备没有可用的原生提醒')
     if (next.start >= next.end) throw new Error('清醒时段的结束时间需要晚于开始时间')
     if (next.enabled && !reminders.enabled) await requestNotifications()
     await configureReminders(next, profile, goal !== null && total >= goal ? today : '')
