@@ -103,7 +103,7 @@
       "title": "抽取 RepositoryPort 与用例",
       "phase": "M0",
       "priority": "P0",
-      "status": "planned",
+      "status": "done",
       "owner": "Codex",
       "depends_on": [
         "FND-03"

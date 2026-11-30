@@ -1,5 +1,5 @@
 import type { Entity, Profile, SyncOperation } from '../core/types'
-import type { Repository } from '../data/repository'
+import type { SyncPort } from '../application/repository-port'
 export interface Transport {
   head(): Promise<number>
   changes(after: number, through: number): Promise<{ entities: Entity[]; cursor: number }>
@@ -11,7 +11,7 @@ export interface SyncStatus {
   pending: number
 }
 export async function syncOnce(
-  repo: Repository,
+  repo: SyncPort,
   profile: Profile,
   transport: Transport,
   active: () => boolean = () => true,

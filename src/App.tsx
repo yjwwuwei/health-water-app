@@ -8,7 +8,7 @@ import {
   type Profile,
   type ReminderConfig,
 } from './core/types'
-import { repository as repo } from './data/repository'
+import { ledger as repo } from './app/services'
 import { readLegacy } from './data/migration'
 import { configureReminders, nativeAndroid, reminderStatus, requestNotifications } from './platform/reminders'
 import { saveJson } from './platform/files'

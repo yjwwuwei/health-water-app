@@ -29,7 +29,7 @@ import type { Backup, Entity, Profile } from '../core/types'
 import { validateEntity } from '../core/validation'
 import { localDate, monthRange, weekRange } from '../core/dates'
 import type { Transport } from './sync'
-import type { Repository } from '../data/repository'
+import type { RepositoryPort } from '../application/repository-port'
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -166,7 +166,7 @@ export interface BoardRow {
   monthDays: number
 }
 export async function publishSummary(
-  repo: Repository,
+  repo: RepositoryPort,
   uid: string,
   nickname: string,
   enabled: boolean,

@@ -13,3 +13,7 @@ A60、A63。实际文件为 docs/adr/0001-vnext-local.md、scripts/verify-dev-id
 ## FND-03 · 逻辑契约与兼容读取
 
 A05、A07、A12、A16。src/core/drink-contract.ts 定义命令、杯型、逐笔快照、目标和单资料 v4 备份验证；contracts/v3-history.json 为共享合成夹具，tests/unit/drink-contract.test.ts 检查非法输入、旧 UTC 汇总、删除和未知饮品。npm run check 通过，7 文件 / 26 项。只读映射保留旧 ID 和目标生效日，无写库升级。原生执行同一契约留待 NAT 阶段。
+
+## FND-04 · 账本端口与事务命令
+
+A02、A08、A36。src/application/{repository-port,record-drink}.ts、src/app/services.ts、src/data/repository.ts 连接用例、资料代际、实体、投影、outbox 与持久回执。src/cloud/{sync,firebase}.ts、src/platform/offline.ts、src/ui/useSync.ts 和 App.tsx 使用端口。tests/unit/{commands,offline}.test.ts 复核中断、并发、重开和更新等待。首次 typecheck 暴露 setGoal 接口返回类型差异，已依已有实现修正；npm run check 28/28，npm run test:rules 6/6。仅新增 meta 键，不升级 IDB；旧 UI 可以读取原实体。原生多进程命令未运行。

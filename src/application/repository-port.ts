@@ -1,0 +1,52 @@
+import type { ProfileBinding, RecordDrinkCommand } from '../core/drink-contract'
+import type { Backup, Conflict, DaySummary, DrinkEntry, Entity, Profile, SyncOperation } from '../core/types'
+
+export interface SyncPort {
+  setting<T>(key: string, fallback: T): Promise<T>
+  pending(profile: Profile): Promise<SyncOperation[]>
+  receive(profile: Profile, page: Entity[], cursor: number): Promise<void>
+  markConflict(operation: SyncOperation, remote: Entity): Promise<void>
+  acknowledge(operation: SyncOperation, remote: Entity): Promise<void>
+}
+export interface ImportPreview {
+  added: number
+  identical: number
+  conflicts: number
+  total: number
+}
+export interface RepositoryPort extends SyncPort {
+  initialize(): Promise<void>
+  subscribe(listener: () => void): () => void
+  drainWrites(): Promise<void>
+  bindProfile(profile: Profile): Promise<ProfileBinding>
+  record(command: RecordDrinkCommand): Promise<string>
+  add(
+    profile: Profile,
+    amount: number,
+    time?: number,
+    source?: DrinkEntry['source'],
+    id?: string,
+  ): Promise<string>
+  edit(profile: Profile, id: string, amount: number, time?: number): Promise<void>
+  remove(profile: Profile, id: string): Promise<void>
+  goal(profile: Profile, date?: string): Promise<number | null>
+  setGoal(profile: Profile, amount: number, first?: boolean): Promise<void>
+  days(profile: Profile, start: string, end: string): Promise<DaySummary[]>
+  entries(profile: Profile, date: string): Promise<Entity[]>
+  setSetting(key: string, value: unknown): Promise<void>
+  export(profile: Profile): Promise<Backup>
+  originalBackup(): Promise<unknown>
+  legacyDifferences(): Promise<string[]>
+  resolveLegacy(date: string, useLocalStorage: boolean): Promise<void>
+  previewImport(profile: Profile, raw: string): Promise<ImportPreview>
+  importBackup(
+    profile: Profile,
+    raw: string,
+    conflict: 'keep' | 'replace',
+    freezeLegacyUid?: string,
+  ): Promise<void>
+  conflicts(profile: Profile): Promise<Conflict[]>
+  resolveConflict(conflict: Conflict, keepLocal: boolean): Promise<void>
+  claimGuest(profile: Profile): Promise<void>
+  claimCelebration(profile: Profile, date: string): Promise<boolean>
+}

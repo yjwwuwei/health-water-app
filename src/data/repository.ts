@@ -1,3 +1,12 @@
+import type { RepositoryPort } from '../application/repository-port'
+import {
+  cupSnapshot,
+  offsetMinutes,
+  validateCommand,
+  type EntryDetails,
+  type ProfileBinding,
+  type RecordDrinkCommand,
+} from '../core/drink-contract'
 import type { IDBPTransaction } from 'idb'
 import { localDate, positiveMl, shiftDate } from '../core/dates'
 import type { Backup, Conflict, DaySummary, DrinkEntry, Entity, Profile, SyncOperation } from '../core/types'
@@ -10,12 +19,15 @@ const keyFor = (p: Profile, date: string) => `${p}|${date}`
 const sameContent = (a: Entity, b: Entity) =>
   JSON.stringify(validateEntity({ ...a, version: 1, updatedAt: 0 })) ===
   JSON.stringify(validateEntity({ ...b, version: 1, updatedAt: 0 }))
-export class Repository {
+export class Repository implements RepositoryPort {
   readonly db: ReturnType<typeof openWaterDB>
   private initPromise?: Promise<void>
   private listeners = new Set<() => void>()
   private channel?: BroadcastChannel
-  constructor(name?: string) {
+  constructor(
+    name?: string,
+    readonly localEdition = false,
+  ) {
     this.db = openWaterDB(name)
     if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
       this.channel = new BroadcastChannel(name ?? 'health-water-v3')
@@ -123,6 +135,91 @@ export class Repository {
         .getAll(IDBKeyRange.bound([e.profile, e.date], [e.profile, '\uffff']))
       for (const day of days) await this.recalculate(tx, e.profile, day.date)
     }
+  }
+  async drainWrites() {
+    await (await this.db).transaction(stores, 'readonly').done
+  }
+  private get bindingKey() {
+    return this.localEdition ? 'binding:vnext-local' : 'binding:v3'
+  }
+  async bindProfile(profile: Profile): Promise<ProfileBinding> {
+    if (this.localEdition && profile !== 'guest') throw new Error('此本地版本仅支持游客资料')
+    const tx = (await this.db).transaction('meta', 'readwrite')
+    const before = (await tx.store.get(this.bindingKey))?.value as ProfileBinding | undefined
+    const binding =
+      before?.ownerProfileId === profile
+        ? before
+        : {
+            ownerProfileId: profile,
+            profileGeneration: (before?.profileGeneration ?? 0) + 1,
+          }
+    if (binding !== before) await tx.store.put({ key: this.bindingKey, value: binding })
+    await tx.done
+    return binding
+  }
+  private async write<T>(action: (tx: Tx) => Promise<T>): Promise<T> {
+    const tx = (await this.db).transaction(stores, 'readwrite')
+    // Attach immediately: a failed IDB request also rejects the transaction.
+    const done = tx.done
+    void done.catch(() => {})
+    try {
+      const value = await action(tx)
+      await done
+      this.emit()
+      return value
+    } catch (error) {
+      try {
+        tx.abort()
+      } catch {
+        /* already aborted by IndexedDB */
+      }
+      await done.catch(() => {})
+      throw error
+    }
+  }
+  async record(command: RecordDrinkCommand): Promise<string> {
+    return this.write(async (tx) => {
+      const meta = tx.objectStore('meta')
+      const binding = (await meta.get(this.bindingKey))?.value as ProfileBinding | undefined
+      if (
+        binding?.ownerProfileId !== command.ownerProfileId ||
+        binding?.profileGeneration !== command.profileGeneration
+      )
+        throw new Error('资料已切换，请在当前资料重新记录')
+      const profile = binding.ownerProfileId
+      const key = 'receipt:' + JSON.stringify([profile, command.commandId])
+      const prior = (await meta.get(key))?.value as { entityId: string } | undefined
+      if (prior) return prior.entityId
+      validateCommand(command)
+      const id = crypto.randomUUID()
+      const now = Date.now()
+      await this.put(tx, {
+        id,
+        profile,
+        kind: 'entry',
+        amountMl: command.amountMl,
+        occurredAt: command.occurredAt,
+        date: localDate(command.occurredAt, command.timeZone),
+        timeZone: command.timeZone,
+        source: command.source,
+        version: 1,
+        updatedAt: now,
+        deleted: false,
+      })
+      if (this.localEdition) {
+        const details: EntryDetails = {
+          entityId: id,
+          commandId: command.commandId,
+          recordedAt: now,
+          utcOffsetMinutes: offsetMinutes(command.occurredAt, command.timeZone),
+          beverage: command.beverage,
+          cup: command.cup ? cupSnapshot(command.cup) : null,
+        }
+        await meta.put({ key: 'detail:' + JSON.stringify([profile, id]), value: details })
+      }
+      await meta.put({ key, value: { entityId: id, createdAt: now } })
+      return id
+    })
   }
   async add(
     profile: Profile,
