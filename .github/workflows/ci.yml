@@ -1,4 +1,4 @@
-name: v3 checks
+name: Health Water checks
 on:
   push:
   pull_request:
@@ -21,6 +21,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci
+      - run: node scripts/scan-secrets.mjs
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run check
       - run: npm run test:rules
@@ -28,13 +29,44 @@ jobs:
       - run: npm run build
       - run: npm run verify:release
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      - run: npm run build:cloud
+      - run: npm run test:e2e -- --reporter=list,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/results.json
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
-          name: browser-failures
+          name: production-browser-evidence
           path: test-results/
+  build-smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [web, cloud, native, native-cloud]
+    env:
+      VITE_FIREBASE_PROJECT_ID: demo-water-${{ matrix.mode }}
+      VITE_FIREBASE_AUTH_DOMAIN: demo-water-${{ matrix.mode }}.invalid
+      VITE_FIREBASE_API_KEY: demo-local-only
+      VITE_FIREBASE_APP_ID: demo-water-${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run assets:pose
+      - run: npx vite build --mode ${{ matrix.mode }}
+      - run: npm run verify:release
+      - run: node scripts/scan-secrets.mjs --dist
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/smoke-build.mjs ${{ matrix.mode }} | tee build-smoke.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-${{ matrix.mode }}
+          path: build-smoke.log
   android:
     runs-on: ubuntu-latest
     steps:
@@ -54,7 +86,15 @@ jobs:
       - run: npm run assets:pose
       - run: chmod +x android/gradlew
       - run: npm run build:apk
-      - run: node scripts/android-build.mjs :app:assembleDebugAndroidTest
+      - run: node scripts/verify-dev-identity.mjs android/app/build/outputs/apk/debug/output-metadata.json
+      - run: bash scripts/ci-android-device.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-results
+          path: |
+            android/app/build/test-results/
+            android/app/build/outputs/androidTest-results/
       - uses: actions/upload-artifact@v4
         with:
           name: android-dev-apk

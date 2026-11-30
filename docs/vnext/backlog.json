@@ -201,7 +201,7 @@
       "title": "扩展 CI 与证据留存",
       "phase": "M0",
       "priority": "P0",
-      "status": "planned",
+      "status": "done",
       "owner": "Codex",
       "depends_on": [
         "FND-01",

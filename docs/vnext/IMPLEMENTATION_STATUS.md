@@ -25,3 +25,7 @@ A01、A37、A41。App.tsx 的导航、认证订阅、历史、记录用例、提
 ## FND-06 · 时区和故障夹具
 
 A08、A09、A10、A11、A15。contracts/time-vectors.json、tests/unit/time-faults.test.ts、src/core/wall-time.ts 与编辑器、History、App、RepositoryPort、Repository 的时间处理使用保存时区。纽约缺时、重时、Lord Howe 半小时回拨、闰日跨月、两连接壁钟回拨及操作排序均使用固定合成时间；FND-03/04 夹具覆盖旧汇总和配额中断。首次 lint 指出渲染期读取时钟，改为复用生命周期时钟。npm run check 34/34。原日期无批量重算；首次明确修改时间才更新归属。原生时间向量执行留待 NAT。
+
+## FND-07 · 构建矩阵与证据
+
+A63、A64。.github/workflows/ci.yml 执行单元、Rules、生产 E2E、分变体 Chromium smoke、APK、独立模拟器 instrumentation 并上传报告。scripts/{scan-secrets.mjs,smoke-build.mjs,ci-android-device.sh} 用于受控网络、密钥模式扫描和设备退出码。分别执行 npx vite build --mode web/cloud/native/native-cloud、node scripts/scan-secrets.mjs --dist、node scripts/smoke-build.mjs <mode>，4 组均通过，在 Chromium 156.0.8078.4 记录并重载。npm run lint 通过。Android 真正设备层证据见 FND-01；这四组 smoke 在浏览器执行。远端 GitHub Actions NOT_RUN（本地分支）；CI 变更可单独回退，无数据影响。
