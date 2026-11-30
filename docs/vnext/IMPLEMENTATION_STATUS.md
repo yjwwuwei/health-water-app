@@ -37,3 +37,5 @@ A17、A47、A53。src/app/capabilities.ts、useAccount、useReminders、App.tsx 
 ## CORE-01 · 可访问基础控件
 
 A59。src/ui/vnext.css、App.tsx 复用原生 dialog、表单和导航，加入浅/深色语义令牌、触控尺寸、侧边导航、焦点和小屏换行。playwright.vnext.config.ts、tests/vnext/accessibility.spec.ts 及 package.json 增加独立生产验收。npm run build:vnext、npm run test:e2e:vnext 2/2（360px、200% 根字号、键盘录入撤销与焦点还原、明暗对比度）。[深色大字设置截图](evidence/core01-dark-200.png)。系统级 TalkBack 人工听读 NOT_RUN。仅样式与视图，可独立回退。
+
+CORE-01 验证更正：首次增加对比度测试时只通过 1/2，测试读取 CSS 压缩后短颜色值产生了 NaN，上条状态提前写入。现由浏览器解析实际颜色，阈值保持 4.5/3，重跑 2/2 通过。

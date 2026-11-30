@@ -33,7 +33,9 @@ test('theme text and focus tokens meet contrast thresholds on their surface', as
     const ratios = await page.evaluate(() => {
       const style = getComputedStyle(document.documentElement)
       const luminance = (key: string) => {
-        const hex = style.getPropertyValue(key).trim().slice(1)
+        const paint = document.createElement('canvas').getContext('2d')!
+        paint.fillStyle = style.getPropertyValue(key).trim()
+        const hex = paint.fillStyle.slice(1)
         const [r, g, b] = [0, 2, 4].map((i) => {
           const c = parseInt(hex.slice(i, i + 2), 16) / 255
           return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
