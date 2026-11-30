@@ -12,7 +12,7 @@ export function useBackupImport(
     raw: string
     target: ImportTarget
     freezeLegacyUid?: string
-    preview: { added: number; identical: number; conflicts: number; total: number }
+    preview: import('../../application/repository-port').ImportPreview
   }>()
   async function preview(raw: string, target: ImportTarget, freezeLegacyUid?: string) {
     if (!current(target)) return

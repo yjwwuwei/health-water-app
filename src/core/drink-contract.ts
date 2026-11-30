@@ -18,6 +18,7 @@ export interface CupSnapshot {
   label: string
   capacityMl: number
   beverage: KnownBeverage
+  beverageLabel?: string
   icon: 'glass' | 'mug' | 'bottle'
 }
 export interface CupTemplate extends CupSnapshot {
@@ -38,12 +39,27 @@ export interface RecordDrinkCommand extends ProfileBinding {
   cup: CupSnapshot | null
   source: DrinkEntry['source']
 }
+export interface BeverageSnapshot {
+  id: KnownBeverage
+  label: string
+  version: 1
+  caffeineMg: null
+  sugarG: null
+  estimateSource: null
+}
+export function snapshotBeverage(id: KnownBeverage, label: string = beverageNames[id]): BeverageSnapshot {
+  validBeverage(id)
+  if (typeof label !== 'string' || !label.trim() || label.trim().length > 32)
+    throw new Error('饮品名称需要 1–32 个字符')
+  return { id, label: label.trim(), version: 1, caffeineMg: null, sugarG: null, estimateSource: null }
+}
 export interface EntryDetails {
   entityId: string
   commandId: string
   recordedAt: number
   utcOffsetMinutes: number
   beverage: KnownBeverage
+  beverageSnapshot?: BeverageSnapshot
   cup: CupSnapshot | null
 }
 export interface LocalBackup {
@@ -91,6 +107,9 @@ export function cupSnapshot(cup: CupSnapshot): CupSnapshot {
   return {
     id: cup.id,
     label: cup.label.trim(),
+    ...(cup.beverageLabel !== undefined
+      ? { beverageLabel: snapshotBeverage(cup.beverage, cup.beverageLabel).label }
+      : {}),
     capacityMl: cup.capacityMl,
     beverage: cup.beverage,
     icon: cup.icon,
@@ -180,12 +199,23 @@ export function parseLocalBackup(raw: string): LocalBackup {
       localDate(e.occurredAt, e.timeZone) !== e.date
     )
       throw new Error('记录偏移与保存时区不一致')
+    const snapshot = detail.beverageSnapshot
+    if (
+      snapshot &&
+      (snapshot.version !== 1 ||
+        snapshot.id !== detail.beverage ||
+        snapshot.caffeineMg !== null ||
+        snapshot.sugarG !== null ||
+        snapshot.estimateSource !== null)
+    )
+      throw new Error('不支持该饮品估算格式')
     return {
       entityId: e.id,
       commandId: detail.commandId,
       recordedAt: detail.recordedAt,
       utcOffsetMinutes: detail.utcOffsetMinutes,
       beverage: detail.beverage,
+      ...(snapshot ? { beverageSnapshot: snapshotBeverage(detail.beverage, snapshot.label) } : {}),
       cup: detail.cup === null ? null : cupSnapshot(detail.cup),
     }
   })

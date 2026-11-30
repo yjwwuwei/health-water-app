@@ -1,3 +1,5 @@
+import { CupManager } from './features/cups/CupManager'
+import { CupShelf } from './features/cups/CupShelf'
 import { resolveWallTime, wallTimeChoices, offsetLabel } from './core/wall-time'
 import { parseMl } from './core/drink-contract'
 import { Drop } from './ui/Drop'
@@ -9,7 +11,7 @@ import { inputTime, type Editor } from './features/record/editor'
 import { useRecording } from './features/record/useRecording'
 import { useReminders } from './features/reminders/useReminders'
 import { useBackupImport, type ImportTarget } from './features/backup/useBackupImport'
-import type { ProfileBinding } from './core/drink-contract'
+import type { ProfileBinding, CupTemplate } from './core/drink-contract'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { localDate, monthRange, shiftDate } from './core/dates'
 import {
@@ -62,6 +64,8 @@ export default function App() {
     [differences, setDifferences] = useState<string[]>([])
   const [deleteTarget, setDeleteTarget] = useState<Entity>(),
     [claimOpen, setClaimOpen] = useState(false)
+  const [cups, setCups] = useState<CupTemplate[]>([]),
+    [cupsOpen, setCupsOpen] = useState(false)
   const activeProfile = useRef(profile)
   const scope = useRef(0)
   const { importData, setImportData, preview, applyImport, importAccountLegacy } = useBackupImport(
@@ -71,7 +75,14 @@ export default function App() {
     () => setCloudDialog(undefined),
   )
   const binding = useRef<Promise<ProfileBinding> | null>(null)
-  const { undo, setUndo, add } = useRecording(profile, today, total, binding, scope, setMessage)
+  const { undo, setUndo, add, makeCommand, commitDrink } = useRecording(
+    profile,
+    today,
+    total,
+    binding,
+    scope,
+    setMessage,
+  )
   const request = useRef(0)
   const fileRef = useRef<HTMLInputElement>(null)
   const fileTarget = useRef<ImportTarget | null>(null)
@@ -116,19 +127,22 @@ export default function App() {
     const serial = ++request.current
     const p = profile
     const [start, end] = monthRange(`${month}-01`)
-    const [range, list, current, currentGoal, futureGoal, cfg, pose, boardCfg, cs, ds] = await Promise.all([
-      repo.days(p, start, end),
-      repo.entries(p, selectedDate),
-      repo.days(p, today, today),
-      repo.goal(p, today),
-      repo.goal(p, shiftDate(today, 1)),
-      repo.setting('reminders', DEFAULT_REMINDER),
-      repo.setting('poseEnabled', false),
-      repo.setting(`board:${p}`, { enabled: false, nickname: '' }),
-      repo.conflicts(p),
-      p === 'guest' ? repo.legacyDifferences() : [],
-    ])
+    const [range, list, current, currentGoal, futureGoal, cfg, pose, boardCfg, cs, ds, templates] =
+      await Promise.all([
+        repo.days(p, start, end),
+        repo.entries(p, selectedDate),
+        repo.days(p, today, today),
+        repo.goal(p, today),
+        repo.goal(p, shiftDate(today, 1)),
+        repo.setting('reminders', DEFAULT_REMINDER),
+        repo.setting('poseEnabled', false),
+        repo.setting(`board:${p}`, { enabled: false, nickname: '' }),
+        repo.conflicts(p),
+        p === 'guest' ? repo.legacyDifferences() : [],
+        __VNEXT_ENABLED__ ? repo.cups(p) : [],
+      ])
     if (serial !== request.current || p !== activeProfile.current) return
+    setCups(templates)
     setDays(range)
     setEntries(list)
     setTotal(current[0]?.totalMl ?? 0)
@@ -372,51 +386,66 @@ export default function App() {
                 <span className="glass-line" />
               </div>
             </section>
-            <section className="card">
-              <div className="section-heading">
-                <h2>刚刚喝了多少？</h2>
-                <span className="caption">轻点一下，记下来</span>
-              </div>
-              <div className="quick-grid">
-                {[100, 250, 500].map((amount, i) => (
-                  <button className="quick-add" key={amount} onClick={() => void perform(() => add(amount))}>
-                    <svg aria-hidden="true" width="32" height="36" viewBox="0 0 32 36">
-                      <path
-                        d={`M${7 - i} 5h${18 + i * 2}l-3 25H${10 - i}Z`}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      />
-                      <path d="M9 17h14l-1.5 11h-11Z" fill="currentColor" opacity=".25" />
-                    </svg>
-                    <strong>
-                      + {amount}
-                      <small> ml</small>
-                    </strong>
-                    <span>{['小口补水', '一杯刚好', '满满一瓶'][i]}</span>
-                  </button>
-                ))}
-              </div>
-              <button
-                className="custom-add"
-                onClick={() => setEditor({ amount: '', time: inputTime(), source: 'manual' })}
-              >
-                ＋ 自定义记录
-              </button>
-              {undo && (
+            {features.localEdition ? (
+              <CupShelf
+                cups={cups}
+                manage={() => setCupsOpen(true)}
+                custom={() => setEditor({ amount: '', time: inputTime(), source: 'manual' })}
+                makeCommand={(cup, amount) => makeCommand(amount, { cup })}
+                commit={commitDrink}
+              />
+            ) : (
+              <section className="card">
+                <div className="section-heading">
+                  <h2>刚刚喝了多少？</h2>
+                  <span className="caption">轻点一下，记下来</span>
+                </div>
+                <div className="quick-grid">
+                  {[100, 250, 500].map((amount, i) => (
+                    <button
+                      className="quick-add"
+                      key={amount}
+                      onClick={() => void perform(() => add(amount))}
+                    >
+                      <svg aria-hidden="true" width="32" height="36" viewBox="0 0 32 36">
+                        <path
+                          d={`M${7 - i} 5h${18 + i * 2}l-3 25H${10 - i}Z`}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        />
+                        <path d="M9 17h14l-1.5 11h-11Z" fill="currentColor" opacity=".25" />
+                      </svg>
+                      <strong>
+                        + {amount}
+                        <small> ml</small>
+                      </strong>
+                      <span>{['小口补水', '一杯刚好', '满满一瓶'][i]}</span>
+                    </button>
+                  ))}
+                </div>
                 <button
-                  className="text-button"
-                  onClick={() =>
-                    void perform(async (isCurrent) => {
-                      await repo.remove(profile, undo)
-                      if (isCurrent()) setUndo(undefined)
-                    }, '已撤销刚才的记录')
-                  }
+                  className="custom-add"
+                  onClick={() => setEditor({ amount: '', time: inputTime(), source: 'manual' })}
                 >
-                  撤销刚才那一笔
+                  ＋ 自定义记录
                 </button>
-              )}
-            </section>
+              </section>
+            )}
+            {undo && (
+              <button
+                className="text-button"
+                onClick={() =>
+                  void perform(async (isCurrent) => {
+                    await repo.remove(profile, undo)
+                    if (isCurrent()) setUndo(undefined)
+                  }, '已撤销刚才的记录')
+                }
+              >
+                撤销刚才那一笔
+              </button>
+            )}
+
             <div className="two-columns">
               <section className="card mini-card">
                 <span className="small-icon">◷</span>
@@ -611,7 +640,9 @@ export default function App() {
               <div className="action-grid">
                 <button
                   onClick={() =>
-                    void perform(async () => saveJson(`健康喝水-${today}.json`, await repo.export(profile)))
+                    void perform(async () =>
+                      saveJson(`健康喝水-${today}.json`, await repo.exportFile(profile)),
+                    )
                   }
                 >
                   导出 JSON 备份
@@ -757,6 +788,13 @@ export default function App() {
         )}
       </main>
       <Navigation tab={tab} setTab={setTab} />
+      {cupsOpen && (
+        <CupManager
+          cups={cups}
+          onSave={(cup) => repo.saveCup(profile, cup)}
+          onClose={() => setCupsOpen(false)}
+        />
+      )}
       {editor && (
         <Modal
           title={
@@ -854,6 +892,13 @@ export default function App() {
             。同日旧汇总不会相加，已删除的记录不会恢复，导入前的数据会留存备份。
           </p>
           <p className="caption">
+            {Boolean(importData.preview.cupCount) && (
+              <span>
+                {' '}
+                备份含 {importData.preview.cupCount} 只杯，{importData.preview.cupConflicts}{' '}
+                只与当前设置不同。
+              </span>
+            )}
             {importData.freezeLegacyUid &&
               '确认导入并保存成功后，此账号旧版本将停止写入。冻结失败时可在同步状态中重试；旧云原始数据继续保留。'}
           </p>
@@ -863,7 +908,7 @@ export default function App() {
           >
             导入并保留当前冲突版本
           </button>
-          {importData.preview.conflicts > 0 && (
+          {(importData.preview.conflicts > 0 || Boolean(importData.preview.cupConflicts)) && (
             <button
               className="full"
               onClick={() => void perform(() => applyImport('replace'), '导入完成，原始版本已备份')}

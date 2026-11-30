@@ -1,6 +1,9 @@
+import { readCups, readDetails, cupKey, detailKey, receiptKey, checksum } from './local-details'
+import { parseLocalBackup, validateCup, type CupTemplate, type LocalBackup } from '../core/drink-contract'
 import type { RepositoryPort } from '../application/repository-port'
 import {
   cupSnapshot,
+  snapshotBeverage,
   offsetMinutes,
   validateCommand,
   type EntryDetails,
@@ -187,7 +190,7 @@ export class Repository implements RepositoryPort {
       )
         throw new Error('资料已切换，请在当前资料重新记录')
       const profile = binding.ownerProfileId
-      const key = 'receipt:' + JSON.stringify([profile, command.commandId])
+      const key = receiptKey(profile, command.commandId)
       const prior = (await meta.get(key))?.value as { entityId: string } | undefined
       if (prior) return prior.entityId
       validateCommand(command)
@@ -213,9 +216,10 @@ export class Repository implements RepositoryPort {
           recordedAt: now,
           utcOffsetMinutes: offsetMinutes(command.occurredAt, command.timeZone),
           beverage: command.beverage,
+          beverageSnapshot: snapshotBeverage(command.beverage, command.cup?.beverageLabel),
           cup: command.cup ? cupSnapshot(command.cup) : null,
         }
-        await meta.put({ key: 'detail:' + JSON.stringify([profile, id]), value: details })
+        await meta.put({ key: detailKey(profile, id), value: details })
       }
       await meta.put({ key, value: { entityId: id, createdAt: now } })
       return id
@@ -321,9 +325,57 @@ export class Repository implements RepositoryPort {
     )
   }
   async entries(profile: Profile, date: string) {
-    return (await (await this.db).getAllFromIndex('entities', 'profile-date', [profile, date])).filter(
+    const tx = (await this.db).transaction(stores, 'readonly')
+    const rows = (await tx.objectStore('entities').index('profile-date').getAll([profile, date])).filter(
       (e) => e.kind !== 'goal' && !e.deleted,
     )
+    if (!this.localEdition) return rows
+    const details = new Map((await readDetails(tx, rows)).map((d) => [d.entityId, d]))
+    return rows.map((e) => ({ ...e, details: details.get(e.id) }))
+  }
+  async cups(profile: Profile) {
+    const tx = (await this.db).transaction(stores, 'readonly')
+    return readCups(tx, profile)
+  }
+  async saveCup(profile: Profile, input: CupTemplate) {
+    if (!this.localEdition || profile !== 'guest') throw new Error('杯型库仅在本地版可用')
+    const cup = validateCup(input)
+    await this.write(async (tx) => {
+      const current = await readCups(tx, profile)
+      const next = current.filter((c) => c.id !== cup.id)
+      next.push(cup)
+      next.sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
+      await tx.objectStore('meta').put({ key: cupKey(profile), value: next })
+    })
+  }
+  async exportFile(profile: Profile) {
+    if (!this.localEdition) return this.export(profile)
+    const tx = (await this.db).transaction(stores, 'readonly')
+    const entities = await tx.objectStore('entities').index('profile-date').getAll(profileRange(profile))
+    const [cups, details] = await Promise.all([readCups(tx, profile), readDetails(tx, entities)])
+    const backup = parseLocalBackup(
+      JSON.stringify({
+        format: 'health-water',
+        version: 4,
+        schemaVersion: 4,
+        scope: 'single-profile',
+        profile,
+        exportedAt: new Date().toISOString(),
+        entities,
+        cups,
+        details,
+      }),
+    )
+    return { ...backup, sha256: await checksum(backup) }
+  }
+  private async importSource(profile: Profile, raw: string): Promise<Backup | LocalBackup> {
+    if (raw.length > 32 * 1024 * 1024) throw new Error('备份超过 32 MiB')
+    const header = JSON.parse(raw)
+    if (header?.version !== 4 || !this.localEdition) return parseBackup(raw)
+    const backup = parseLocalBackup(raw)
+    if (backup.profile !== profile) throw new Error('备份与当前资料不符')
+    if (header.sha256 !== (await checksum(backup))) throw new Error('备份完整性校验失败')
+    return backup
   }
   async all(profile: Profile) {
     return (await this.db).getAllFromIndex('entities', 'profile-date', profileRange(profile))
@@ -379,54 +431,110 @@ export class Repository implements RepositoryPort {
     this.emit()
   }
   async previewImport(profile: Profile, raw: string) {
-    const backup = parseBackup(raw)
+    const backup = await this.importSource(profile, raw)
     const current = await this.all(profile)
     const byId = new Map(current.map((e) => [e.id, e]))
     const legacy = new Map(current.filter((e) => e.kind === 'legacy' && !e.deleted).map((e) => [e.date, e]))
     let added = 0,
       identical = 0,
       conflicts = 0
+    const savedCups = backup.version === 4 ? await this.cups(profile) : []
+    const cupConflicts =
+      backup.version === 4
+        ? backup.cups.filter((c) =>
+            savedCups.some(
+              (old) => old.id === c.id && JSON.stringify(validateCup(old)) !== JSON.stringify(c),
+            ),
+          ).length
+        : 0
+    const tx = (await this.db).transaction(stores, 'readonly')
+    const oldDetails = new Map(
+      (backup.version === 4 ? await readDetails(tx, current) : []).map((d) => [d.entityId, d]),
+    )
+    const importedDetails = new Map((backup.version === 4 ? backup.details : []).map((d) => [d.entityId, d]))
     for (const incoming of backup.entities) {
       const e = { ...incoming, profile }
       const existing = byId.get(e.id) ?? (e.kind === 'legacy' ? legacy.get(e.date) : undefined)
       if (!existing) added++
-      else if (sameContent(existing, e)) identical++
+      else if (
+        sameContent(existing, e) &&
+        (!importedDetails.has(e.id) ||
+          JSON.stringify(oldDetails.get(e.id)) === JSON.stringify(importedDetails.get(e.id)))
+      )
+        identical++
       else conflicts++
     }
-    return { added, identical, conflicts, total: backup.entities.length }
+    return {
+      added,
+      identical,
+      conflicts,
+      total: backup.entities.length,
+      cupCount: backup.version === 4 ? backup.cups.length : 0,
+      cupConflicts,
+    }
   }
   async importBackup(profile: Profile, raw: string, conflict: 'keep' | 'replace', freezeLegacyUid?: string) {
     if (freezeLegacyUid && profile !== `user:${freezeLegacyUid}`) throw new Error('旧云迁移必须导入原账号')
-    const backup = parseBackup(raw)
-    const tx = (await this.db).transaction(stores, 'readwrite')
-    const existing = await tx.objectStore('entities').index('profile-date').getAll(profileRange(profile))
-    await tx.objectStore('backups').put({
-      id: `import-${crypto.randomUUID()}`,
-      createdAt: Date.now(),
-      payload: { before: existing, incoming: backup },
-    })
-    const legacy = new Map(existing.filter((e) => e.kind === 'legacy' && !e.deleted).map((e) => [e.date, e]))
-    for (const input of backup.entities) {
-      const e = validateEntity(input, profile)
-      const byId = await tx.objectStore('entities').get([profile, e.id])
-      const previous = byId ?? (e.kind === 'legacy' ? legacy.get(e.date) : undefined)
-      // Tombstones are permanent. Restoring a drink requires an explicit new entry.
-      if (previous?.deleted && !e.deleted) continue
-      if (previous && (sameContent(previous, e) || conflict === 'keep')) continue
-      if (previous && previous.id !== e.id)
+    const backup = await this.importSource(profile, raw)
+    await this.write(async (tx) => {
+      const existing = await tx.objectStore('entities').index('profile-date').getAll(profileRange(profile))
+      const beforeCups = this.localEdition ? await readCups(tx, profile) : []
+      const beforeDetails = this.localEdition ? await readDetails(tx, existing) : []
+      const byDetail = new Map(beforeDetails.map((d) => [d.entityId, d]))
+      const incomingDetails = new Map(
+        (backup.version === 4 ? backup.details : []).map((d) => [d.entityId, d]),
+      )
+      await tx.objectStore('backups').put({
+        id: `import-${crypto.randomUUID()}`,
+        createdAt: Date.now(),
+        payload: { before: existing, beforeCups, beforeDetails, incoming: backup },
+      })
+      const legacy = new Map(
+        existing.filter((e) => e.kind === 'legacy' && !e.deleted).map((e) => [e.date, e]),
+      )
+      for (const input of backup.entities) {
+        const e = validateEntity(input, profile)
+        const byId = await tx.objectStore('entities').get([profile, e.id])
+        const previous = byId ?? (e.kind === 'legacy' ? legacy.get(e.date) : undefined)
+        // Tombstones are permanent. Restoring a drink requires an explicit new entry.
+        if (previous?.deleted && !e.deleted) continue
+        const detail = incomingDetails.get(e.id)
+        const sameEntity = previous && sameContent(previous, e)
+        if (previous && conflict === 'keep' && !(this.localEdition && e.deleted && !previous.deleted))
+          continue
+        if (detail && JSON.stringify(detail) !== JSON.stringify(byDetail.get(e.id))) {
+          const key = receiptKey(profile, detail.commandId)
+          const receipt = (await tx.objectStore('meta').get(key))?.value as { entityId: string } | undefined
+          if (receipt && receipt.entityId !== e.id) throw new Error('此命令已绑定其他记录')
+          await tx.objectStore('meta').put({ key, value: { entityId: e.id, createdAt: detail.recordedAt } })
+          await tx.objectStore('meta').put({ key: detailKey(profile, e.id), value: detail })
+        }
+        if (sameEntity) continue
+        if (previous && previous.id !== e.id)
+          await this.put(tx, {
+            ...previous,
+            deleted: true,
+            updatedAt: Date.now(),
+            version: previous.version + 1,
+          })
         await this.put(tx, {
-          ...previous,
-          deleted: true,
-          updatedAt: Date.now(),
-          version: previous.version + 1,
+          ...e,
+          version: !byId && this.localEdition ? e.version : (byId?.version ?? 0) + 1,
+          updatedAt: !byId && this.localEdition ? e.updatedAt : Date.now(),
         })
-      await this.put(tx, { ...e, version: (byId?.version ?? 0) + 1, updatedAt: Date.now() })
-      if (e.kind === 'legacy') legacy.set(e.date, e)
-    }
-    if (freezeLegacyUid)
-      await tx.objectStore('meta').put({ key: `legacyFreezePending:${profile}`, value: true })
-    await tx.done
-    this.emit()
+        if (e.kind === 'legacy') legacy.set(e.date, e)
+      }
+      if (backup.version === 4) {
+        const merged = new Map(beforeCups.map((c) => [c.id, c]))
+        for (const c of backup.cups) if (!merged.has(c.id) || conflict === 'replace') merged.set(c.id, c)
+        await tx.objectStore('meta').put({
+          key: cupKey(profile),
+          value: [...merged.values()].sort((a, b) => a.sortOrder - b.sortOrder),
+        })
+      }
+      if (freezeLegacyUid)
+        await tx.objectStore('meta').put({ key: `legacyFreezePending:${profile}`, value: true })
+    })
   }
   async pending(profile: Profile): Promise<SyncOperation[]> {
     return (await this.db).getAllFromIndex(

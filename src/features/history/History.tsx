@@ -1,13 +1,14 @@
 import { dateRange, monthRange, shiftDate } from '../../core/dates'
 import type { DaySummary, Entity } from '../../core/types'
 import { Drop } from '../../ui/Drop'
+import { beverageNames, type EntryDetails } from '../../core/drink-contract'
 import { inputTime, type Editor } from '../record/editor'
 interface Props {
   month: string
   today: string
   selectedDate: string
   days: DaySummary[]
-  entries: Entity[]
+  entries: (Entity & { details?: EntryDetails })[]
   setMonth: (month: string) => void
   setSelectedDate: (date: string) => void
   setEditor: (editor: Editor) => void
@@ -120,6 +121,14 @@ export function History({
                 <div className="record-detail">
                   <strong>{e.amountMl} ml</strong>
                   <span>
+                    {__VNEXT_ENABLED__ && e.kind === 'entry' && (
+                      <>
+                        {e.details?.cup?.label ? e.details.cup.label + ' · ' : ''}
+                        {e.details?.beverageSnapshot?.label ??
+                          beverageNames[e.details?.beverage ?? 'legacy-unspecified']}{' '}
+                        ·{' '}
+                      </>
+                    )}
                     {e.kind === 'entry'
                       ? `${new Date(e.occurredAt).toLocaleTimeString('zh-CN', { timeZone: e.timeZone, hour: '2-digit', minute: '2-digit' })} · ${e.source === 'pose' ? '趣味打卡' : '手动记录'}`
                       : '旧版汇总 · 原 UTC 日期，无逐笔时间'}

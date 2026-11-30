@@ -324,7 +324,7 @@
       "title": "杯型库与饮品快照",
       "phase": "M1",
       "priority": "P1",
-      "status": "planned",
+      "status": "done",
       "owner": "Codex",
       "depends_on": [
         "FND-03",
