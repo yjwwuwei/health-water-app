@@ -38,10 +38,9 @@ async function start(vnext = true) {
   }
   const pid = shell('pidof', pkg)
   assert.match(pid, /^\d+$/)
-  const webView = await device.webView(
-    { pkg, socketName: 'webview_devtools_remote_' + pid },
-    { timeout: 30000 },
-  )
+  // A package match alone can return the WebView from before the force-stop.
+  const webView = await device.webView({ socketName: 'webview_devtools_remote_' + pid }, { timeout: 30000 })
+  assert.equal(webView.pkg(), pkg)
   const page = await webView.page()
   page.setDefaultTimeout(15000)
   if (vnext) await expect(page.locator('.daily-overview')).toHaveAttribute('aria-busy', 'false')
