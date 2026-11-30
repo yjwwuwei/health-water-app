@@ -17,3 +17,7 @@ A05、A07、A12、A16。src/core/drink-contract.ts 定义命令、杯型、逐�
 ## FND-04 · 账本端口与事务命令
 
 A02、A08、A36。src/application/{repository-port,record-drink}.ts、src/app/services.ts、src/data/repository.ts 连接用例、资料代际、实体、投影、outbox 与持久回执。src/cloud/{sync,firebase}.ts、src/platform/offline.ts、src/ui/useSync.ts 和 App.tsx 使用端口。tests/unit/{commands,offline}.test.ts 复核中断、并发、重开和更新等待。首次 typecheck 暴露 setGoal 接口返回类型差异，已依已有实现修正；npm run check 28/28，npm run test:rules 6/6。仅新增 meta 键，不升级 IDB；旧 UI 可以读取原实体。原生多进程命令未运行。
+
+## FND-05 · 页面与异步资料隔离
+
+A01、A37、A41。App.tsx 的导航、认证订阅、历史、记录用例、提醒、导入预览分别移至 src/app/{Navigation,useAccount}、src/features/{history,record,reminders,backup}；共享 Drop 和错误显示已提取。真实入口绑定事务命令与资料代际，延迟文件读取、云预览和旧页面响应仍受资料作用域校验。npm run check 28/28，npm run build 后 npm run test:e2e 8/8。[拆分后手机回归截图](evidence/fnd05-mobile.png)。无实体转换；回退后已记录的 ID、日期及删除标记可读。本项未在真机重新跑 UI。

@@ -135,7 +135,7 @@
       "title": "拆分 App 与隔离异步副作用",
       "phase": "M0",
       "priority": "P0",
-      "status": "planned",
+      "status": "done",
       "owner": "Codex",
       "depends_on": [
         "FND-04"

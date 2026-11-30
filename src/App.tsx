@@ -1,5 +1,15 @@
+import { Drop } from './ui/Drop'
+import { errorMessage } from './core/error'
+import { Navigation, type Tab } from './app/Navigation'
+import { useAccount } from './app/useAccount'
+import { History } from './features/history/History'
+import { inputTime, type Editor } from './features/record/editor'
+import { useRecording } from './features/record/useRecording'
+import { useReminders } from './features/reminders/useReminders'
+import { useBackupImport, type ImportTarget } from './features/backup/useBackupImport'
+import type { ProfileBinding } from './core/drink-contract'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { dateRange, localDate, monthRange, shiftDate } from './core/dates'
+import { localDate, monthRange, shiftDate } from './core/dates'
 import {
   DEFAULT_REMINDER,
   type Conflict,
@@ -10,7 +20,7 @@ import {
 } from './core/types'
 import { ledger as repo } from './app/services'
 import { readLegacy } from './data/migration'
-import { configureReminders, nativeAndroid, reminderStatus, requestNotifications } from './platform/reminders'
+import { nativeAndroid } from './platform/reminders'
 import { saveJson } from './platform/files'
 import { Modal } from './ui/Modal'
 import { useSync } from './ui/useSync'
@@ -18,30 +28,6 @@ import './styles.css'
 const PoseCheckin = lazy(() => import('./ui/PoseCheckin'))
 const CloudPanel = lazy(() => import('./ui/CloudPanel'))
 const Leaderboard = lazy(() => import('./ui/Leaderboard'))
-type Tab = 'today' | 'history' | 'settings'
-type ImportTarget = { profile: Profile; epoch: number }
-type Editor = {
-  entity?: Entity
-  amount: string
-  time: string
-  originalTime?: string
-  source: 'manual' | 'pose'
-}
-function inputTime(time = Date.now()) {
-  const d = new Date(time)
-  return `${localDate(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
-function errorMessage(e: unknown) {
-  return e instanceof Error ? e.message : '操作未完成，请重试；已保存的数据仍保留'
-}
-function Drop({ small = false }: { small?: boolean }) {
-  return (
-    <svg aria-hidden="true" width={small ? 22 : 36} height={small ? 28 : 44} viewBox="0 0 32 40" fill="none">
-      <path d="M16 2C12 10 3 18 3 25a13 13 0 0026 0C29 18 20 10 16 2Z" fill="currentColor" />
-      <path d="M9 25a7 7 0 007 7" stroke="white" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  )
-}
 export default function App() {
   const [ready, setReady] = useState(false),
     [bootError, setBootError] = useState(''),
@@ -58,61 +44,69 @@ export default function App() {
   const [goalInput, setGoalInput] = useState('2000'),
     [nextGoal, setNextGoal] = useState<number | null>(null)
   const [message, setMessage] = useState(''),
-    [undo, setUndo] = useState<string>(),
     [editor, setEditor] = useState<Editor>(),
     [saving, setSaving] = useState(false)
   const [poseEnabled, setPoseEnabled] = useState(false),
     [poseOpen, setPoseOpen] = useState(false)
-  const [reminders, setReminders] = useState<ReminderConfig>(DEFAULT_REMINDER),
-    [reminderMessage, setReminderMessage] = useState('')
+  const [reminders, setReminders] = useState<ReminderConfig>(DEFAULT_REMINDER)
   const [resumeRevision, setResumeRevision] = useState(0)
   const [cloudDialog, setCloudDialog] = useState<{ kind: 'login' | 'legacy'; target: ImportTarget }>(),
     [boardOpen, setBoardOpen] = useState(false)
   const [board, setBoard] = useState({ enabled: false, nickname: '' }),
     [boardSaving, setBoardSaving] = useState(false)
-  const [importData, setImportData] = useState<{
-    raw: string
-    target: ImportTarget
-    freezeLegacyUid?: string
-    preview: { added: number; identical: number; conflicts: number; total: number }
-  }>()
   const [conflicts, setConflicts] = useState<Conflict[]>([]),
     [differences, setDifferences] = useState<string[]>([])
   const [deleteTarget, setDeleteTarget] = useState<Entity>(),
     [claimOpen, setClaimOpen] = useState(false)
   const activeProfile = useRef(profile)
   const scope = useRef(0)
+  const { importData, setImportData, preview, applyImport, importAccountLegacy } = useBackupImport(
+    profile,
+    scope,
+    current,
+    () => setCloudDialog(undefined),
+  )
+  const binding = useRef<Promise<ProfileBinding> | null>(null)
+  const { undo, setUndo, add } = useRecording(profile, today, total, binding, scope, setMessage)
   const request = useRef(0)
   const fileRef = useRef<HTMLInputElement>(null)
   const fileTarget = useRef<ImportTarget | null>(null)
   const sync = useSync(profile, __CLOUD_ENABLED__ && ready)
-  const switchProfile = useCallback((next: Profile) => {
-    if (activeProfile.current === next) return
-    activeProfile.current = next
-    scope.current++
-    request.current++
-    fileTarget.current = null
-    setProfile(next)
-    setDays([])
-    setEntries([])
-    setTotal(0)
-    setGoal(null)
-    setNextGoal(null)
-    setGoalInput('2000')
-    setUndo(undefined)
-    setEditor(undefined)
-    setSaving(false)
-    setImportData(undefined)
-    setDeleteTarget(undefined)
-    setClaimOpen(false)
-    setPoseOpen(false)
-    setBoardOpen(false)
-    setCloudDialog(undefined)
-    setConflicts([])
-    setBoard({ enabled: false, nickname: '' })
-    setBoardSaving(false)
-    setMessage('')
-  }, [])
+  const switchProfile = useCallback(
+    (next: Profile) => {
+      if (activeProfile.current === next) return
+      activeProfile.current = next
+      scope.current++
+      const nextBinding = repo.bindProfile(next)
+      binding.current = nextBinding
+      void nextBinding.catch((e) => {
+        if (binding.current === nextBinding) setMessage(errorMessage(e))
+      })
+      request.current++
+      fileTarget.current = null
+      setProfile(next)
+      setDays([])
+      setEntries([])
+      setTotal(0)
+      setGoal(null)
+      setNextGoal(null)
+      setGoalInput('2000')
+      setUndo(undefined)
+      setEditor(undefined)
+      setSaving(false)
+      setImportData(undefined)
+      setDeleteTarget(undefined)
+      setClaimOpen(false)
+      setPoseOpen(false)
+      setBoardOpen(false)
+      setCloudDialog(undefined)
+      setConflicts([])
+      setBoard({ enabled: false, nickname: '' })
+      setBoardSaving(false)
+      setMessage('')
+    },
+    [setImportData, setUndo],
+  )
   const reload = useCallback(async () => {
     const serial = ++request.current
     const p = profile
@@ -127,7 +121,7 @@ export default function App() {
       repo.setting('poseEnabled', false),
       repo.setting(`board:${p}`, { enabled: false, nickname: '' }),
       repo.conflicts(p),
-      repo.legacyDifferences(),
+      p === 'guest' ? repo.legacyDifferences() : [],
     ])
     if (serial !== request.current || p !== activeProfile.current) return
     setDays(range)
@@ -145,8 +139,11 @@ export default function App() {
     let active = true
     void repo
       .initialize()
-      .then(() => {
+      .then(async () => {
         if (active) {
+          binding.current = repo.bindProfile(activeProfile.current)
+          await binding.current
+          if (!active) return
           setReady(true)
           setBootError('')
         }
@@ -161,7 +158,10 @@ export default function App() {
   useEffect(() => {
     if (!ready) return
     const refresh = () => {
-      void reload().catch((e) => setMessage(errorMessage(e)))
+      const epoch = scope.current
+      void reload().catch((e) => {
+        if (scope.current === epoch) setMessage(errorMessage(e))
+      })
     }
     refresh()
     return repo.subscribe(refresh)
@@ -183,47 +183,16 @@ export default function App() {
       document.removeEventListener('visibilitychange', resume)
     }
   }, [])
-  useEffect(() => {
-    if (!ready || !__CLOUD_ENABLED__) return
-    let active = true
-    let unsubscribe: (() => void) | undefined
-    void import('./cloud/firebase')
-      .then((cloud) => {
-        if (active && cloud.configured)
-          unsubscribe = cloud.watchAuth((user) => {
-            if (active) switchProfile(user ? `user:${user.uid}` : 'guest')
-          })
-      })
-      .catch((e) => {
-        if (active) setMessage(errorMessage(e))
-      })
-    return () => {
-      active = false
-      unsubscribe?.()
-    }
-  }, [ready, switchProfile])
-  useEffect(() => {
-    if (!ready || !nativeAndroid) return
-    let active = true
-    void configureReminders(reminders, profile, goal !== null && total >= goal ? today : '')
-      .then(() => reminderStatus())
-      .then((s) => {
-        if (active)
-          setReminderMessage(
-            s.permission !== 'granted' && reminders.enabled
-              ? '系统通知未开启，请到系统设置允许通知'
-              : s.enabled && s.nextAt
-                ? `下次预计：${new Date(s.nextAt).toLocaleString('zh-CN')}`
-                : '提醒已关闭',
-          )
-      })
-      .catch((e) => {
-        if (active) setReminderMessage(errorMessage(e))
-      })
-    return () => {
-      active = false
-    }
-  }, [ready, reminders, profile, total, goal, today, resumeRevision])
+  useAccount(ready, switchProfile, setMessage)
+  const { reminderMessage, updateReminders } = useReminders(
+    ready,
+    reminders,
+    profile,
+    goal,
+    total,
+    today,
+    resumeRevision,
+  )
   async function perform(action: (isCurrent: () => boolean) => Promise<unknown>, success?: string) {
     const epoch = scope.current
     const isCurrent = () => epoch === scope.current
@@ -234,57 +203,11 @@ export default function App() {
       if (isCurrent()) setMessage(errorMessage(e))
     }
   }
-  async function add(amount: number, time?: number, source: 'manual' | 'pose' = 'manual') {
-    const p = profile
-    const epoch = scope.current
-    const before = total
-    const id = await repo.add(p, amount, time, source)
-    if (p !== activeProfile.current || epoch !== scope.current) return
-    setUndo(id)
-    setMessage(`已记录 ${amount} ml`)
-    const day = (await repo.days(p, today, today))[0]
-    if (
-      day?.goalMl &&
-      before < day.goalMl &&
-      day.totalMl >= day.goalMl &&
-      (await repo.claimCelebration(p, today)) &&
-      epoch === scope.current
-    )
-      setMessage('今天的目标完成了。按照自己的节奏就好。')
-  }
   function current(target: ImportTarget) {
     return target.profile === activeProfile.current && target.epoch === scope.current
   }
   function openCloud(kind: 'login' | 'legacy') {
     setCloudDialog({ kind, target: { profile, epoch: scope.current } })
-  }
-  async function preview(raw: string, target: ImportTarget, freezeLegacyUid?: string) {
-    if (!current(target)) return
-    const result = await repo.previewImport(target.profile, raw)
-    if (current(target)) {
-      setImportData({ raw, target, freezeLegacyUid, preview: result })
-      setCloudDialog(undefined)
-    }
-  }
-  async function applyImport(choice: 'keep' | 'replace') {
-    if (!importData || !current(importData.target)) return
-    const target = importData.target
-    await repo.importBackup(target.profile, importData.raw, choice, importData.freezeLegacyUid)
-    if (current(target)) setImportData(undefined)
-  }
-  async function importAccountLegacy() {
-    const target = { profile, epoch: scope.current }
-    const cloud = await import('./cloud/firebase')
-    if (!current(target)) return
-    const uid = target.profile.slice(5)
-    const backup = await cloud.readLegacyCloud(uid)
-    await preview(JSON.stringify(backup), target, uid)
-  }
-  async function updateReminders(next: ReminderConfig) {
-    if (next.start >= next.end) throw new Error('清醒时段的结束时间需要晚于开始时间')
-    if (next.enabled && !reminders.enabled) await requestNotifications()
-    await configureReminders(next, profile, goal !== null && total >= goal ? today : '')
-    await repo.setSetting('reminders', next)
   }
   async function saveEditor(e: React.FormEvent) {
     e.preventDefault()
@@ -349,8 +272,6 @@ export default function App() {
       </main>
     )
   const percent = goal ? Math.min((total / goal) * 100, 100) : 0
-  const selected = days.find((d) => d.date === selectedDate)
-  const completedDays = days.filter((d) => d.goalMl && d.totalMl >= d.goalMl && d.entryCount > 0).length
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -529,133 +450,19 @@ export default function App() {
           </>
         )}
         {tab === 'history' && (
-          <>
-            <section className="card">
-              <div className="section-heading">
-                <button
-                  aria-label="上个月"
-                  onClick={() => {
-                    const d = shiftDate(`${month}-01`, -1)
-                    setMonth(d.slice(0, 7))
-                    setSelectedDate(d)
-                  }}
-                >
-                  ‹
-                </button>
-                <h2>{month.replace('-', ' 年 ')} 月</h2>
-                <button
-                  aria-label="下个月"
-                  disabled={month >= today.slice(0, 7)}
-                  onClick={() => {
-                    const d = shiftDate(monthRange(`${month}-01`)[1], 1)
-                    setMonth(d.slice(0, 7))
-                    setSelectedDate(d)
-                  }}
-                >
-                  ›
-                </button>
-              </div>
-              <p className="muted">
-                已记录 {days.filter((d) => d.totalMl > 0).length} 天 · 达标 {completedDays} 天
-              </p>
-              <div className="calendar-labels">
-                {['一', '二', '三', '四', '五', '六', '日'].map((d) => (
-                  <span key={d}>{d}</span>
-                ))}
-              </div>
-              <div className="calendar">
-                {Array.from({ length: (new Date(`${month}-01T12:00:00`).getDay() + 6) % 7 }, (_, i) => (
-                  <span key={`blank${i}`} />
-                ))}
-                {dateRange(...monthRange(`${month}-01`)).map((date) => {
-                  const day = days.find((d) => d.date === date)
-                  return (
-                    <button
-                      key={date}
-                      disabled={date > today}
-                      className={`${selectedDate === date ? 'selected' : ''} ${day?.totalMl ? 'has-record' : ''}`}
-                      aria-label={`${date}，${day?.totalMl ?? 0} 毫升`}
-                      aria-pressed={selectedDate === date}
-                      onClick={() => setSelectedDate(date)}
-                    >
-                      <span>{Number(date.slice(-2))}</span>
-                      <small>{day?.totalMl ? day.totalMl : '·'}</small>
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
-            <section className="card">
-              <div className="section-heading">
-                <div>
-                  <h2>{selectedDate} 的记录</h2>
-                  <p className="caption">
-                    合计 {selected?.totalMl ?? 0} ml ·{' '}
-                    {selected?.goalMl ? `当日目标 ${selected.goalMl} ml` : '当日目标未知'}
-                  </p>
-                </div>
-                <button
-                  onClick={() =>
-                    setEditor({
-                      amount: '',
-                      time: selectedDate === today ? inputTime() : `${selectedDate}T12:00`,
-                      source: 'manual',
-                    })
-                  }
-                >
-                  ＋ 补记
-                </button>
-              </div>
-              {!entries.length && (
-                <div className="empty-state">
-                  <Drop small />
-                  <p>这一天还没有记录</p>
-                  <span>想起喝过的一杯水？可以补记下来。</span>
-                </div>
-              )}
-              <ul className="record-list">
-                {entries
-                  .sort(
-                    (a, b) =>
-                      (a.kind === 'entry' ? a.occurredAt : 0) - (b.kind === 'entry' ? b.occurredAt : 0),
-                  )
-                  .map((e) => (
-                    <li key={e.id}>
-                      <span className="record-dot" />
-                      <div className="record-detail">
-                        <strong>{e.amountMl} ml</strong>
-                        <span>
-                          {e.kind === 'entry'
-                            ? `${new Date(e.occurredAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} · ${e.source === 'pose' ? '趣味打卡' : '手动记录'}`
-                            : '旧版汇总 · 原 UTC 日期，无逐笔时间'}
-                        </span>
-                      </div>
-                      <button
-                        aria-label={`编辑 ${e.amountMl} 毫升记录`}
-                        onClick={() =>
-                          setEditor({
-                            entity: e,
-                            amount: String(e.amountMl),
-                            time: e.kind === 'entry' ? inputTime(e.occurredAt) : `${e.date}T12:00`,
-                            originalTime: e.kind === 'entry' ? inputTime(e.occurredAt) : undefined,
-                            source: 'manual',
-                          })
-                        }
-                      >
-                        编辑
-                      </button>
-                      <button
-                        className="danger text-button"
-                        aria-label={`删除 ${e.amountMl} 毫升记录`}
-                        onClick={() => setDeleteTarget(e)}
-                      >
-                        删除
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            </section>
-          </>
+          <History
+            {...{
+              month,
+              today,
+              selectedDate,
+              days,
+              entries,
+              setMonth,
+              setSelectedDate,
+              setEditor,
+              setDeleteTarget,
+            }}
+          />
         )}
         {tab === 'settings' && (
           <>
@@ -935,20 +742,7 @@ export default function App() {
           </>
         )}
       </main>
-      <nav className="bottom-nav" aria-label="主要导航">
-        {(
-          [
-            ['today', '◉', '今天'],
-            ['history', '▦', '历史'],
-            ['settings', '⚙', '设置'],
-          ] as const
-        ).map(([id, icon, label]) => (
-          <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
-            <span aria-hidden="true">{icon}</span>
-            {label}
-          </button>
-        ))}
-      </nav>
+      <Navigation tab={tab} setTab={setTab} />
       {editor && (
         <Modal
           title={
