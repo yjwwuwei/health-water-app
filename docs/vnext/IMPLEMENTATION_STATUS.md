@@ -43,3 +43,7 @@ CORE-01 验证更正：首次增加对比度测试时只通过 1/2，测试读�
 ## CORE-03 · 杯型、饮品与历史快照
 
 A06、A07、A16。src/core/{cups,drink-contract}、src/features/{cups,history,backup}、src/data/{local-details,repository}、RepositoryPort、App、vnext.css。杯型支持自定义名称/容量/饮品/图标、收藏、归档、分数杯和整数舍入提示。记录保留杯型/饮品快照及未知营养值。本地版 UI 导出单资料 v4 JSON（SHA-256），支持 v3/v4 校验合并、导入前快照和回执重建，旧端继续使用 v3。npm run check 36/36；首次浏览器验收发现饮品下拉的名称不精确，补齐后 npm run build:vnext && npm run test:e2e:vnext 3/3。333 mL 茶杯半杯记 167 mL，归档后历史仍为原杯。[杯型归档证据](evidence/core03-cups.png)。回退到 v3 前先导出完整 v4，v3 JSON 不含杯型；无云端 schema 变更。
+
+## CORE-04 · 新首页与离线闭环
+
+A01、A02、A03、A08、A62。src/features/today/LocalToday.tsx、src/app/useOnline.ts、App.tsx、editor、vnext.css、migration/repository 和 tests/vnext/journey.spec.ts。新资料直接记录，目标可留空，已有目标照常读取；首页列出总量、已明确的白水量、常用杯、真实提醒状态和今日时间线。编辑草稿失败时保留命令 ID。npm run check 36/36；首次双击只记录一杯，查明页首提示推移点击位置，已将反馈移到杯区下方。原断言保持，npm run build:vnext 后生产测试 5/5。完全关闭 Chromium、同一用户目录断网启动后，时间、杯型和金额保留并可继续记录。[首页](evidence/core04-today.png) · [重启后的历史](evidence/core04-offline-history.png)。现有资料无需改库；新资料仅在 vNext 首启时跳过默认目标。真机后台性能未测。

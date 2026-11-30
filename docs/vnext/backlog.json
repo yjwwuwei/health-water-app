@@ -356,7 +356,7 @@
       "title": "新今天页与统一记录命令",
       "phase": "M1",
       "priority": "P1",
-      "status": "planned",
+      "status": "done",
       "owner": "Codex",
       "depends_on": [
         "CORE-03",

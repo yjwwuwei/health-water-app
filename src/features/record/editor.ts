@@ -1,7 +1,9 @@
 import { wallTime } from '../../core/wall-time'
+import type { KnownBeverage } from '../../core/drink-contract'
 import type { Entity } from '../../core/types'
 export type Editor = {
   entity?: Entity
+  beverage?: KnownBeverage
   amount: string
   time: string
   originalTime?: string

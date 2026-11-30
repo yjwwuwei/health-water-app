@@ -61,7 +61,9 @@ export class Repository implements RepositoryPort {
     const db = await this.db
     if (await db.get('meta', 'migration-v3')) return
     const raw = snapshot ?? (await readLegacy())
-    const { entities, differences } = convertLegacy(raw)
+    const newLocal =
+      this.localEdition && !raw.records.length && !raw.settings.length && raw.localStorage === null
+    const { entities, differences } = convertLegacy(raw, Date.now(), newLocal ? null : 2000)
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(raw)))
     const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join(
       '',

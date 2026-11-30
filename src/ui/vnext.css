@@ -221,3 +221,188 @@
   border-radius: 0.7rem;
   margin-top: 0.5rem;
 }
+
+.vnext .app-header {
+  height: 4.5rem;
+}
+.vnext .brand-mark {
+  background: var(--soft);
+  color: var(--blue);
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.vnext .page-heading {
+  padding: 1.4rem 0 0.85rem;
+}
+.vnext .page-heading .eyebrow {
+  font-size: 0.8rem;
+  margin-bottom: 0.18rem;
+}
+.vnext .page-heading h1 {
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+  letter-spacing: 0.01em;
+}
+.vnext .local-badge {
+  font-size: 0.8rem;
+  color: var(--success);
+  background: var(--soft);
+  border-color: var(--line);
+}
+.vnext .daily-overview {
+  --ring-fill: #b6e9da;
+  --ring-track: #497675;
+  background: linear-gradient(115deg, #164e53, #236366);
+  color: #f3fbf7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: 1.35rem;
+  padding: clamp(1.2rem, 4vw, 2.4rem);
+  margin-bottom: 1rem;
+  min-height: 12.5rem;
+}
+.vnext .daily-overview h2 {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #d6eae5;
+}
+.vnext .daily-overview .water-total {
+  margin: 0.8rem 0;
+  flex-wrap: wrap;
+}
+.vnext .daily-overview .water-total strong {
+  font-size: clamp(2.6rem, 7vw, 4.6rem);
+  letter-spacing: -0.045em;
+}
+.vnext .daily-overview .water-total span {
+  color: #dfefe9;
+  font-size: 1rem;
+}
+.vnext .daily-figures > p,
+.goal-link {
+  font-size: 0.85rem;
+  color: #e3f2ed;
+}
+.vnext .daily-figures .white-water {
+  font-size: 0.8rem;
+  color: #cee7dd;
+}
+.vnext .goal-link {
+  background: transparent;
+  color: #f3fbf7;
+  padding: 0;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+.daily-ring {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ring-track);
+  width: clamp(4.5rem, 20vw, 8rem);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  padding: 0.45rem;
+}
+.daily-ring > div {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.3rem;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #205b5d;
+  color: #daf4e9;
+}
+.vnext .card {
+  margin-bottom: 1rem;
+  padding: clamp(1rem, 3vw, 1.65rem);
+}
+.vnext .shelf .section-heading,
+.vnext .timeline .section-heading {
+  margin: 0;
+}
+.vnext .shelf .custom-add {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--blue);
+  font-weight: 600;
+}
+.timeline ol {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+.timeline li {
+  display: grid;
+  grid-template-columns: auto 0.6rem minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  align-items: center;
+  position: relative;
+  padding: 0.65rem 0;
+}
+.timeline .time {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.timeline-dot {
+  height: 0.5rem;
+  width: 0.5rem;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.timeline li > div small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.timeline li > b {
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+.timeline-empty {
+  font-size: 0.9rem;
+  color: var(--muted);
+  padding-top: 0.8rem;
+}
+.reminder-summary {
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem 0.2rem;
+  flex-wrap: wrap;
+}
+.vnext .reminder-summary h2 {
+  font-size: 1rem;
+}
+.reminder-summary p {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.vnext .notice {
+  flex-wrap: wrap;
+  color: var(--ink);
+}
+.vnext .notice .undo {
+  font-size: 0.9rem;
+  color: var(--blue);
+  text-decoration: underline;
+  margin-left: auto;
+}
+@media (max-width: 480px) {
+  .vnext .app-header {
+    height: 3.75rem;
+  }
+  .vnext .daily-overview {
+    min-height: 10rem;
+  }
+  .daily-ring {
+    width: 4.4rem;
+  }
+}

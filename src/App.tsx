@@ -1,7 +1,14 @@
 import { CupManager } from './features/cups/CupManager'
-import { CupShelf } from './features/cups/CupShelf'
+import { LocalToday } from './features/today/LocalToday'
+import { useOnline } from './app/useOnline'
 import { resolveWallTime, wallTimeChoices, offsetLabel } from './core/wall-time'
-import { parseMl } from './core/drink-contract'
+import {
+  parseMl,
+  beverageNames,
+  type KnownBeverage,
+  type RecordDrinkCommand,
+  type EntryDetails,
+} from './core/drink-contract'
 import { Drop } from './ui/Drop'
 import { errorMessage } from './core/error'
 import { Navigation, type Tab } from './app/Navigation'
@@ -41,6 +48,11 @@ export default function App() {
     [tab, setTab] = useState<Tab>('today'),
     [now, setNow] = useState(Date.now)
   const today = localDate(now)
+  const online = useOnline()
+  const [todayRows, setTodayRows] = useState<(Entity & { details?: EntryDetails })[]>([])
+  const [loadedDay, setLoadedDay] = useState('')
+  const [editorError, setEditorError] = useState('')
+  const editorRetry = useRef<{ draft: Editor; command: RecordDrinkCommand } | undefined>(undefined)
   const [selectedDate, setSelectedDate] = useState(localDate()),
     [month, setMonth] = useState(localDate().slice(0, 7))
   const [days, setDays] = useState<DaySummary[]>([]),
@@ -127,21 +139,36 @@ export default function App() {
     const serial = ++request.current
     const p = profile
     const [start, end] = monthRange(`${month}-01`)
-    const [range, list, current, currentGoal, futureGoal, cfg, pose, boardCfg, cs, ds, templates] =
-      await Promise.all([
-        repo.days(p, start, end),
-        repo.entries(p, selectedDate),
-        repo.days(p, today, today),
-        repo.goal(p, today),
-        repo.goal(p, shiftDate(today, 1)),
-        repo.setting('reminders', DEFAULT_REMINDER),
-        repo.setting('poseEnabled', false),
-        repo.setting(`board:${p}`, { enabled: false, nickname: '' }),
-        repo.conflicts(p),
-        p === 'guest' ? repo.legacyDifferences() : [],
-        __VNEXT_ENABLED__ ? repo.cups(p) : [],
-      ])
+    const [
+      range,
+      list,
+      current,
+      currentGoal,
+      futureGoal,
+      cfg,
+      pose,
+      boardCfg,
+      cs,
+      ds,
+      templates,
+      todaysList,
+    ] = await Promise.all([
+      repo.days(p, start, end),
+      repo.entries(p, selectedDate),
+      repo.days(p, today, today),
+      repo.goal(p, today),
+      repo.goal(p, shiftDate(today, 1)),
+      repo.setting('reminders', DEFAULT_REMINDER),
+      repo.setting('poseEnabled', false),
+      repo.setting(`board:${p}`, { enabled: false, nickname: '' }),
+      repo.conflicts(p),
+      p === 'guest' ? repo.legacyDifferences() : [],
+      __VNEXT_ENABLED__ ? repo.cups(p) : [],
+      __VNEXT_ENABLED__ && selectedDate !== today ? repo.entries(p, today) : null,
+    ])
     if (serial !== request.current || p !== activeProfile.current) return
+    setLoadedDay(p + today)
+    setTodayRows(todaysList ?? list)
     setCups(templates)
     setDays(range)
     setEntries(list)
@@ -222,6 +249,16 @@ export default function App() {
       if (isCurrent()) setMessage(errorMessage(e))
     }
   }
+  function openEditor(draft: Editor) {
+    editorRetry.current = undefined
+    setEditorError('')
+    setEditor(draft)
+  }
+  function showHistory() {
+    setSelectedDate(today)
+    setMonth(today.slice(0, 7))
+    setTab('history')
+  }
   function current(target: ImportTarget) {
     return target.profile === activeProfile.current && target.epoch === scope.current
   }
@@ -243,10 +280,21 @@ export default function App() {
           ? undefined
           : resolveWallTime(editor.time, editorZone, editor.offsetChoice)
       if (editor.entity) await repo.edit(profile, editor.entity.id, amount, occurredAt, editorZone)
-      else await add(amount, occurredAt, editor.source)
+      else {
+        if (editorRetry.current?.draft !== editor) {
+          const command = await makeCommand(amount, {
+            occurredAt,
+            timeZone: editorZone,
+            source: editor.source,
+            beverage: editor.beverage,
+          })
+          editorRetry.current = { draft: editor, command }
+        }
+        await commitDrink(editorRetry.current.command)
+      }
       if (epoch === scope.current) setEditor(undefined)
     } catch (error) {
-      if (epoch === scope.current) setMessage(errorMessage(error))
+      if (epoch === scope.current) setEditorError(errorMessage(error))
     } finally {
       if (epoch === scope.current) setSaving(false)
     }
@@ -290,6 +338,34 @@ export default function App() {
         )}
       </main>
     )
+  const notice = (message || (features.localEdition && undo)) && (
+    <div className="notice" role="status">
+      <span>{message}</span>
+      {features.localEdition && undo && (
+        <button
+          className="undo"
+          onClick={() => {
+            const id = undo
+            void perform(async (active) => {
+              await repo.remove(profile, id)
+              if (active()) setUndo((previous) => (previous === id ? undefined : previous))
+            }, '已撤销刚才的记录')
+          }}
+        >
+          撤销刚才那一笔
+        </button>
+      )}
+      <button
+        onClick={() => {
+          setMessage('')
+          if (features.localEdition) setUndo(undefined)
+        }}
+        aria-label="关闭提示"
+      >
+        ×
+      </button>
+    </div>
+  )
   const percent = goal ? Math.min((total / goal) * 100, 100) : 0
   return (
     <div className={features.localEdition ? 'app-shell vnext' : 'app-shell'}>
@@ -299,11 +375,13 @@ export default function App() {
             <Drop small />
           </span>
           <div>
-            <span className="eyebrow">A LITTLE, OFTEN</span>
-            <strong>健康喝水</strong>
+            {!features.localEdition && <span className="eyebrow">A LITTLE, OFTEN</span>}
+            <strong>{features.localEdition ? '水滴生活' : '健康喝水'}</strong>
           </div>
         </div>
-        <span className="local-badge">{profile === 'guest' ? '本地记录' : '我的云账户'}</span>
+        <span className="local-badge">
+          {profile === 'guest' ? (!online ? '离线 · 本地记录' : '本地记录') : '我的云账户'}
+        </span>
       </header>
       <main>
         <div className="page-heading">
@@ -317,22 +395,21 @@ export default function App() {
             </p>
             <h1>
               {tab === 'today'
-                ? '给自己一点水分。'
+                ? features.localEdition
+                  ? '今天'
+                  : '给自己一点水分。'
                 : tab === 'history'
-                  ? '每一小步，都算数。'
-                  : '找到舒服的节奏。'}
+                  ? features.localEdition
+                    ? '记录历史'
+                    : '每一小步，都算数。'
+                  : features.localEdition
+                    ? '我的设置'
+                    : '找到舒服的节奏。'}
             </h1>
           </div>
-          <span className="edition">v{__CLOUD_ENABLED__ ? '3.1' : '3.0'}</span>
+          {!features.localEdition && <span className="edition">v{__CLOUD_ENABLED__ ? '3.1' : '3.0'}</span>}
         </div>
-        {message && (
-          <div className="notice" role="status">
-            <span>{message}</span>
-            <button onClick={() => setMessage('')} aria-label="关闭提示">
-              ×
-            </button>
-          </div>
-        )}
+        {(!features.localEdition || tab !== 'today') && notice}
         {differences.length > 0 && (
           <section className="card warning">
             <h2>旧数据有 {differences.length} 个日期需要核对</h2>
@@ -346,7 +423,29 @@ export default function App() {
             ))}
           </section>
         )}
-        {tab === 'today' && (
+        {tab === 'today' && features.localEdition && (
+          <LocalToday
+            notice={notice}
+            loaded={loadedDay === profile + today}
+            total={total}
+            goal={goal}
+            rows={todayRows}
+            cups={cups}
+            makeCommand={(cup, amount) => makeCommand(amount, { cup })}
+            commit={commitDrink}
+            manage={() => setCupsOpen(true)}
+            custom={() => openEditor({ amount: '', time: inputTime(), source: 'manual' })}
+            history={showHistory}
+            settings={() => setTab('settings')}
+            reminder={
+              features.reminders
+                ? reminderMessage || '正在读取系统提醒状态…'
+                : '后台提醒可在 Android 安装版开启。'
+            }
+            pose={features.pose ? () => setPoseOpen(true) : undefined}
+          />
+        )}
+        {tab === 'today' && !features.localEdition && (
           <>
             <section className="hero card">
               <div className="hero-copy">
@@ -386,52 +485,38 @@ export default function App() {
                 <span className="glass-line" />
               </div>
             </section>
-            {features.localEdition ? (
-              <CupShelf
-                cups={cups}
-                manage={() => setCupsOpen(true)}
-                custom={() => setEditor({ amount: '', time: inputTime(), source: 'manual' })}
-                makeCommand={(cup, amount) => makeCommand(amount, { cup })}
-                commit={commitDrink}
-              />
-            ) : (
-              <section className="card">
-                <div className="section-heading">
-                  <h2>刚刚喝了多少？</h2>
-                  <span className="caption">轻点一下，记下来</span>
-                </div>
-                <div className="quick-grid">
-                  {[100, 250, 500].map((amount, i) => (
-                    <button
-                      className="quick-add"
-                      key={amount}
-                      onClick={() => void perform(() => add(amount))}
-                    >
-                      <svg aria-hidden="true" width="32" height="36" viewBox="0 0 32 36">
-                        <path
-                          d={`M${7 - i} 5h${18 + i * 2}l-3 25H${10 - i}Z`}
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        />
-                        <path d="M9 17h14l-1.5 11h-11Z" fill="currentColor" opacity=".25" />
-                      </svg>
-                      <strong>
-                        + {amount}
-                        <small> ml</small>
-                      </strong>
-                      <span>{['小口补水', '一杯刚好', '满满一瓶'][i]}</span>
-                    </button>
-                  ))}
-                </div>
-                <button
-                  className="custom-add"
-                  onClick={() => setEditor({ amount: '', time: inputTime(), source: 'manual' })}
-                >
-                  ＋ 自定义记录
-                </button>
-              </section>
-            )}
+            <section className="card">
+              <div className="section-heading">
+                <h2>刚刚喝了多少？</h2>
+                <span className="caption">轻点一下，记下来</span>
+              </div>
+              <div className="quick-grid">
+                {[100, 250, 500].map((amount, i) => (
+                  <button className="quick-add" key={amount} onClick={() => void perform(() => add(amount))}>
+                    <svg aria-hidden="true" width="32" height="36" viewBox="0 0 32 36">
+                      <path
+                        d={`M${7 - i} 5h${18 + i * 2}l-3 25H${10 - i}Z`}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      />
+                      <path d="M9 17h14l-1.5 11h-11Z" fill="currentColor" opacity=".25" />
+                    </svg>
+                    <strong>
+                      + {amount}
+                      <small> ml</small>
+                    </strong>
+                    <span>{['小口补水', '一杯刚好', '满满一瓶'][i]}</span>
+                  </button>
+                ))}
+              </div>
+              <button
+                className="custom-add"
+                onClick={() => openEditor({ amount: '', time: inputTime(), source: 'manual' })}
+              >
+                ＋ 自定义记录
+              </button>
+            </section>
             {undo && (
               <button
                 className="text-button"
@@ -493,7 +578,7 @@ export default function App() {
               entries,
               setMonth,
               setSelectedDate,
-              setEditor,
+              setEditor: openEditor,
               setDeleteTarget,
             }}
           />
@@ -509,8 +594,8 @@ export default function App() {
                 onSubmit={(e) => {
                   e.preventDefault()
                   void perform(
-                    () => repo.setGoal(profile, Number(goalInput), goal === null),
-                    goal === null ? '已设置目标' : '新目标将于明天生效',
+                    () => repo.setGoal(profile, parseMl(goalInput), goal === null && !features.localEdition),
+                    goal === null && !features.localEdition ? '已设置目标' : '新目标将于明天生效',
                   )
                 }}
               >
@@ -780,7 +865,12 @@ export default function App() {
               </section>
             )}
             <footer className="settings-footer">
-              健康喝水 · {__CLOUD_ENABLED__ ? '3.1 云功能预览' : '3.0 离线版'}
+              健康喝水 ·{' '}
+              {features.localEdition
+                ? '水滴生活 本地开发版'
+                : __CLOUD_ENABLED__
+                  ? '3.1 云功能预览'
+                  : '3.0 离线版'}
               <br />
               一杯水，一点照顾。
             </footer>
@@ -805,6 +895,11 @@ export default function App() {
           }}
         >
           <form onSubmit={saveEditor}>
+            {editorError && (
+              <p role="alert" className="error">
+                {editorError}
+              </p>
+            )}
             <label>
               饮水量（ml）
               <input
@@ -817,6 +912,24 @@ export default function App() {
                 onChange={(e) => setEditor({ ...editor, amount: e.target.value })}
               />
             </label>
+            {features.localEdition && !editor.entity && (
+              <label>
+                饮品
+                <select
+                  aria-label="饮品"
+                  value={editor.beverage ?? 'water'}
+                  onChange={(e) => setEditor({ ...editor, beverage: e.target.value as KnownBeverage })}
+                >
+                  {Object.entries(beverageNames)
+                    .filter(([id]) => id !== 'legacy-unspecified')
+                    .map(([id, name]) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
             {editor.entity?.kind !== 'legacy' ? (
               <label>
                 饮水时间（{editorZone}）
@@ -946,7 +1059,7 @@ export default function App() {
             onClose={() => setPoseOpen(false)}
             onConfirm={(source) => {
               setPoseOpen(false)
-              setEditor({ amount: '250', time: inputTime(), source })
+              openEditor({ amount: '250', time: inputTime(), source })
             }}
           />
         )}
