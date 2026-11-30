@@ -422,6 +422,7 @@
       ]
     }
   },
+  "reviewFollowUp": "pr5-ledger-restart.json",
   "earlierAndroidAttempts": {
     "native": {
       "serial": "emulator-5582",
