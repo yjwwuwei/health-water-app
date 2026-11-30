@@ -167,7 +167,7 @@
       "title": "建立时区与故障夹具",
       "phase": "M0",
       "priority": "P0",
-      "status": "planned",
+      "status": "done",
       "owner": "Codex",
       "depends_on": [
         "FND-03"

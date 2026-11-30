@@ -1,3 +1,5 @@
+import { resolveWallTime, wallTimeChoices, offsetLabel } from './core/wall-time'
+import { parseMl } from './core/drink-contract'
 import { Drop } from './ui/Drop'
 import { errorMessage } from './core/error'
 import { Navigation, type Tab } from './app/Navigation'
@@ -34,7 +36,8 @@ export default function App() {
     [bootAttempt, setBootAttempt] = useState(0)
   const [profile, setProfile] = useState<Profile>('guest'),
     [tab, setTab] = useState<Tab>('today'),
-    [today, setToday] = useState(localDate())
+    [now, setNow] = useState(Date.now)
+  const today = localDate(now)
   const [selectedDate, setSelectedDate] = useState(localDate()),
     [month, setMonth] = useState(localDate().slice(0, 7))
   const [days, setDays] = useState<DaySummary[]>([]),
@@ -167,7 +170,7 @@ export default function App() {
     return repo.subscribe(refresh)
   }, [ready, reload])
   useEffect(() => {
-    const tick = () => setToday(localDate())
+    const tick = () => setNow(Date.now())
     const resume = () => {
       if (document.visibilityState === 'visible') {
         tick()
@@ -209,21 +212,21 @@ export default function App() {
   function openCloud(kind: 'login' | 'legacy') {
     setCloudDialog({ kind, target: { profile, epoch: scope.current } })
   }
+  const editorZone = editor?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+  const editorChoices =
+    editor && editor.time !== editor.originalTime ? wallTimeChoices(editor.time, editorZone) : []
   async function saveEditor(e: React.FormEvent) {
     e.preventDefault()
     if (!editor || saving) return
     setSaving(true)
     const epoch = scope.current
     try {
-      const amount = Number(editor.amount)
-      const occurredAt = new Date(editor.time).getTime()
-      if (editor.entity)
-        await repo.edit(
-          profile,
-          editor.entity.id,
-          amount,
-          editor.entity.kind === 'entry' && editor.time !== editor.originalTime ? occurredAt : undefined,
-        )
+      const amount = parseMl(editor.amount)
+      const occurredAt =
+        editor.entity?.kind === 'legacy' || editor.originalTime === editor.time
+          ? undefined
+          : resolveWallTime(editor.time, editorZone, editor.offsetChoice)
+      if (editor.entity) await repo.edit(profile, editor.entity.id, amount, occurredAt, editorZone)
       else await add(amount, occurredAt, editor.source)
       if (epoch === scope.current) setEditor(undefined)
     } catch (error) {
@@ -767,17 +770,39 @@ export default function App() {
             </label>
             {editor.entity?.kind !== 'legacy' ? (
               <label>
-                饮水时间（设备当前时区）
+                饮水时间（{editorZone}）
                 <input
                   type="datetime-local"
                   required
-                  max={inputTime()}
+                  max={inputTime(now, editorZone)}
                   value={editor.time}
-                  onChange={(e) => setEditor({ ...editor, time: e.target.value })}
+                  onChange={(e) => setEditor({ ...editor, time: e.target.value, offsetChoice: undefined })}
                 />
               </label>
             ) : (
               <p className="caption">这是旧版每日汇总，只修改总量，不推断饮水时间。</p>
+            )}
+            {editorChoices.length > 1 && (
+              <label>
+                此时刻的时区偏移
+                <select
+                  required
+                  value={editor.offsetChoice ?? ''}
+                  onChange={(e) => setEditor({ ...editor, offsetChoice: e.target.value })}
+                >
+                  <option value="">请选择</option>
+                  {editorChoices.map((c) => (
+                    <option key={c.offset} value={c.offset}>
+                      {offsetLabel(c.offset)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {editor.entity?.kind === 'entry' && editor.entity.date !== editor.time.slice(0, 10) && (
+              <p>
+                将从 {editor.entity.date} 移至 {editor.time.slice(0, 10)}，两天的合计会更新。
+              </p>
             )}
             <button className="primary full" disabled={saving}>
               {saving ? '保存中…' : '确认保存'}

@@ -251,7 +251,13 @@ export class Repository implements RepositoryPort {
     this.emit()
     return id
   }
-  async edit(profile: Profile, id: string, amountMl: number, occurredAt?: number) {
+  async edit(
+    profile: Profile,
+    id: string,
+    amountMl: number,
+    occurredAt?: number,
+    zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+  ) {
     positiveMl(amountMl)
     if (
       occurredAt !== undefined &&
@@ -267,8 +273,8 @@ export class Repository implements RepositoryPort {
     const next = { ...e, amountMl, version: e.version + 1, updatedAt: Date.now() }
     if (next.kind === 'entry' && occurredAt !== undefined && occurredAt !== next.occurredAt) {
       next.occurredAt = occurredAt
-      next.date = localDate(occurredAt)
-      next.timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+      next.date = localDate(occurredAt, zone)
+      next.timeZone = zone
     }
     await this.put(tx, next)
     await tx.done

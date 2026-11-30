@@ -21,3 +21,7 @@ A02、A08、A36。src/application/{repository-port,record-drink}.ts、src/app/se
 ## FND-05 · 页面与异步资料隔离
 
 A01、A37、A41。App.tsx 的导航、认证订阅、历史、记录用例、提醒、导入预览分别移至 src/app/{Navigation,useAccount}、src/features/{history,record,reminders,backup}；共享 Drop 和错误显示已提取。真实入口绑定事务命令与资料代际，延迟文件读取、云预览和旧页面响应仍受资料作用域校验。npm run check 28/28，npm run build 后 npm run test:e2e 8/8。[拆分后手机回归截图](evidence/fnd05-mobile.png)。无实体转换；回退后已记录的 ID、日期及删除标记可读。本项未在真机重新跑 UI。
+
+## FND-06 · 时区和故障夹具
+
+A08、A09、A10、A11、A15。contracts/time-vectors.json、tests/unit/time-faults.test.ts、src/core/wall-time.ts 与编辑器、History、App、RepositoryPort、Repository 的时间处理使用保存时区。纽约缺时、重时、Lord Howe 半小时回拨、闰日跨月、两连接壁钟回拨及操作排序均使用固定合成时间；FND-03/04 夹具覆盖旧汇总和配额中断。首次 lint 指出渲染期读取时钟，改为复用生命周期时钟。npm run check 34/34。原日期无批量重算；首次明确修改时间才更新归属。原生时间向量执行留待 NAT。

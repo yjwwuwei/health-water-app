@@ -27,7 +27,7 @@ export interface RepositoryPort extends SyncPort {
     source?: DrinkEntry['source'],
     id?: string,
   ): Promise<string>
-  edit(profile: Profile, id: string, amount: number, time?: number): Promise<void>
+  edit(profile: Profile, id: string, amount: number, time?: number, zone?: string): Promise<void>
   remove(profile: Profile, id: string): Promise<void>
   goal(profile: Profile, date?: string): Promise<number | null>
   setGoal(profile: Profile, amount: number, first?: boolean): Promise<void>

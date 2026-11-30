@@ -121,7 +121,7 @@ export function History({
                   <strong>{e.amountMl} ml</strong>
                   <span>
                     {e.kind === 'entry'
-                      ? `${new Date(e.occurredAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} · ${e.source === 'pose' ? '趣味打卡' : '手动记录'}`
+                      ? `${new Date(e.occurredAt).toLocaleTimeString('zh-CN', { timeZone: e.timeZone, hour: '2-digit', minute: '2-digit' })} · ${e.source === 'pose' ? '趣味打卡' : '手动记录'}`
                       : '旧版汇总 · 原 UTC 日期，无逐笔时间'}
                   </span>
                 </div>
@@ -131,8 +131,9 @@ export function History({
                     setEditor({
                       entity: e,
                       amount: String(e.amountMl),
-                      time: e.kind === 'entry' ? inputTime(e.occurredAt) : `${e.date}T12:00`,
-                      originalTime: e.kind === 'entry' ? inputTime(e.occurredAt) : undefined,
+                      time: e.kind === 'entry' ? inputTime(e.occurredAt, e.timeZone) : `${e.date}T12:00`,
+                      timeZone: e.kind === 'entry' ? e.timeZone : undefined,
+                      originalTime: e.kind === 'entry' ? inputTime(e.occurredAt, e.timeZone) : undefined,
                       source: 'manual',
                     })
                   }
