@@ -34,16 +34,21 @@ finish() {
   local result=$?
   trap - EXIT
   set +e
+  local process_state=not-started emulator_exit=''
+  if [[ -n "$emu_pid" ]]; then
+    if kill -0 "$emu_pid" 2>/dev/null; then
+      process_state=alive
+    else
+      process_state=exited
+      # wait must run in the launching shell, outside the redaction pipeline.
+      wait "$emu_pid"
+      emulator_exit=$?
+    fi
+  fi
   {
     printf 'stage=%s\nexit=%s\n' "$stage" "$result"
-    if [[ -n "$emu_pid" ]]; then
-      if kill -0 "$emu_pid" 2>/dev/null; then
-        echo 'process_before_cleanup=alive'
-      else
-        wait "$emu_pid"
-        echo "process_before_cleanup=exited emulator_exit=$?"
-      fi
-    fi
+    echo "process_before_cleanup=$process_state"
+    [[ -z "$emulator_exit" ]] || echo "emulator_exit=$emulator_exit"
     device_snapshot
     df -Pm "$HOME" | awk 'NR==2{print "available_MiB=" $4}'
   } 2>&1 | sanitize > "$evidence/final-state.log"
@@ -84,7 +89,18 @@ wait_for_device_stage() {
 mark install-system-image
 sdkmanager 'emulator' "$image"
 mark create-avd
-echo no | avdmanager create avd -n water-ci -k "$image"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/water-avds"
+mkdir -p "$ANDROID_AVD_HOME"
+avdmanager create avd -n water-ci -k "$image" --device pixel_5 --path "$ANDROID_AVD_HOME/water-ci.avd" </dev/null
+mark verify-avd
+{
+  [[ -s "$ANDROID_AVD_HOME/water-ci.ini" ]] && echo 'descriptor=present' || echo 'descriptor=missing'
+  [[ -s "$ANDROID_AVD_HOME/water-ci.avd/config.ini" ]] && echo 'hardware_config=present' || echo 'hardware_config=missing'
+  "$emulator" -list-avds
+} | sanitize | tee "$evidence/avd-discovery.log"
+test -s "$ANDROID_AVD_HOME/water-ci.ini"
+test -s "$ANDROID_AVD_HOME/water-ci.avd/config.ini"
+grep -Fxq water-ci "$evidence/avd-discovery.log"
 sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 {
   echo "checkout=$(git rev-parse HEAD) image=$image serial=$ANDROID_SERIAL"
