@@ -1,0 +1,143 @@
+:root:has(.vnext) {
+  --surface: #ffffff;
+  --canvas: #f4f7f5;
+  --ink: #173c40;
+  --muted: #47666a;
+  --blue: #126a7d;
+  --soft: #e8f2ef;
+  --line: #cbdcd8;
+  --success: #286649;
+  --danger: #963d37;
+  --warning: #81511c;
+  --focus: #0a648f;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.vnext {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+.vnext :where(button, input:not([type='checkbox']), select) {
+  min-height: 48px;
+}
+.vnext :where(button, input, select):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.vnext button,
+.vnext input,
+.vnext select {
+  font-size: 1rem;
+}
+.vnext .section-heading {
+  flex-wrap: wrap;
+}
+.vnext .section-heading h2,
+.vnext h2 {
+  font-size: 1.12rem;
+}
+.vnext .muted,
+.vnext .caption,
+.vnext .record-detail span,
+.vnext .modal-content p {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.vnext .action-grid,
+.vnext .reminder-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.vnext .inline-form,
+.vnext .record-list li {
+  flex-wrap: wrap;
+}
+.vnext .inline-form label {
+  min-width: min(100%, 8rem);
+}
+.vnext .record-detail {
+  min-width: 5rem;
+}
+.vnext .danger,
+.vnext .error {
+  color: var(--danger);
+}
+.vnext .icon-button,
+.vnext .notice button {
+  min-width: 48px;
+}
+.vnext .switch {
+  min-width: 48px;
+  min-height: 48px;
+}
+.vnext .switch input {
+  width: 100%;
+  height: 100%;
+}
+.vnext .calendar,
+.vnext .calendar-labels {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.vnext .calendar button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vnext dialog {
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+.vnext .bottom-nav {
+  bottom: 0;
+  width: 100%;
+  border-radius: 0;
+  padding: 0.35rem max(8px, env(safe-area-inset-right)) max(0.35rem, env(safe-area-inset-bottom));
+  background: var(--surface);
+  backdrop-filter: none;
+}
+.vnext .bottom-nav button {
+  font-size: 0.875rem;
+  min-width: 0;
+  flex: 1;
+}
+.vnext .bottom-nav button[aria-current] {
+  background: var(--soft);
+}
+@media (min-width: 900px) {
+  .vnext {
+    max-width: 78rem;
+    padding-left: 13rem;
+    padding-right: 3rem;
+  }
+  .vnext .bottom-nav {
+    position: fixed;
+    top: 8rem;
+    bottom: auto;
+    left: max(1rem, calc((100vw - 76rem) / 2));
+    transform: none;
+    flex-direction: column;
+    width: 10rem;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    gap: 0.5rem;
+  }
+  .vnext .bottom-nav button {
+    flex-direction: row;
+    gap: 1rem;
+    padding: 0.8rem 1rem;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root:has(.vnext) {
+    --surface: #193236;
+    --canvas: #10272b;
+    --ink: #e7f4f0;
+    --muted: #b1ceca;
+    --blue: #8ed8e0;
+    --soft: #23464b;
+    --line: #406166;
+    --success: #a2dfbb;
+    --danger: #ffafa5;
+    --warning: #f1c48a;
+    --focus: #83dce6;
+  }
+}

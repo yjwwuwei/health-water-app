@@ -264,7 +264,7 @@
       "title": "设计系统与基础无障碍",
       "phase": "M1",
       "priority": "P1",
-      "status": "planned",
+      "status": "done",
       "owner": "Codex",
       "depends_on": [
         "FND-05"

@@ -27,6 +27,7 @@ import { saveJson } from './platform/files'
 import { Modal } from './ui/Modal'
 import { useSync } from './ui/useSync'
 import './styles.css'
+import './ui/vnext.css'
 const PoseCheckin = lazy(() => import('./ui/PoseCheckin'))
 const CloudPanel = lazy(() => import('./ui/CloudPanel'))
 const Leaderboard = lazy(() => import('./ui/Leaderboard'))
@@ -277,7 +278,7 @@ export default function App() {
     )
   const percent = goal ? Math.min((total / goal) * 100, 100) : 0
   return (
-    <div className="app-shell">
+    <div className={features.localEdition ? 'app-shell vnext' : 'app-shell'}>
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark">

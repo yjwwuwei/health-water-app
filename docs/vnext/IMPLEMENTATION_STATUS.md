@@ -33,3 +33,7 @@ A63、A64。.github/workflows/ci.yml 执行单元、Rules、生产 E2E、分变�
 ## FND-08 · 能力与开发构建
 
 A17、A47、A53。src/app/capabilities.ts、useAccount、useReminders、App.tsx 以及 Vite/测试配置以平台插件、相机接口、打包资源、云配置和用户开关决定能力；新本地模式隔离云预览，未启用 AI。package.json 加入 vNext Web/Android 命令，CI 增加相应变体。npm run check 35/35；在存在旧 .env 的工作区执行 npm run build:vnext、node scripts/scan-secrets.mjs --dist、node scripts/smoke-build.mjs vnext 全部通过，真实浏览器记录和重开无外部请求。Web 不请求通知权限。厂商权限面板、外部 AI 未运行。继续用原 v3 构建可回退；vNext 不启动云同步。
+
+## CORE-01 · 可访问基础控件
+
+A59。src/ui/vnext.css、App.tsx 复用原生 dialog、表单和导航，加入浅/深色语义令牌、触控尺寸、侧边导航、焦点和小屏换行。playwright.vnext.config.ts、tests/vnext/accessibility.spec.ts 及 package.json 增加独立生产验收。npm run build:vnext、npm run test:e2e:vnext 2/2（360px、200% 根字号、键盘录入撤销与焦点还原、明暗对比度）。[深色大字设置截图](evidence/core01-dark-200.png)。系统级 TalkBack 人工听读 NOT_RUN。仅样式与视图，可独立回退。
