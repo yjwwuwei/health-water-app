@@ -1064,6 +1064,7 @@ export default function App() {
           <p>
             共 {importData.preview.total} 条：新增 {importData.preview.added} 条，相同{' '}
             {importData.preview.identical} 条，冲突 {importData.preview.conflicts} 条。
+            {Boolean(importData.preview.enriched) && `另有 ${importData.preview.enriched} 条可补全饮品快照。`}
           </p>
           <p className="muted">
             导入到当前{profile === 'guest' ? '游客资料' : '账号'}

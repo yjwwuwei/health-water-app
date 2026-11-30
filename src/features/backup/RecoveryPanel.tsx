@@ -55,6 +55,7 @@ export function RecoveryPanel({ retry }: { retry: () => void }) {
           <p>
             备份中有 {backup.preview.total} 条实体、{backup.preview.cupCount}{' '}
             只杯。已有冲突保留本机内容和删除标记。
+            {Boolean(backup.preview.enriched) && `可补全 ${backup.preview.enriched} 条饮品快照。`}
           </p>
           <button
             disabled={busy}

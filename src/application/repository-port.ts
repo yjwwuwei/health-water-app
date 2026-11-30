@@ -17,6 +17,7 @@ export interface SyncPort {
 export interface ImportPreview {
   added: number
   identical: number
+  enriched?: number
   conflicts: number
   total: number
   cupCount?: number

@@ -496,8 +496,8 @@ export class Repository implements RepositoryPort {
     const header = JSON.parse(raw)
     if (header?.version !== 4 || !this.localEdition) {
       const backup = parseBackup(raw)
-      if (this.localEdition && new Set(backup.entities.map((e) => e.profile)).size > 1)
-        throw new Error('请选择单一资料的备份')
+      if (this.localEdition && backup.entities.some((e) => e.profile !== profile))
+        throw new Error('请选择属于当前资料的备份')
       return backup
     }
     const backup = parseLocalBackup(raw)
@@ -565,6 +565,7 @@ export class Repository implements RepositoryPort {
     const legacy = new Map(current.filter((e) => e.kind === 'legacy' && !e.deleted).map((e) => [e.date, e]))
     let added = 0,
       identical = 0,
+      enriched = 0,
       conflicts = 0
     const savedCups = backup.version === 4 ? await this.cups(profile) : []
     const cupConflicts =
@@ -584,17 +585,17 @@ export class Repository implements RepositoryPort {
       const e = { ...incoming, profile }
       const existing = byId.get(e.id) ?? (e.kind === 'legacy' && !e.deleted ? legacy.get(e.date) : undefined)
       if (!existing) added++
-      else if (
-        sameContent(existing, e) &&
-        (!importedDetails.has(e.id) ||
-          JSON.stringify(oldDetails.get(e.id)) === JSON.stringify(importedDetails.get(e.id)))
-      )
-        identical++
-      else conflicts++
+      else if (sameContent(existing, e)) {
+        const detail = importedDetails.get(e.id)
+        if (detail && !oldDetails.has(e.id)) enriched++
+        else if (!detail || JSON.stringify(oldDetails.get(e.id)) === JSON.stringify(detail)) identical++
+        else conflicts++
+      } else conflicts++
     }
     return {
       added,
       identical,
+      enriched,
       conflicts,
       total: backup.entities.length,
       cupCount: backup.version === 4 ? backup.cups.length : 0,
@@ -629,8 +630,11 @@ export class Repository implements RepositoryPort {
         if (previous?.deleted && !e.deleted) continue
         const detail = incomingDetails.get(e.id)
         const sameEntity = previous && sameContent(previous, e)
-        if (previous && conflict === 'keep' && !(this.localEdition && e.deleted && !previous.deleted))
-          continue
+        if (previous && conflict === 'keep') {
+          const fillMissingDetail = sameEntity && detail && !byDetail.has(e.id)
+          const applyDeletion = this.localEdition && e.deleted && !previous.deleted
+          if (!fillMissingDetail && !applyDeletion) continue
+        }
         if (detail && JSON.stringify(detail) !== JSON.stringify(byDetail.get(e.id))) {
           const key = receiptKey(profile, detail.commandId)
           const receipt = (await tx.objectStore('meta').get(key))?.value as { entityId: string } | undefined
