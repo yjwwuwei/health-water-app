@@ -71,7 +71,7 @@
       "title": "逻辑 v4 契约与兼容映射",
       "phase": "M0",
       "priority": "P0",
-      "status": "planned",
+      "status": "done",
       "owner": "Codex",
       "depends_on": [
         "FND-01"

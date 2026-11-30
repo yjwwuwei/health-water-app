@@ -1,0 +1,204 @@
+import { localDate, positiveMl } from './dates'
+import type { DrinkEntry, Entity, GoalPolicy, Profile } from './types'
+import { validateEntity } from './validation'
+
+export const beverageNames = {
+  water: '白水',
+  sparkling: '气泡水',
+  tea: '茶',
+  coffee: '咖啡',
+  milk: '奶类',
+  other: '其他非酒精饮品',
+  'legacy-unspecified': '旧记录 · 饮品未知',
+} as const
+export type Beverage = keyof typeof beverageNames
+export type KnownBeverage = Exclude<Beverage, 'legacy-unspecified'>
+export interface CupSnapshot {
+  id: string
+  label: string
+  capacityMl: number
+  beverage: KnownBeverage
+  icon: 'glass' | 'mug' | 'bottle'
+}
+export interface CupTemplate extends CupSnapshot {
+  favorite: boolean
+  sortOrder: number
+  archivedAt: number | null
+}
+export interface ProfileBinding {
+  ownerProfileId: Profile
+  profileGeneration: number
+}
+export interface RecordDrinkCommand extends ProfileBinding {
+  commandId: string
+  occurredAt: number
+  timeZone: string
+  amountMl: number
+  beverage: KnownBeverage
+  cup: CupSnapshot | null
+  source: DrinkEntry['source']
+}
+export interface EntryDetails {
+  entityId: string
+  commandId: string
+  recordedAt: number
+  utcOffsetMinutes: number
+  beverage: KnownBeverage
+  cup: CupSnapshot | null
+}
+export interface LocalBackup {
+  format: 'health-water'
+  version: 4
+  schemaVersion: 4
+  scope: 'single-profile'
+  profile: Profile
+  exportedAt: string
+  entities: Entity[]
+  details: EntryDetails[]
+  cups: CupTemplate[]
+}
+export function parseMl(value: string) {
+  if (!/^\d+$/.test(value.trim())) throw new Error('请输入整数毫升数')
+  return positiveMl(Number(value))
+}
+function identifier(id: string) {
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,120}$/.test(id)) throw new Error('标识无效')
+}
+function validBeverage(value: unknown) {
+  if (typeof value !== 'string' || !Object.hasOwn(beverageNames, value) || value === 'legacy-unspecified')
+    throw new Error('请选择饮品')
+}
+function timestamp(value: number) {
+  if (!Number.isSafeInteger(value) || value < 0 || value > 8640000000000000) throw new Error('时间无效')
+}
+export function offsetMinutes(at: number, timeZone: string) {
+  timestamp(at)
+  if (typeof timeZone !== 'string' || !timeZone || timeZone.length > 80) throw new Error('时区无效')
+  const parts = new Intl.DateTimeFormat('en', { timeZone, timeZoneName: 'longOffset' }).formatToParts(at)
+  const value = parts.find((p) => p.type === 'timeZoneName')!.value
+  if (value === 'GMT') return 0
+  const match = /^GMT([+-])(\d{2}):(\d{2})(?::\d{2})?$/.exec(value)
+  if (!match) throw new Error('无法确定时区偏移')
+  return (match[1] === '-' ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3]))
+}
+export function cupSnapshot(cup: CupSnapshot): CupSnapshot {
+  identifier(cup.id)
+  if (typeof cup.label !== 'string' || !cup.label.trim() || cup.label.trim().length > 32)
+    throw new Error('杯名需要 1–32 个字符')
+  positiveMl(cup.capacityMl)
+  validBeverage(cup.beverage)
+  if (!['glass', 'mug', 'bottle'].includes(cup.icon)) throw new Error('杯型图标无效')
+  return {
+    id: cup.id,
+    label: cup.label.trim(),
+    capacityMl: cup.capacityMl,
+    beverage: cup.beverage,
+    icon: cup.icon,
+  }
+}
+export function validateCup(cup: CupTemplate): CupTemplate {
+  const snapshot = cupSnapshot(cup)
+  if (cup.archivedAt !== null) timestamp(cup.archivedAt)
+  if (!Number.isSafeInteger(cup.sortOrder) || cup.sortOrder < 0 || typeof cup.favorite !== 'boolean')
+    throw new Error('杯型设置无效')
+  return { ...snapshot, favorite: cup.favorite, sortOrder: cup.sortOrder, archivedAt: cup.archivedAt }
+}
+export function validateCommand(command: RecordDrinkCommand, now = Date.now()) {
+  identifier(command.commandId)
+  if (
+    !/^(guest|user:[^/]+)$/.test(command.ownerProfileId) ||
+    !Number.isSafeInteger(command.profileGeneration) ||
+    command.profileGeneration < 1
+  )
+    throw new Error('记录资料无效')
+  positiveMl(command.amountMl)
+  offsetMinutes(command.occurredAt, command.timeZone)
+  if (command.occurredAt > now + 60000) throw new Error('饮水时间不能在未来')
+  if (!['manual', 'pose'].includes(command.source)) throw new Error('记录来源无效')
+  validBeverage(command.beverage)
+  if (command.cup !== null) cupSnapshot(command.cup)
+}
+export function entryFacts(entry: DrinkEntry, details?: EntryDetails) {
+  return {
+    id: entry.id,
+    revision: entry.version,
+    deleted: entry.deleted,
+    localDate: entry.date,
+    occurredAt: entry.occurredAt,
+    timeZone: entry.timeZone,
+    utcOffsetMinutes: offsetMinutes(entry.occurredAt, entry.timeZone),
+    recordedAt: details?.recordedAt ?? null,
+    commandId: details?.commandId ?? null,
+    beverage: details?.beverage ?? 'legacy-unspecified',
+    cup: details?.cup ?? null,
+  } as const
+}
+export function goalFacts(goal: GoalPolicy) {
+  return {
+    id: goal.id,
+    revision: goal.version,
+    effectiveFromLocalDate: goal.date,
+    goalMl: goal.amountMl,
+    scope: 'v3-total' as const,
+    deleted: goal.deleted,
+  }
+}
+export function parseLocalBackup(raw: string): LocalBackup {
+  if (raw.length > 32 * 1024 * 1024) throw new Error('备份超过 32 MiB')
+  const b: LocalBackup = JSON.parse(raw)
+  if (
+    b?.format !== 'health-water' ||
+    b.version !== 4 ||
+    b.schemaVersion !== 4 ||
+    b.scope !== 'single-profile' ||
+    typeof b.profile !== 'string' ||
+    !/^(guest|user:[^/]+)$/.test(b.profile) ||
+    !Number.isFinite(Date.parse(b.exportedAt)) ||
+    !Array.isArray(b.entities) ||
+    !Array.isArray(b.cups) ||
+    !Array.isArray(b.details)
+  )
+    throw new Error('不支持此本地备份格式')
+  const entities = b.entities.map((e) => validateEntity(e))
+  const byId = new Map(entities.map((e) => [e.id, e]))
+  if (byId.size !== entities.length || entities.some((e) => e.profile !== b.profile))
+    throw new Error('备份包含重复 ID 或多个资料')
+  const cups = b.cups.map(validateCup)
+  const seen = new Set<string>(),
+    commands = new Set<string>()
+  const details = b.details.map((detail) => {
+    const e = byId.get(detail.entityId)
+    if (e?.kind !== 'entry' || seen.has(e.id) || commands.has(detail.commandId))
+      throw new Error('记录快照归属无效')
+    seen.add(e.id)
+    commands.add(detail.commandId)
+    identifier(detail.commandId)
+    timestamp(detail.recordedAt)
+    validBeverage(detail.beverage)
+    if (
+      detail.utcOffsetMinutes !== offsetMinutes(e.occurredAt, e.timeZone) ||
+      localDate(e.occurredAt, e.timeZone) !== e.date
+    )
+      throw new Error('记录偏移与保存时区不一致')
+    return {
+      entityId: e.id,
+      commandId: detail.commandId,
+      recordedAt: detail.recordedAt,
+      utcOffsetMinutes: detail.utcOffsetMinutes,
+      beverage: detail.beverage,
+      cup: detail.cup === null ? null : cupSnapshot(detail.cup),
+    }
+  })
+  if (new Set(cups.map((c) => c.id)).size !== cups.length) throw new Error('备份包含重复杯型')
+  return {
+    format: 'health-water',
+    version: 4,
+    schemaVersion: 4,
+    scope: 'single-profile',
+    profile: b.profile,
+    exportedAt: b.exportedAt,
+    entities,
+    cups,
+    details,
+  }
+}
