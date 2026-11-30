@@ -87,7 +87,21 @@ wait_for_device_stage() {
 }
 
 mark install-system-image
-sdkmanager 'emulator' "$image"
+# A separate push runner received an invalid SDK ZIP before creating any AVD.
+# Keep the first failure and retry only SDK provisioning, never device assertions.
+install_sdk() {
+  local attempt="$1" log="$RUNNER_TEMP/water-sdk-$1.log" result=0
+  sdkmanager 'emulator' "$image" > "$log" 2>&1 || result=$?
+  {
+    printf 'attempt=%s exit=%s\n' "$attempt" "$result"
+    tr '\r' '\n' < "$log" | grep -Ei 'Warning:|Error:|Exception:' || true
+  } | sanitize | tee -a "$evidence/sdk-install.log"
+  return "$result"
+}
+if ! install_sdk 1; then
+  sleep 5
+  install_sdk 2
+fi
 mark create-avd
 export ANDROID_AVD_HOME="$RUNNER_TEMP/water-avds"
 mkdir -p "$ANDROID_AVD_HOME"
