@@ -13,9 +13,12 @@ export function useRecording(
 ) {
   const [undo, setUndo] = useState<string>()
   async function makeCommand(amount: number, options: Parameters<typeof createDrinkCommand>[2] = {}) {
+    const epoch = scope.current
     const session = await binding.current
     if (!session || session.ownerProfileId !== profile) throw new Error('资料已切换，请重试')
-    return createDrinkCommand(session, amount, options)
+    const current = await repo.currentBinding(profile)
+    if (scope.current !== epoch) throw new Error('资料已切换，请重试')
+    return createDrinkCommand(current, amount, options)
   }
   async function commitDrink(command: RecordDrinkCommand) {
     const epoch = scope.current

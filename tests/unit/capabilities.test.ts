@@ -35,3 +35,9 @@ it('keeps optional services unavailable without config, adapter, resource or opt
     }),
   ).toMatchObject({ cloud: true, reminders: true, pose: true })
 })
+
+it('permits explicitly configured v3 legacy import without enabling persistent cloud sync', () => {
+  expect(
+    availableFeatures({ ...web, localEdition: false, legacyImportBuild: true, configured: true }),
+  ).toMatchObject({ cloud: false, legacyCloudImport: true })
+})

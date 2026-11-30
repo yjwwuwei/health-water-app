@@ -30,6 +30,7 @@ export interface RepositoryPort extends SyncPort {
   initialize(): Promise<void>
   subscribe(listener: () => void): () => void
   drainWrites(): Promise<void>
+  currentBinding(profile: Profile): Promise<ProfileBinding>
   bindProfile(profile: Profile): Promise<ProfileBinding>
   record(command: RecordDrinkCommand): Promise<string>
   add(
@@ -59,6 +60,7 @@ export interface RepositoryPort extends SyncPort {
   exportFile(profile: Profile): Promise<Backup | (LocalBackup & { sha256: string })>
   setSetting(key: string, value: unknown): Promise<void>
   export(profile: Profile): Promise<Backup>
+  recoverLocalBackup(raw: string): Promise<void>
   originalBackup(): Promise<unknown>
   legacyDifferences(): Promise<string[]>
   resolveLegacy(date: string, useLocalStorage: boolean): Promise<void>

@@ -1,3 +1,4 @@
+import { RecoveryPanel } from './features/backup/RecoveryPanel'
 import type { EditReceipt } from './application/repository-port'
 import { CupManager } from './features/cups/CupManager'
 import { LocalToday } from './features/today/LocalToday'
@@ -11,7 +12,7 @@ import {
   type EntryDetails,
 } from './core/drink-contract'
 import { Drop } from './ui/Drop'
-import { errorMessage } from './core/error'
+import { errorMessage, LedgerIdentityError } from './core/error'
 import { Navigation, type Tab } from './app/Navigation'
 import { useAccount } from './app/useAccount'
 import { History } from './features/history/History'
@@ -45,6 +46,7 @@ export default function App() {
   const [ready, setReady] = useState(false),
     [bootError, setBootError] = useState(''),
     [bootAttempt, setBootAttempt] = useState(0)
+  const [needsRecovery, setNeedsRecovery] = useState(false)
   const [profile, setProfile] = useState<Profile>('guest'),
     [tab, setTab] = useState<Tab>('today'),
     [now, setNow] = useState(Date.now)
@@ -200,7 +202,10 @@ export default function App() {
         }
       })
       .catch((e) => {
-        if (active) setBootError(errorMessage(e))
+        if (active) {
+          setBootError(errorMessage(e))
+          setNeedsRecovery(e instanceof LedgerIdentityError)
+        }
       })
     return () => {
       active = false
@@ -344,7 +349,11 @@ export default function App() {
         {bootError ? (
           <>
             <p role="alert">{bootError}</p>
-            <p>迁移尚未完成，旧数据没有删除。</p>
+            {needsRecovery ? (
+              <RecoveryPanel retry={() => setBootAttempt((n) => n + 1)} />
+            ) : (
+              <p>尚未完成读取，可重试或导出旧版原始资料。</p>
+            )}
             <button onClick={() => setBootAttempt((n) => n + 1)}>重试读取</button>
             <button
               onClick={() => void perform(async () => saveJson('喝水-原始数据.json', await readLegacy()))}
@@ -782,15 +791,17 @@ export default function App() {
                 >
                   导入 JSON 备份
                 </button>
-                <button
-                  onClick={() =>
-                    void perform(async () =>
-                      saveJson('健康喝水-迁移前原始数据.json', await repo.originalBackup()),
-                    )
-                  }
-                >
-                  导出迁移前原文
-                </button>
+                {profile === 'guest' && (
+                  <button
+                    onClick={() =>
+                      void perform(async () =>
+                        saveJson('健康喝水-迁移前原始数据.json', await repo.originalBackup()),
+                      )
+                    }
+                  >
+                    导出迁移前原文
+                  </button>
+                )}
                 {features.legacyCloudImport && (
                   <button onClick={() => openCloud('legacy')}>导入旧云数据</button>
                 )}
@@ -804,7 +815,11 @@ export default function App() {
                   const file = e.target.files?.[0]
                   const target = fileTarget.current
                   e.target.value = ''
-                  if (file && target) void perform(async () => preview(await file.text(), target))
+                  if (file && target)
+                    void perform(async () => {
+                      if (file.size > 32 * 1024 * 1024) throw new Error('备份超过 32 MiB')
+                      await preview(await file.text(), target)
+                    })
                 }}
               />
               <p className="caption">

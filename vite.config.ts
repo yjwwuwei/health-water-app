@@ -44,8 +44,9 @@ export default defineConfig(({ mode, command }) => {
     'VITE_FIREBASE_PROJECT_ID',
     'VITE_FIREBASE_APP_ID',
   ]
-  const env = cloud ? loadEnv(mode, process.cwd(), 'VITE_FIREBASE_') : {}
-  const configured = cloud && keys.every((key) => Boolean(env[key]))
+  const legacyImport = mode === 'legacy-import' || mode === 'native-legacy-import'
+  const env = cloud || legacyImport ? loadEnv(mode, process.cwd(), 'VITE_FIREBASE_') : {}
+  const configured = (cloud || legacyImport) && keys.every((key) => Boolean(env[key]))
   const poseBundled = [
     'public/models/movenet/model.json',
     ...Object.keys(JSON.parse(readFileSync('scripts/pose-assets.lock.json', 'utf8'))).map(
@@ -57,9 +58,23 @@ export default defineConfig(({ mode, command }) => {
     throw new Error('缺少离线识别资源，请先运行 npm run assets:pose')
   return {
     base,
-    plugins: [react(), offlineManifest(native, base)],
+    plugins: [
+      react(),
+      offlineManifest(native, base),
+      {
+        name: 'water-edition',
+        generateBundle() {
+          this.emitFile({
+            type: 'asset',
+            fileName: '.vite/water-edition.json',
+            source: JSON.stringify({ mode, poseBundled }),
+          })
+        },
+      },
+    ],
     define: {
       __CLOUD_ENABLED__: JSON.stringify(cloud),
+      __LEGACY_IMPORT__: JSON.stringify(legacyImport),
       __CLOUD_CONFIGURED__: JSON.stringify(configured),
       __VNEXT_ENABLED__: JSON.stringify(localEdition),
       __POSE_BUNDLED__: JSON.stringify(poseBundled),

@@ -51,3 +51,9 @@ A01、A02、A03、A08、A62。src/features/today/LocalToday.tsx、src/app/useOnl
 ## CORE-05 · 撤销、版本恢复与删除保护
 
 A04、A05。src/application/repository-port.ts、src/data/{repository,local-details}、src/core/drink-contract.ts、App.tsx 及 tests/{unit/recovery.test.ts,vnext/recovery.spec.ts}。撤销新增删除指定 ID；撤销编辑检查版本并写新版本；恢复删除另建 ID，保存关联及原快照，重试不会再次恢复。回退前完整 v4 导出保留恢复关联；旧客户端只见基础实体。首次 lint 检出杯量文本含不规则空格，已改为显式转义。npm run check 37/37，npm run build:vnext 后 npm run test:e2e:vnext 6/6，旧备份不能复活已删 ID。未在生产账号上运行。
+
+## 首个闭环 · 升级与存储保护
+
+从 v3 与 vNext 的正常入口补验同库覆盖、多个窗口的资料代际、备份校验和永久删除。src/data/repository.ts 采用严格持久化事务和跨重启的安装标识；src/features/backup/RecoveryPanel.tsx 提供账本异常时的可读数据导出、v4 校验和手动合并。读取当前资料的行为与重试旧命令分别测试。旧云迁移仍可用独立 v3 构建。备份中同日另一 ID 的删除标记不会删除已恢复的本地日汇总。npm run check 通过 13 文件 / 42 项。物理损坏时可恢复的内容取决于仍可读取的数据库及外部备份。
+
+Android 16 的原只读镜像在强制停止进程后多次报告 WebView LevelDB 碎片损坏并丢失新记账，严格事务后仍复现。新建可写 AVD 验证保存生效；系统飞行模式揭示缺少 ACCESS_NETWORK_STATE，修正普通权限后首次通过设备闭环。scripts/smoke-android.mjs 和 CI 现可分别核验安装升级、系统断网、撤销后强制停止及重启。最终检出、版本号、可运行产物和分层结果见本轮集成验收。

@@ -26,8 +26,10 @@
     "verify:release": "node scripts/verify-release.mjs",
     "build:vnext": "npm run typecheck && vite build --mode vnext",
     "build:native-vnext": "npm run typecheck && vite build --mode native-vnext",
-    "build:apk:vnext": "npm run build:native-vnext && npx cap sync android && node scripts/android-build.mjs",
-    "test:e2e:vnext": "playwright test --config playwright.vnext.config.ts"
+    "build:apk:vnext": "npm run build:native-vnext && npx cap sync android && node scripts/android-build.mjs testDebugUnitTest assembleDebug -PwaterVersionCode=400 -PwaterVersionName=4.0.0-dev.1",
+    "test:e2e:vnext": "playwright test --config playwright.vnext.config.ts",
+    "build:legacy-import": "npm run typecheck && vite build --mode legacy-import",
+    "build:apk:legacy-import": "npm run typecheck && vite build --mode native-legacy-import && npx cap sync android && node scripts/android-build.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.5.3",

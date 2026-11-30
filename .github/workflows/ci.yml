@@ -32,6 +32,10 @@ jobs:
       - run: npm run test:e2e -- --reporter=list,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/results.json
+      - run: npm run build:vnext
+      - run: npm run test:e2e:vnext -- --reporter=list,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/vnext/results.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -42,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [web, cloud, native, native-cloud, vnext, native-vnext]
+        mode: [web, cloud, native, native-cloud, vnext, native-vnext, legacy-import, native-legacy-import]
     env:
       VITE_FIREBASE_PROJECT_ID: demo-water-${{ matrix.mode }}
       VITE_FIREBASE_AUTH_DOMAIN: demo-water-${{ matrix.mode }}.invalid
@@ -95,7 +99,8 @@ jobs:
           path: |
             android/app/build/test-results/
             android/app/build/outputs/androidTest-results/
+            artifacts/vnext/native/
       - uses: actions/upload-artifact@v4
         with:
-          name: android-dev-apk
+          name: android-vnext-dev-apk
           path: android/app/build/outputs/apk/debug/*.apk

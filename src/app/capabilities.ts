@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 
 export function availableFeatures(input: {
+  legacyImportBuild?: boolean
   cloudBuild: boolean
   configured: boolean
   localEdition: boolean
@@ -14,7 +15,7 @@ export function availableFeatures(input: {
   const reminders = input.android && input.remindersPlugin
   return {
     cloud,
-    legacyCloudImport: cloud,
+    legacyCloudImport: cloud || Boolean(input.legacyImportBuild && input.configured && !input.localEdition),
     reminders,
     pose: input.poseBundled && input.camera && input.poseEnabled,
     canEnablePose: input.poseBundled && input.camera,
@@ -24,6 +25,7 @@ export function availableFeatures(input: {
 export function capabilities(poseEnabled = false) {
   return availableFeatures({
     cloudBuild: __CLOUD_ENABLED__,
+    legacyImportBuild: __LEGACY_IMPORT__,
     configured: __CLOUD_CONFIGURED__,
     localEdition: __VNEXT_ENABLED__,
     android: Capacitor.getPlatform() === 'android',

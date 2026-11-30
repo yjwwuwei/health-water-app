@@ -1,5 +1,11 @@
 import type { Backup, Entity, Profile } from './types'
 import { localDate, positiveMl, validDate } from './dates'
+export function checkBackupSize(raw: string) {
+  const limit = 32 * 1024 * 1024
+  // One UTF-16 code unit occupies at most three bytes in UTF-8.
+  if (raw.length > limit || (raw.length > limit / 3 && new TextEncoder().encode(raw).byteLength > limit))
+    throw new Error('备份超过 32 MiB')
+}
 export function validateEntity(value: unknown, profile?: Profile): Entity {
   if (!value || typeof value !== 'object') throw new Error('记录格式无效')
   const e = value as Entity

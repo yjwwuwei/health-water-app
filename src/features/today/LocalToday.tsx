@@ -64,9 +64,14 @@ export function LocalToday({
                 设置我的计划 →
               </button>
             ) : (
-              <p>今日目标 {goal.toLocaleString()} mL</p>
+              <p>饮品总量目标 {goal.toLocaleString()} mL</p>
             ))}
-          {loaded && <p className="white-water">其中白水 {white.toLocaleString()} mL</p>}
+          {loaded && (
+            <p className="white-water">
+              {rows.some((e) => e.kind === 'legacy' || !e.details) ? '已标明的白水' : '其中白水'}{' '}
+              {white.toLocaleString()} mL
+            </p>
+          )}
         </div>
         <div
           className="daily-ring"

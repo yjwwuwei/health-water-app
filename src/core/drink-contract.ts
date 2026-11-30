@@ -1,6 +1,6 @@
 import { localDate, positiveMl } from './dates'
 import type { DrinkEntry, Entity, GoalPolicy, Profile } from './types'
-import { validateEntity } from './validation'
+import { checkBackupSize, validateEntity } from './validation'
 
 export const beverageNames = {
   water: '白水',
@@ -89,7 +89,7 @@ function timestamp(value: number) {
   if (!Number.isSafeInteger(value) || value < 0 || value > 8640000000000000) throw new Error('时间无效')
 }
 export function offsetMinutes(at: number, timeZone: string) {
-  timestamp(at)
+  if (!Number.isSafeInteger(at) || Math.abs(at) > 8640000000000000) throw new Error('时间无效')
   if (typeof timeZone !== 'string' || !timeZone || timeZone.length > 80) throw new Error('时区无效')
   const parts = new Intl.DateTimeFormat('en', { timeZone, timeZoneName: 'longOffset' }).formatToParts(at)
   const value = parts.find((p) => p.type === 'timeZoneName')!.value
@@ -132,6 +132,7 @@ export function validateCommand(command: RecordDrinkCommand, now = Date.now()) {
   )
     throw new Error('记录资料无效')
   positiveMl(command.amountMl)
+  timestamp(command.occurredAt)
   offsetMinutes(command.occurredAt, command.timeZone)
   if (command.occurredAt > now + 60000) throw new Error('饮水时间不能在未来')
   if (!['manual', 'pose'].includes(command.source)) throw new Error('记录来源无效')
@@ -164,7 +165,7 @@ export function goalFacts(goal: GoalPolicy) {
   }
 }
 export function parseLocalBackup(raw: string): LocalBackup {
-  if (raw.length > 32 * 1024 * 1024) throw new Error('备份超过 32 MiB')
+  checkBackupSize(raw)
   const b: LocalBackup = JSON.parse(raw)
   if (
     b?.format !== 'health-water' ||

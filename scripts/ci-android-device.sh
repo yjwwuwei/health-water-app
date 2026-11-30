@@ -10,4 +10,7 @@ emulator_pid=$!
 trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
 timeout 240 adb -s "$ANDROID_SERIAL" wait-for-device
 timeout 240 bash -c 'until [[ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'
-node scripts/android-build.mjs :app:connectedDebugAndroidTest
+cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/v3-dev.apk"
+npm run build:apk:vnext
+node scripts/android-build.mjs :app:testDebugUnitTest --rerun :app:connectedDebugAndroidTest -PwaterVersionCode=400 -PwaterVersionName=4.0.0-dev.1
+node scripts/smoke-android.mjs "$ANDROID_SERIAL" artifacts/vnext/native "$RUNNER_TEMP/v3-dev.apk" android/app/build/outputs/apk/debug/app-debug.apk
