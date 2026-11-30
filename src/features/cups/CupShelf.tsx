@@ -103,7 +103,8 @@ export function CupShelf({ cups, makeCommand, commit, manage, custom }: Props) {
               <CupIcon icon={c.icon} />
               <strong>{c.label}</strong>
               <span>
-                {c.beverageLabel ?? beverageNames[c.beverage]} · {c.capacityMl} mL
+                {c.beverageLabel ?? beverageNames[c.beverage]}
+                {divisor !== 1 && ` · 整杯 ${c.capacityMl}\u00a0mL`}
               </span>
               <b>
                 {c.capacityMl % divisor ? '约 ' : ''}+ {amount} mL

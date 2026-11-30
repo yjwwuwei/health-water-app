@@ -1,6 +1,15 @@
-import { readCups, readDetails, cupKey, detailKey, receiptKey, checksum } from './local-details'
+import {
+  readCups,
+  readDetails,
+  readRecoveries,
+  recoveryKey,
+  cupKey,
+  detailKey,
+  receiptKey,
+  checksum,
+} from './local-details'
 import { parseLocalBackup, validateCup, type CupTemplate, type LocalBackup } from '../core/drink-contract'
-import type { RepositoryPort } from '../application/repository-port'
+import type { RepositoryPort, EditReceipt } from '../application/repository-port'
 import {
   cupSnapshot,
   snapshotBeverage,
@@ -263,36 +272,87 @@ export class Repository implements RepositoryPort {
     amountMl: number,
     occurredAt?: number,
     zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
-  ) {
+    expectedVersion?: number,
+  ): Promise<EditReceipt> {
     positiveMl(amountMl)
     if (
       occurredAt !== undefined &&
-      (!Number.isFinite(occurredAt) || occurredAt < 0 || occurredAt > Date.now() + 60000)
+      (!Number.isSafeInteger(occurredAt) || occurredAt < 0 || occurredAt > Date.now() + 60000)
     )
       throw new Error('饮水时间无效')
-    const tx = (await this.db).transaction(stores, 'readwrite')
-    const e = await tx.objectStore('entities').get([profile, id])
-    if (!e || e.deleted || e.kind === 'goal') {
-      tx.abort()
-      throw new Error('记录已不存在，请刷新后重试')
-    }
-    const next = { ...e, amountMl, version: e.version + 1, updatedAt: Date.now() }
-    if (next.kind === 'entry' && occurredAt !== undefined && occurredAt !== next.occurredAt) {
-      next.occurredAt = occurredAt
-      next.date = localDate(occurredAt, zone)
-      next.timeZone = zone
-    }
-    await this.put(tx, next)
-    await tx.done
-    this.emit()
+    return this.write(async (tx) => {
+      const before = await tx.objectStore('entities').get([profile, id])
+      if (!before || before.deleted || before.kind === 'goal') throw new Error('记录已不存在，请刷新后重试')
+      if (expectedVersion !== undefined && before.version !== expectedVersion)
+        throw new Error('记录已变更，请重新打开编辑器')
+      const next = { ...before, amountMl, version: before.version + 1, updatedAt: Date.now() }
+      if (next.kind === 'entry' && occurredAt !== undefined && occurredAt !== next.occurredAt) {
+        next.occurredAt = occurredAt
+        next.timeZone = zone
+        next.date = localDate(occurredAt, zone)
+      }
+      await this.put(tx, next)
+      return { before, afterVersion: next.version }
+    })
   }
-  async remove(profile: Profile, id: string) {
-    const tx = (await this.db).transaction(stores, 'readwrite')
-    const e = await tx.objectStore('entities').get([profile, id])
-    if (e && !e.deleted)
-      await this.put(tx, { ...e, deleted: true, version: e.version + 1, updatedAt: Date.now() })
-    await tx.done
-    this.emit()
+  async undoEdit(profile: Profile, receipt: EditReceipt) {
+    await this.write(async (tx) => {
+      const before = validateEntity(receipt.before)
+      const current = await tx.objectStore('entities').get([profile, before.id])
+      if (
+        before.profile !== profile ||
+        before.deleted ||
+        !current ||
+        current.deleted ||
+        current.version !== receipt.afterVersion ||
+        before.version + 1 !== current.version
+      )
+        throw new Error('记录已再次变更，请查看当前版本')
+      await this.put(tx, { ...before, version: current.version + 1, updatedAt: Date.now() })
+    })
+  }
+  async remove(profile: Profile, id: string, expectedVersion?: number) {
+    return this.write(async (tx) => {
+      const e = await tx.objectStore('entities').get([profile, id])
+      if (!e || e.deleted) return null
+      if (expectedVersion !== undefined && e.version !== expectedVersion)
+        throw new Error('记录已变更，请重新确认删除')
+      await this.put(tx, { ...e, deleted: true, updatedAt: Date.now(), version: e.version + 1 })
+      return e.version + 1
+    })
+  }
+  async restoreDeleted(profile: Profile, id: string, deletedVersion: number) {
+    if (!this.localEdition || profile !== 'guest') throw new Error('此构建不支持恢复已删除记录')
+    return this.write(async (tx) => {
+      const e = await tx.objectStore('entities').get([profile, id])
+      if (!e?.deleted || e.version !== deletedVersion || e.kind === 'goal')
+        throw new Error('原记录状态已变更')
+      const meta = tx.objectStore('meta'),
+        key = recoveryKey(profile, id)
+      const prior = (await meta.get(key))?.value as { entityId: string } | undefined
+      if (prior) return prior.entityId
+      if (e.kind === 'legacy') {
+        const day = await tx
+          .objectStore('entities')
+          .index('profile-kind-date')
+          .getAll([profile, 'legacy', e.date])
+        if (day.some((row) => !row.deleted)) throw new Error('当日已有旧汇总，请先核对')
+      }
+      const now = Date.now(),
+        entityId = crypto.randomUUID()
+      await this.put(tx, { ...e, id: entityId, version: 1, updatedAt: now, deleted: false })
+      const details = (await readDetails(tx, [e]))[0]
+      if (details) {
+        const commandId = crypto.randomUUID()
+        await meta.put({
+          key: detailKey(profile, entityId),
+          value: { ...details, commandId, entityId, recordedAt: now },
+        })
+        await meta.put({ key: receiptKey(profile, commandId), value: { entityId, createdAt: now } })
+      }
+      await meta.put({ key, value: { originalId: id, entityId } })
+      return entityId
+    })
   }
   async setGoal(profile: Profile, amountMl: number, first = false) {
     positiveMl(amountMl)
@@ -354,7 +414,11 @@ export class Repository implements RepositoryPort {
     if (!this.localEdition) return this.export(profile)
     const tx = (await this.db).transaction(stores, 'readonly')
     const entities = await tx.objectStore('entities').index('profile-date').getAll(profileRange(profile))
-    const [cups, details] = await Promise.all([readCups(tx, profile), readDetails(tx, entities)])
+    const [cups, details, restorations] = await Promise.all([
+      readCups(tx, profile),
+      readDetails(tx, entities),
+      readRecoveries(tx, profile),
+    ])
     const backup = parseLocalBackup(
       JSON.stringify({
         format: 'health-water',
@@ -366,6 +430,7 @@ export class Repository implements RepositoryPort {
         entities,
         cups,
         details,
+        restorations,
       }),
     )
     return { ...backup, sha256: await checksum(backup) }
@@ -482,6 +547,7 @@ export class Repository implements RepositoryPort {
       const existing = await tx.objectStore('entities').index('profile-date').getAll(profileRange(profile))
       const beforeCups = this.localEdition ? await readCups(tx, profile) : []
       const beforeDetails = this.localEdition ? await readDetails(tx, existing) : []
+      const beforeRecoveries = this.localEdition ? await readRecoveries(tx, profile) : []
       const byDetail = new Map(beforeDetails.map((d) => [d.entityId, d]))
       const incomingDetails = new Map(
         (backup.version === 4 ? backup.details : []).map((d) => [d.entityId, d]),
@@ -489,7 +555,7 @@ export class Repository implements RepositoryPort {
       await tx.objectStore('backups').put({
         id: `import-${crypto.randomUUID()}`,
         createdAt: Date.now(),
-        payload: { before: existing, beforeCups, beforeDetails, incoming: backup },
+        payload: { before: existing, beforeCups, beforeDetails, beforeRecoveries, incoming: backup },
       })
       const legacy = new Map(
         existing.filter((e) => e.kind === 'legacy' && !e.deleted).map((e) => [e.date, e]),
@@ -527,6 +593,16 @@ export class Repository implements RepositoryPort {
         if (e.kind === 'legacy') legacy.set(e.date, e)
       }
       if (backup.version === 4) {
+        for (const link of backup.restorations ?? []) {
+          const key = recoveryKey(profile, link.originalId),
+            meta = tx.objectStore('meta')
+          const previous = (await meta.get(key))?.value as { entityId: string } | undefined
+          if (previous && previous.entityId !== link.entityId) throw new Error('备份与本机的恢复关联冲突')
+          // A kept local entity may be newer than the imported tombstone.
+          const original = await tx.objectStore('entities').get([profile, link.originalId])
+          const target = await tx.objectStore('entities').get([profile, link.entityId])
+          if (original?.deleted && target) await meta.put({ key, value: link })
+        }
         const merged = new Map(beforeCups.map((c) => [c.id, c]))
         for (const c of backup.cups) if (!merged.has(c.id) || conflict === 'replace') merged.set(c.id, c)
         await tx.objectStore('meta').put({

@@ -47,3 +47,7 @@ A06、A07、A16。src/core/{cups,drink-contract}、src/features/{cups,history,ba
 ## CORE-04 · 新首页与离线闭环
 
 A01、A02、A03、A08、A62。src/features/today/LocalToday.tsx、src/app/useOnline.ts、App.tsx、editor、vnext.css、migration/repository 和 tests/vnext/journey.spec.ts。新资料直接记录，目标可留空，已有目标照常读取；首页列出总量、已明确的白水量、常用杯、真实提醒状态和今日时间线。编辑草稿失败时保留命令 ID。npm run check 36/36；首次双击只记录一杯，查明页首提示推移点击位置，已将反馈移到杯区下方。原断言保持，npm run build:vnext 后生产测试 5/5。完全关闭 Chromium、同一用户目录断网启动后，时间、杯型和金额保留并可继续记录。[首页](evidence/core04-today.png) · [重启后的历史](evidence/core04-offline-history.png)。现有资料无需改库；新资料仅在 vNext 首启时跳过默认目标。真机后台性能未测。
+
+## CORE-05 · 撤销、版本恢复与删除保护
+
+A04、A05。src/application/repository-port.ts、src/data/{repository,local-details}、src/core/drink-contract.ts、App.tsx 及 tests/{unit/recovery.test.ts,vnext/recovery.spec.ts}。撤销新增删除指定 ID；撤销编辑检查版本并写新版本；恢复删除另建 ID，保存关联及原快照，重试不会再次恢复。回退前完整 v4 导出保留恢复关联；旧客户端只见基础实体。首次 lint 检出杯量文本含不规则空格，已改为显式转义。npm run check 37/37，npm run build:vnext 后 npm run test:e2e:vnext 6/6，旧备份不能复活已删 ID。未在生产账号上运行。

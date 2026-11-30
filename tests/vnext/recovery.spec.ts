@@ -1,0 +1,21 @@
+import { test, expect } from '@playwright/test'
+test('history distinguishes reversing an edit from restoring a deleted record', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: /^\+ 250 mL，日常马克杯/ }).click()
+  await expect(page.locator('.water-total strong')).toHaveText('250')
+  await page.getByRole('button', { name: '查看历史 →' }).click()
+  await page.getByRole('button', { name: '编辑 250 毫升记录' }).click()
+  await page.getByLabel('饮水量（ml）').fill('320')
+  await page.getByRole('button', { name: '确认保存' }).click()
+  await expect(page.getByRole('button', { name: '编辑 320 毫升记录' })).toBeVisible()
+  await page.getByRole('button', { name: '撤销本次编辑' }).click()
+  await page.getByRole('button', { name: '删除 250 毫升记录' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /确认删除/ })
+    .click()
+  await expect(page.locator('.record-list li')).toHaveCount(0)
+  await page.getByRole('button', { name: '恢复为新记录' }).click()
+  await expect(page.locator('.record-list li')).toHaveCount(1)
+  await expect(page.locator('.record-detail')).toContainText('日常马克杯')
+})

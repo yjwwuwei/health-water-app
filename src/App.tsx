@@ -1,3 +1,4 @@
+import type { EditReceipt } from './application/repository-port'
 import { CupManager } from './features/cups/CupManager'
 import { LocalToday } from './features/today/LocalToday'
 import { useOnline } from './app/useOnline'
@@ -74,6 +75,9 @@ export default function App() {
     [boardSaving, setBoardSaving] = useState(false)
   const [conflicts, setConflicts] = useState<Conflict[]>([]),
     [differences, setDifferences] = useState<string[]>([])
+  const [recovery, setRecovery] = useState<
+    { kind: 'edit'; receipt: EditReceipt } | { kind: 'delete'; id: string; version: number }
+  >()
   const [deleteTarget, setDeleteTarget] = useState<Entity>(),
     [claimOpen, setClaimOpen] = useState(false)
   const [cups, setCups] = useState<CupTemplate[]>([]),
@@ -120,6 +124,7 @@ export default function App() {
       setNextGoal(null)
       setGoalInput('2000')
       setUndo(undefined)
+      setRecovery(undefined)
       setEditor(undefined)
       setSaving(false)
       setImportData(undefined)
@@ -279,8 +284,21 @@ export default function App() {
         editor.entity?.kind === 'legacy' || editor.originalTime === editor.time
           ? undefined
           : resolveWallTime(editor.time, editorZone, editor.offsetChoice)
-      if (editor.entity) await repo.edit(profile, editor.entity.id, amount, occurredAt, editorZone)
-      else {
+      if (editor.entity) {
+        const receipt = await repo.edit(
+          profile,
+          editor.entity.id,
+          amount,
+          occurredAt,
+          editorZone,
+          editor.entity.version,
+        )
+        if (epoch === scope.current && features.localEdition) {
+          setUndo(undefined)
+          setRecovery({ kind: 'edit', receipt })
+          setMessage('已保存修改')
+        }
+      } else {
         if (editorRetry.current?.draft !== editor) {
           const command = await makeCommand(amount, {
             occurredAt,
@@ -291,6 +309,7 @@ export default function App() {
           editorRetry.current = { draft: editor, command }
         }
         await commitDrink(editorRetry.current.command)
+        if (epoch === scope.current) setRecovery(undefined)
       }
       if (epoch === scope.current) setEditor(undefined)
     } catch (error) {
@@ -338,7 +357,7 @@ export default function App() {
         )}
       </main>
     )
-  const notice = (message || (features.localEdition && undo)) && (
+  const notice = (message || (features.localEdition && (undo || recovery))) && (
     <div className="notice" role="status">
       <span>{message}</span>
       {features.localEdition && undo && (
@@ -355,10 +374,30 @@ export default function App() {
           撤销刚才那一笔
         </button>
       )}
+      {features.localEdition && recovery && (
+        <button
+          className="undo"
+          onClick={() =>
+            void perform(
+              async (active) => {
+                if (recovery.kind === 'edit') await repo.undoEdit(profile, recovery.receipt)
+                else await repo.restoreDeleted(profile, recovery.id, recovery.version)
+                if (active()) setRecovery((previous) => (previous === recovery ? undefined : previous))
+              },
+              recovery.kind === 'edit' ? '已恢复修改前的内容' : '已另建记录，原删除标记仍保留',
+            )
+          }
+        >
+          {recovery.kind === 'edit' ? '撤销本次编辑' : '恢复为新记录'}
+        </button>
+      )}
       <button
         onClick={() => {
           setMessage('')
-          if (features.localEdition) setUndo(undefined)
+          if (features.localEdition) {
+            setUndo(undefined)
+            setRecovery(undefined)
+          }
         }}
         aria-label="关闭提示"
       >
@@ -432,7 +471,10 @@ export default function App() {
             rows={todayRows}
             cups={cups}
             makeCommand={(cup, amount) => makeCommand(amount, { cup })}
-            commit={commitDrink}
+            commit={async (command) => {
+              await commitDrink(command)
+              setRecovery(undefined)
+            }}
             manage={() => setCupsOpen(true)}
             custom={() => openEditor({ amount: '', time: inputTime(), source: 'manual' })}
             history={showHistory}
@@ -977,13 +1019,21 @@ export default function App() {
           <p>
             {deleteTarget.date} · {deleteTarget.amountMl} ml
           </p>
-          <p className="muted">删除后当天统计会重新计算，联网后会同步到其他设备。</p>
+          <p className="muted">
+            {features.cloud && profile !== 'guest'
+              ? '删除后当天统计会重新计算，联网后会同步到其他设备。'
+              : '删除后会重新计算当天合计。'}
+          </p>
           <button
             className="danger full"
             onClick={() =>
               void perform(async (isCurrent) => {
-                await repo.remove(profile, deleteTarget.id)
+                const version = await repo.remove(profile, deleteTarget.id, deleteTarget.version)
                 if (isCurrent()) {
+                  if (features.localEdition && version !== null) {
+                    setUndo(undefined)
+                    setRecovery({ kind: 'delete', id: deleteTarget.id, version })
+                  }
                   setDeleteTarget(undefined)
                   if (undo === deleteTarget.id) setUndo(undefined)
                 }

@@ -66,6 +66,7 @@ export interface LocalBackup {
   format: 'health-water'
   version: 4
   schemaVersion: 4
+  restorations?: { entityId: string; originalId: string }[]
   scope: 'single-profile'
   profile: Profile
   exportedAt: string
@@ -220,6 +221,24 @@ export function parseLocalBackup(raw: string): LocalBackup {
     }
   })
   if (new Set(cups.map((c) => c.id)).size !== cups.length) throw new Error('备份包含重复杯型')
+  const restored = new Set<string>(),
+    originals = new Set<string>()
+  const restorations = b.restorations?.map((link) => {
+    const target = byId.get(link.entityId),
+      original = byId.get(link.originalId)
+    if (
+      !target ||
+      !original?.deleted ||
+      original.kind !== target.kind ||
+      original.id === target.id ||
+      restored.has(target.id) ||
+      originals.has(original.id)
+    )
+      throw new Error('恢复记录关联无效')
+    restored.add(target.id)
+    originals.add(original.id)
+    return { entityId: target.id, originalId: original.id }
+  })
   return {
     format: 'health-water',
     version: 4,
@@ -230,5 +249,6 @@ export function parseLocalBackup(raw: string): LocalBackup {
     entities,
     cups,
     details,
+    ...(restorations?.length ? { restorations } : {}),
   }
 }

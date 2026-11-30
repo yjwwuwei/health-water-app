@@ -22,6 +22,10 @@ export interface ImportPreview {
   cupCount?: number
   cupConflicts?: number
 }
+export interface EditReceipt {
+  before: Entity
+  afterVersion: number
+}
 export interface RepositoryPort extends SyncPort {
   initialize(): Promise<void>
   subscribe(listener: () => void): () => void
@@ -35,8 +39,17 @@ export interface RepositoryPort extends SyncPort {
     source?: DrinkEntry['source'],
     id?: string,
   ): Promise<string>
-  edit(profile: Profile, id: string, amount: number, time?: number, zone?: string): Promise<void>
-  remove(profile: Profile, id: string): Promise<void>
+  edit(
+    profile: Profile,
+    id: string,
+    amount: number,
+    time?: number,
+    zone?: string,
+    expectedVersion?: number,
+  ): Promise<EditReceipt>
+  undoEdit(profile: Profile, receipt: EditReceipt): Promise<void>
+  remove(profile: Profile, id: string, expectedVersion?: number): Promise<number | null>
+  restoreDeleted(profile: Profile, id: string, deletedVersion: number): Promise<string>
   goal(profile: Profile, date?: string): Promise<number | null>
   setGoal(profile: Profile, amount: number, first?: boolean): Promise<void>
   days(profile: Profile, start: string, end: string): Promise<DaySummary[]>

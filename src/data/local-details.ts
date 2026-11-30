@@ -29,3 +29,10 @@ export async function checksum(backup: LocalBackup) {
   const digest = await crypto.subtle.digest('SHA-256', bytes)
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
+
+export const recoveryKey = (profile: Profile, id: string) => 'recovery:' + profile + '|' + id
+export async function readRecoveries(tx: Reading, profile: Profile) {
+  const prefix = recoveryKey(profile, '')
+  const records = await tx.objectStore('meta').getAll(IDBKeyRange.bound(prefix, prefix + '\uffff'))
+  return records.map((row) => row.value as { entityId: string; originalId: string })
+}
