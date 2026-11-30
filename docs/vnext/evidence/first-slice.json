@@ -1,0 +1,457 @@
+{
+  "date": "2026-12-01",
+  "timezone": "Asia/Shanghai",
+  "baselineCommit": "cc9153a13a7cdd67f1e4497eeb04de1a51b33d69",
+  "testedCommit": "e1c091048a6986c18cf777ac00923f5e3355adcc",
+  "trackedStatusAtFinish": "clean",
+  "buildTools": {
+    "node": "24.15.0",
+    "npm": "11.12.1",
+    "jdk": "21.0.12.1",
+    "chromium": "156.0.8078.4"
+  },
+  "checks": {
+    "unitAndComponent": 43,
+    "rules": 6,
+    "noModelCore": "PASS",
+    "browser": {
+      "v3": {
+        "startTime": "2026-11-30T17:46:15.444Z",
+        "duration": 10069.237,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "vnext": {
+        "startTime": "2026-11-30T17:46:30.840Z",
+        "duration": 10868.583999999999,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    "modes": {
+      "web": {
+        "entryGzipBytes": 88556,
+        "mode": "web",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS"
+      },
+      "cloud": {
+        "entryGzipBytes": 88612,
+        "mode": "cloud",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS"
+      },
+      "native": {
+        "entryGzipBytes": 88545,
+        "mode": "native",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS"
+      },
+      "native-cloud": {
+        "entryGzipBytes": 88601,
+        "mode": "native-cloud",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS"
+      },
+      "vnext": {
+        "entryGzipBytes": 88591,
+        "mode": "vnext",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS"
+      },
+      "native-vnext": {
+        "entryGzipBytes": 88583,
+        "mode": "native-vnext",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS"
+      },
+      "legacy-import": {
+        "entryGzipBytes": 88559,
+        "mode": "legacy-import",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS"
+      },
+      "native-legacy-import": {
+        "entryGzipBytes": 88546,
+        "mode": "native-legacy-import",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS"
+      }
+    },
+    "android": {
+      "unit": [
+        {
+          "suite": "com.yjwwuwei.healthwater.ReminderScheduleTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            "daylightSavingUsesLocalCalendar",
+            "goalStopsTodayAndResumesTomorrowWithoutOpeningApp",
+            "snoozeCannotEscapeQuietHours"
+          ]
+        }
+      ],
+      "instrumentation": [
+        {
+          "suite": "com.yjwwuwei.healthwater.ReminderIntegrationTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "cases": [
+            "persistedScheduleRestoresOnBootAndClockChanges",
+            "deliveredNotificationCanBeSnoozedAndWithdrawnAtGoal",
+            "goalMetPausesUntilTomorrowAndDisableCancels"
+          ]
+        }
+      ],
+      "native-upgrade": {
+        "serial": "emulator-5584",
+        "api": "36",
+        "package": "com.yjwwuwei.healthwater.dev",
+        "origin": "https://localhost",
+        "scenarios": [
+          "in-place v3 debug APK upgrade preserves every entity, outbox row and backup",
+          "offline independent cups + targeted undo + history",
+          "offline Android process restart preserves amount and history"
+        ],
+        "preUpgradeCounts": [
+          2,
+          0,
+          1
+        ],
+        "status": "PASS"
+      },
+      "native-repeat": {
+        "serial": "emulator-5584",
+        "api": "36",
+        "package": "com.yjwwuwei.healthwater.dev",
+        "origin": "https://localhost",
+        "scenarios": [
+          "offline independent cups + targeted undo + history",
+          "offline Android process restart preserves amount and history"
+        ],
+        "status": "PASS"
+      },
+      "version": {
+        "versionCode": 400,
+        "versionName": "4.0.0-dev.1"
+      },
+      "sdk": 36,
+      "webView": "133.0.6943.137",
+      "debugCertificateSha256": "325d6e10a3c0b60b116b84ede5200264a8d3e4c2d938a386ecc655d646d84b41"
+    },
+    "productionDependencyAudit": "0 vulnerabilities"
+  },
+  "artifacts": {
+    "health-water-vnext-dev.apk": {
+      "bytes": 10372569,
+      "sha256": "b92368a7bd1ee925eff6388e497a95ce94f7a5b2e79b9f935064a0822b08f458"
+    },
+    "health-water-vnext-web.zip": {
+      "bytes": 5231916,
+      "sha256": "b76e793dbc08b610cde9ee251428cbed90d6f79fe3138a1cd102c9364d1cb649"
+    }
+  },
+  "tasks": {
+    "FND-01": {
+      "commits": [
+        "2561608"
+      ],
+      "actualFiles": [
+        "docs/vnext/00_REPOSITORY_AUDIT.md",
+        "docs/vnext/01_PRODUCT_SPEC.md",
+        "docs/vnext/02_UX_SPEC.md",
+        "docs/vnext/03_ARCHITECTURE.md",
+        "docs/vnext/04_DATA_CONTRACTS.md",
+        "docs/vnext/05_DELIVERY_PLAN.md",
+        "docs/vnext/06_ACCEPTANCE.md",
+        "docs/vnext/AGENTS.vnext.suggested.md",
+        "docs/vnext/BACKLOG.md",
+        "docs/vnext/BASELINE.md",
+        "docs/vnext/CODEX_START.md",
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "docs/vnext/IMPLEMENTATION_STATUS.template.md",
+        "docs/vnext/MANIFEST.sha256",
+        "docs/vnext/MASTER_PLAN.md",
+        "docs/vnext/README.md",
+        "docs/vnext/SOURCES.md",
+        "docs/vnext/backlog.json",
+        "scripts/vnext-baseline.mjs"
+      ]
+    },
+    "FND-02": {
+      "commits": [
+        "5056352"
+      ],
+      "actualFiles": [
+        "docs/adr/0001-vnext-local.md",
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "docs/vnext/backlog.json",
+        "scripts/verify-dev-identity.mjs"
+      ]
+    },
+    "FND-03": {
+      "commits": [
+        "13bfe29"
+      ],
+      "actualFiles": [
+        "contracts/v3-history.json",
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "docs/vnext/backlog.json",
+        "src/core/drink-contract.ts",
+        "tests/unit/drink-contract.test.ts"
+      ]
+    },
+    "FND-04": {
+      "commits": [
+        "2e94b4a"
+      ],
+      "actualFiles": [
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "docs/vnext/backlog.json",
+        "src/App.tsx",
+        "src/app/services.ts",
+        "src/application/record-drink.ts",
+        "src/application/repository-port.ts",
+        "src/cloud/firebase.ts",
+        "src/cloud/sync.ts",
+        "src/data/repository.ts",
+        "src/platform/offline.ts",
+        "src/ui/useSync.ts",
+        "tests/unit/commands.test.ts",
+        "tests/unit/offline.test.ts"
+      ]
+    },
+    "FND-05": {
+      "commits": [
+        "00f7303"
+      ],
+      "actualFiles": [
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "docs/vnext/backlog.json",
+        "docs/vnext/evidence/fnd05-mobile.png",
+        "src/App.tsx",
+        "src/app/Navigation.tsx",
+        "src/app/useAccount.ts",
+        "src/core/error.ts",
+        "src/features/backup/useBackupImport.ts",
+        "src/features/history/History.tsx",
+        "src/features/record/editor.ts",
+        "src/features/record/useRecording.ts",
+        "src/features/reminders/useReminders.ts",
+        "src/ui/Drop.tsx"
+      ]
+    },
+    "FND-06": {
+      "commits": [
+        "5993f95"
+      ],
+      "actualFiles": [
+        "contracts/time-vectors.json",
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "docs/vnext/backlog.json",
+        "src/App.tsx",
+        "src/application/repository-port.ts",
+        "src/core/wall-time.ts",
+        "src/data/repository.ts",
+        "src/features/history/History.tsx",
+        "src/features/record/editor.ts",
+        "tests/unit/time-faults.test.ts"
+      ]
+    },
+    "FND-07": {
+      "commits": [
+        "ad9d94a"
+      ],
+      "actualFiles": [
+        ".github/workflows/ci.yml",
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "docs/vnext/backlog.json",
+        "scripts/ci-android-device.sh",
+        "scripts/scan-secrets.mjs",
+        "scripts/smoke-build.mjs"
+      ]
+    },
+    "FND-08": {
+      "commits": [
+        "257176d"
+      ],
+      "actualFiles": [
+        ".github/workflows/ci.yml",
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "docs/vnext/backlog.json",
+        "package.json",
+        "src/App.tsx",
+        "src/app/capabilities.ts",
+        "src/app/useAccount.ts",
+        "src/data/repository.ts",
+        "src/env.d.ts",
+        "src/features/reminders/useReminders.ts",
+        "tests/unit/capabilities.test.ts",
+        "vite.config.ts",
+        "vitest.config.ts"
+      ]
+    },
+    "CORE-01": {
+      "commits": [
+        "4222f66",
+        "495270e"
+      ],
+      "actualFiles": [
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "docs/vnext/backlog.json",
+        "docs/vnext/evidence/core01-dark-200.png",
+        "package.json",
+        "playwright.vnext.config.ts",
+        "src/App.tsx",
+        "src/ui/vnext.css",
+        "tests/vnext/accessibility.spec.ts"
+      ]
+    },
+    "CORE-03": {
+      "commits": [
+        "c62d8be"
+      ],
+      "actualFiles": [
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "docs/vnext/backlog.json",
+        "docs/vnext/evidence/core03-cups.png",
+        "src/App.tsx",
+        "src/application/repository-port.ts",
+        "src/core/cups.ts",
+        "src/core/drink-contract.ts",
+        "src/data/local-details.ts",
+        "src/data/repository.ts",
+        "src/features/backup/useBackupImport.ts",
+        "src/features/cups/CupManager.tsx",
+        "src/features/cups/CupShelf.tsx",
+        "src/features/history/History.tsx",
+        "src/ui/vnext.css",
+        "tests/unit/cups.test.ts",
+        "tests/vnext/cups.spec.ts"
+      ]
+    },
+    "CORE-04": {
+      "commits": [
+        "84d4055"
+      ],
+      "actualFiles": [
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "docs/vnext/backlog.json",
+        "docs/vnext/evidence/core04-offline-history.png",
+        "docs/vnext/evidence/core04-today.png",
+        "src/App.tsx",
+        "src/app/useOnline.ts",
+        "src/data/migration.ts",
+        "src/data/repository.ts",
+        "src/features/record/editor.ts",
+        "src/features/today/LocalToday.tsx",
+        "src/ui/vnext.css",
+        "tests/vnext/journey.spec.ts"
+      ]
+    },
+    "CORE-05": {
+      "commits": [
+        "970cbc2"
+      ],
+      "actualFiles": [
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "docs/vnext/backlog.json",
+        "src/App.tsx",
+        "src/application/repository-port.ts",
+        "src/core/drink-contract.ts",
+        "src/data/local-details.ts",
+        "src/data/repository.ts",
+        "src/features/cups/CupShelf.tsx",
+        "tests/unit/recovery.test.ts",
+        "tests/vnext/recovery.spec.ts"
+      ]
+    },
+    "integration": {
+      "commits": [
+        "b505633",
+        "00c13b9",
+        "ae0f5b7",
+        "a355ed7",
+        "e1c0910"
+      ],
+      "actualFiles": [
+        ".github/workflows/ci.yml",
+        "README.md",
+        "android/app/src/main/AndroidManifest.xml",
+        "docs/PRIVACY.md",
+        "docs/vnext/IMPLEMENTATION_STATUS.md",
+        "package.json",
+        "playwright.vnext.config.ts",
+        "scripts/ci-android-device.sh",
+        "scripts/java-env.mjs",
+        "scripts/smoke-android.mjs",
+        "scripts/verify-release.mjs",
+        "src/App.tsx",
+        "src/app/capabilities.ts",
+        "src/application/repository-port.ts",
+        "src/core/drink-contract.ts",
+        "src/core/error.ts",
+        "src/core/validation.ts",
+        "src/data/repository.ts",
+        "src/env.d.ts",
+        "src/features/backup/RecoveryPanel.tsx",
+        "src/features/record/useRecording.ts",
+        "src/features/today/LocalToday.tsx",
+        "tests/unit/capabilities.test.ts",
+        "tests/unit/sync.test.ts",
+        "tests/unit/upgrade-slice.test.ts",
+        "tests/vnext/recovery.spec.ts",
+        "vite.config.ts",
+        "vitest.config.ts"
+      ]
+    }
+  },
+  "earlierAndroidAttempts": {
+    "native": {
+      "serial": "emulator-5582",
+      "api": "36",
+      "package": "com.yjwwuwei.healthwater.dev",
+      "origin": "https://localhost",
+      "scenarios": [
+        "offline independent cups + targeted undo + history"
+      ],
+      "status": "FAIL"
+    },
+    "native-strict": {
+      "serial": "emulator-5582",
+      "api": "36",
+      "package": "com.yjwwuwei.healthwater.dev",
+      "origin": "https://localhost",
+      "scenarios": [
+        "offline independent cups + targeted undo + history"
+      ],
+      "status": "FAIL"
+    },
+    "native-clean": {
+      "serial": "emulator-5584",
+      "api": "36",
+      "package": "com.yjwwuwei.healthwater.dev",
+      "origin": "https://localhost",
+      "scenarios": [
+        "offline independent cups + targeted undo + history"
+      ],
+      "status": "FAIL"
+    }
+  }
+}

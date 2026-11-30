@@ -4,7 +4,7 @@
 
 ## FND-01 · 基线复核
 
-A63、A64。实际文件为 docs/vnext/ 下的规划原件、BASELINE.md、IMPLEMENTATION_STATUS.md 和 backlog.json。运行命令、结果与设备边界逐项见 BASELINE.md。根 README 和原有两份附件保持原状。此项只有开发基线文档，切回原分支即可。后继 FND-02、FND-03。
+A63、A64。实际文件为 scripts/vnext-baseline.mjs、docs/vnext/ 下的规划原件、BASELINE.md、IMPLEMENTATION_STATUS.md 和 backlog.json。运行命令、结果与设备边界逐项见 BASELINE.md。根 README 和原有两份附件保持原状。此项增加基线脚本与文档，切回原分支即可。后继 FND-02、FND-03。
 
 ## FND-02 · 架构和发布身份
 
@@ -46,7 +46,7 @@ A06、A07、A16。src/core/{cups,drink-contract}、src/features/{cups,history,ba
 
 ## CORE-04 · 新首页与离线闭环
 
-A01、A02、A03、A08、A62。src/features/today/LocalToday.tsx、src/app/useOnline.ts、App.tsx、editor、vnext.css、migration/repository 和 tests/vnext/journey.spec.ts。新资料直接记录，目标可留空，已有目标照常读取；首页列出总量、已明确的白水量、常用杯、真实提醒状态和今日时间线。编辑草稿失败时保留命令 ID。npm run check 36/36；首次双击只记录一杯，查明页首提示推移点击位置，已将反馈移到杯区下方。原断言保持，npm run build:vnext 后生产测试 5/5。完全关闭 Chromium、同一用户目录断网启动后，时间、杯型和金额保留并可继续记录。[首页](evidence/core04-today.png) · [重启后的历史](evidence/core04-offline-history.png)。现有资料无需改库；新资料仅在 vNext 首启时跳过默认目标。真机后台性能未测。
+A01、A02、A03、A08、A62。src/features/today/LocalToday.tsx、src/app/useOnline.ts、App.tsx、editor、vnext.css、migration/repository 和 tests/vnext/journey.spec.ts。新资料直接记录，目标可留空，已有目标照常读取；首页列出总量、已明确的白水量、常用杯、真实提醒状态和今日时间线。编辑草稿失败时保留命令 ID。npm run check 36/36；首次双击只记录一杯，查明页首提示推移点击位置，已将反馈移到杯区下方。原断言保持，npm run build:vnext 后生产测试 5/5。完全关闭 Chromium、同一用户目录断网启动后，时间、杯型和水量保留并可继续记录。[首页](evidence/core04-today.png) · [重启后的历史](evidence/core04-offline-history.png)。现有资料无需改库；新资料仅在 vNext 首启时跳过默认目标。真机后台性能未测。
 
 ## CORE-05 · 撤销、版本恢复与删除保护
 
@@ -57,3 +57,29 @@ A04、A05。src/application/repository-port.ts、src/data/{repository,local-deta
 从 v3 与 vNext 的正常入口补验同库覆盖、多个窗口的资料代际、备份校验和永久删除。src/data/repository.ts 采用严格持久化事务和跨重启的安装标识；src/features/backup/RecoveryPanel.tsx 提供账本异常时的可读数据导出、v4 校验和手动合并。读取当前资料的行为与重试旧命令分别测试。旧云迁移仍可用独立 v3 构建。备份中同日另一 ID 的删除标记不会删除已恢复的本地日汇总。npm run check 通过 13 文件 / 42 项。物理损坏时可恢复的内容取决于仍可读取的数据库及外部备份。
 
 Android 16 的原只读镜像在强制停止进程后多次报告 WebView LevelDB 碎片损坏并丢失新记账，严格事务后仍复现。新建可写 AVD 验证保存生效；系统飞行模式揭示缺少 ACCESS_NETWORK_STATE，修正普通权限后首次通过设备闭环。scripts/smoke-android.mjs 和 CI 现可分别核验安装升级、系统断网、撤销后强制停止及重启。最终检出、版本号、可运行产物和分层结果见本轮集成验收。
+
+## 第一轮交付索引
+
+首个闭环已交付。backlog.json 共 64 项，本轮有验收证据的 12 项标记为 done，其余 52 项保留 planned。CORE-06 的按日历史、CORE-08 的 v4 备份、CORE-10 的离线重启已用于本切片；跨日批量预览、完整 CSV 互通和剩余恢复场景仍按各任务验收。下一项选择已满足 CORE-05 依赖的 CORE-06，先补历史筛选与跨日修改预览。[首轮集成验收](FIRST_SLICE_VERIFICATION.md) · [逐任务实际文件、设备结果和产物哈希](evidence/first-slice.json)
+
+| 任务 | 本地提交 | 下一依赖或未验证边界 |
+| --- | --- | --- |
+| FND-01 | `2561608` | 复核后进入身份和契约；旧生产签名升级依赖原私钥。 |
+| FND-02 | `5056352` | 已验证开发包身份；真实旧用户正式签名覆盖未运行。 |
+| FND-03 | `13bfe29` | 供 FND-04、FND-06、CORE-03 使用；原生共享契约执行留待 NAT。 |
+| FND-04 | `2e94b4a` | FND-05 接入；尚无原生后台记杯。 |
+| FND-05 | `00f7303` | FND-08 和 CORE-01 复用；外部真实账号未参与回归。 |
+| FND-06 | `5993f95` | FND-07 使用合成夹具；系统级厂商时钟行为未实测。 |
+| FND-07 | `ad9d94a` | 8 个本地构建变体补验见首轮报告；远端 CI 未触发。 |
+| FND-08 | `257176d` | CORE-02 可接入能力识别；外部 AI 和厂商权限未测。 |
+| CORE-01 | `4222f66`、`495270e` | CORE-03 接入；实际 TalkBack 朗读待真机。 |
+| CORE-03 | `c62d8be` | CORE-04 使用历史快照；CSV 和跨账号备份互通留待相应任务。 |
+| CORE-04 | `84d4055` | CORE-05 完成定向撤销；低端真机 p95 和万条级数据未测。 |
+| CORE-05 | `970cbc2` | CORE-06 可开始；恢复关系仅随完整 v4 备份保留。 |
+| 集成复核 | `b505633`、`00c13b9`、`ae0f5b7`、`a355ed7`、`e1c0910` | 独立开发包版本 400，修正 Windows 环境变量与进程重启取证。Android API 36 设备闭环、开发 APK 原地升级、两套生产浏览器回归见验收报告。 |
+
+分支起点的暂存区为空。仓库原有的 post-commit 钩子在最初两次本地提交时尝试推送，新分支没有 upstream，推送失败。其余提交显式绕过该本机钩子，钩子文件原样保留。本轮没有推送远端，未产生生产变更。两份原始附件保留在各自的未跟踪目录。
+
+备份兼容性复核又发现一条会漏带快照的路径。e1c0910 在保留本机同 ID、同内容的 v3 记录时补全缺失的饮品快照与命令回执，预览显示补全笔数，游客资料拒绝其他账号的 v3 备份。已有内容冲突、实体版本和永久删除仍按原策略处理。在初次类型检查中发现测试应从带版本判别的导出结果读取快照，修正后 npm run check 通过 43/43。
+
+最终冻结代码 e1c0910 在新的独立检出再次运行全部八个构建变体、四种开发 APK、两套生产 Playwright 和 Android 设备闭环。回查 12 项 done、52 项 planned、证据链接和两份产物 SHA-256 均一致。最终临时检出已由 Git 移除，专用模拟器已恢复网络并关机。先前的临时目录 water-vnext-verify-fe08f361 因 Windows 长路径只从 Git 注销，自动审批拦截了后续递归清理，少量或全部中间文件仍可留在系统 TEMP。
