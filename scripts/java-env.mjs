@@ -2,6 +2,15 @@ import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 export function javaEnvironment() {
   const env = { ...process.env }
+  // Windows looks up environment names without case; a plain JS copy does not.
+  if (process.platform === 'win32')
+    for (const key of Object.keys(env)) {
+      const canonical = key.toUpperCase()
+      if (key !== canonical && ['JAVA_HOME', 'ANDROID_HOME', 'PATH'].includes(canonical)) {
+        env[canonical] = env[key]
+        delete env[key]
+      }
+    }
   if (!env.JAVA_HOME || !existsSync(path.join(env.JAVA_HOME, 'bin'))) {
     const portable = existsSync('.tools') && readdirSync('.tools').find((name) => name.startsWith('jdk-21'))
     if (portable) env.JAVA_HOME = path.resolve('.tools', portable)
