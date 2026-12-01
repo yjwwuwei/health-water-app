@@ -2,11 +2,13 @@ import { openDB } from 'idb'
 import { localDate, positiveMl, validDate } from '../core/dates'
 import type { Entity } from '../core/types'
 export interface LegacySnapshot {
+  existingEmptyDatabase?: true
   records: { date: string; amount: number }[]
   settings: { key: string; value: unknown }[]
   localStorage: string | null
 }
 export async function readLegacy(): Promise<LegacySnapshot> {
+  let existingEmptyDatabase = false
   let records: LegacySnapshot['records'] = [],
     settings: LegacySnapshot['settings'] = []
   const databases = indexedDB.databases ? await indexedDB.databases() : null
@@ -19,12 +21,18 @@ export async function readLegacy(): Promise<LegacySnapshot> {
       })
       if (old.objectStoreNames.contains('records')) records = await old.getAll('records')
       if (old.objectStoreNames.contains('settings')) settings = await old.getAll('settings')
+      existingEmptyDatabase = !records.length && !settings.length
       old.close()
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) throw error
     }
   }
-  return { records, settings, localStorage: localStorage.getItem('waterData') }
+  return {
+    records,
+    settings,
+    localStorage: localStorage.getItem('waterData'),
+    ...(existingEmptyDatabase ? { existingEmptyDatabase: true as const } : {}),
+  }
 }
 export function convertLegacy(
   raw: LegacySnapshot,

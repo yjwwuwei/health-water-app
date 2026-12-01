@@ -1,4 +1,7 @@
 import { LedgerIdentityError } from '../core/error'
+import { sameReminder, type HabitChoice, type HabitView } from '../core/onboarding'
+import { habitView, newGuestDatabase, saveHabit } from './onboarding'
+import type { ReminderConfig } from '../core/types'
 import {
   boundedJson,
   backupRows,
@@ -64,7 +67,7 @@ const sameContent = (a: Entity, b: Entity) =>
 export class Repository implements RepositoryPort {
   private connection?: ReturnType<typeof openWaterDB>
   get db() {
-    return (this.connection ??= openWaterDB(this.name).catch((error) => {
+    return (this.connection ??= openWaterDB(this.name, this.localEdition).catch((error) => {
       this.connection = undefined
       throw error
     }))
@@ -97,7 +100,7 @@ export class Repository implements RepositoryPort {
   }
   initialize(snapshot?: LegacySnapshot): Promise<void> {
     return (this.initPromise ??= this.checkIdentity()
-      .then(() => this.migrate(snapshot))
+      .then(() => this.migrate(snapshot, true))
       .catch((error) => {
         this.initPromise = undefined
         throw error
@@ -148,7 +151,7 @@ export class Repository implements RepositoryPort {
     await this.commitBackup(checked, raw)
     await this.checkIdentity(true)
   }
-  private async migrate(snapshot?: LegacySnapshot) {
+  private async migrate(snapshot?: LegacySnapshot, normalBoot = false) {
     const db = await this.db
     if (await db.get('meta', 'migration-v3')) return
     const raw = snapshot ?? (await readLegacy())
@@ -165,6 +168,7 @@ export class Repository implements RepositoryPort {
       await tx.done
       return
     }
+    const freshGuest = normalBoot && newLocal && !raw.existingEmptyDatabase && (await newGuestDatabase(tx))
     if (!(await tx.objectStore('backups').getKey('pre-v3')))
       await tx.objectStore('backups').put({ id: 'pre-v3', createdAt: Date.now(), payload: raw })
     for (const e of entities)
@@ -172,9 +176,15 @@ export class Repository implements RepositoryPort {
         await tx.objectStore('entities').put(e)
     for (const date of new Set(entities.map((e) => e.date))) await this.recalculate(tx, 'guest', date)
     await tx.objectStore('meta').put({ key: 'migration-differences', value: differences })
-    await tx
-      .objectStore('meta')
-      .put({ key: 'migration-v3', value: { completedAt: Date.now(), count: entities.length, fingerprint } })
+    await tx.objectStore('meta').put({
+      key: 'migration-v3',
+      value: {
+        completedAt: Date.now(),
+        count: entities.length,
+        fingerprint,
+        ...(freshGuest ? { freshGuest: true } : {}),
+      },
+    })
     await tx.done
     this.emit()
   }
@@ -601,6 +611,29 @@ export class Repository implements RepositoryPort {
   async cups(profile: Profile) {
     const tx = (await this.db).transaction(stores, 'readonly')
     return readCups(tx, profile)
+  }
+  async onboarding(binding: ProfileBinding) {
+    if (!this.localEdition) throw new Error('入门设置仅供本地游客使用')
+    return habitView((await this.db).transaction(stores, 'readonly'), binding)
+  }
+  async saveOnboarding(view: HabitView, id: string, choice: HabitChoice) {
+    if (!this.localEdition) throw new Error('入门设置仅供本地游客使用')
+    await this.write((tx) => saveHabit(tx, view, id, choice, (e) => this.put(tx, e)))
+  }
+  async saveReminderSettings(binding: ProfileBinding, expected: ReminderConfig | null, next: ReminderConfig) {
+    await this.write(async (tx) => {
+      const meta = tx.objectStore('meta')
+      const current = (await meta.get(this.bindingKey))?.value as ProfileBinding | undefined
+      if (
+        current?.ownerProfileId !== binding.ownerProfileId ||
+        current.profileGeneration !== binding.profileGeneration
+      )
+        throw new Error('资料已切换，请重新打开设置')
+      const stored = (await meta.get('reminders'))?.value as ReminderConfig | undefined
+      if (expected ? !stored || !sameReminder(stored, expected) : stored !== undefined)
+        throw new Error('提醒设置已变化，请重新确认')
+      await meta.put({ key: 'reminders', value: next })
+    })
   }
   async saveCup(profile: Profile, input: CupTemplate) {
     if (!this.localEdition || profile !== 'guest') throw new Error('杯型库仅在本地版可用')

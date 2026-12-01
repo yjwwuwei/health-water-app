@@ -1,0 +1,673 @@
+{
+  "task": "CORE-02",
+  "status": "review",
+  "issue": 12,
+  "synthetic": true,
+  "releaseBlocker": 6,
+  "base": "35df4075e68c866b574905d5b871a09802e41edd",
+  "core08": {
+    "status": "done",
+    "pull": 11,
+    "merge": "35df4075e68c866b574905d5b871a09802e41edd",
+    "reviewedHead": "0c5954033fbf418c0b5838ca82e57f21271da566",
+    "reviewId": "6128189913",
+    "postMergePush": {
+      "run": "46618414200",
+      "successfulJobs": 10
+    }
+  },
+  "product": "4222220e5c22f044592409f638b255d6fa8f6225",
+  "deviceHarness": "205c19d27816eee61d1542c2e96b410d328b3ea4",
+  "deliveryHead": "见对应 Draft PR 的 head SHA 与同一提交的 CI 检出记录",
+  "acceptance": [
+    {
+      "id": "C02-01",
+      "acceptance": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A47"
+      ],
+      "scope": "离线首次记杯、跳过、单笔撤销与重开",
+      "method": "unit / production browser / Android",
+      "result": "PASS"
+    },
+    {
+      "id": "C02-02",
+      "acceptance": [
+        "A06",
+        "A08"
+      ],
+      "scope": "模板与自定义杯、双窗口、独立快照和分步保存",
+      "method": "unit / production browser / Android",
+      "result": "PASS"
+    },
+    {
+      "id": "C02-03",
+      "acceptance": [
+        "A05",
+        "A12",
+        "A41"
+      ],
+      "scope": "旧安装识别、旧数据与恢复面板",
+      "method": "unit / production browser / Android upgrade",
+      "result": "PASS"
+    },
+    {
+      "id": "C02-04",
+      "acceptance": [
+        "A05",
+        "A09",
+        "A13",
+        "A16"
+      ],
+      "scope": "空目标、显式日期、同日墓碑、午夜与并发",
+      "method": "unit / production browser",
+      "result": "PASS"
+    },
+    {
+      "id": "C02-05",
+      "acceptance": [
+        "A17",
+        "A18",
+        "A47"
+      ],
+      "scope": "明确开启、系统拒绝和允许、保存与补偿",
+      "method": "component + injected native bridge / Android system",
+      "result": "PASS"
+    },
+    {
+      "id": "C02-06",
+      "acceptance": [
+        "A08",
+        "A37",
+        "A41",
+        "A42"
+      ],
+      "scope": "中断、重试、资料代际、真导入及原分页竞态",
+      "method": "unit / production browser / Android file round trip",
+      "result": "PASS"
+    },
+    {
+      "id": "C02-07",
+      "acceptance": [
+        "A59",
+        "A47",
+        "A63"
+      ],
+      "scope": "360 px、200% 字体、键盘焦点、可访问名称及外部请求",
+      "method": "production browser (automatic)",
+      "result": "PASS"
+    },
+    {
+      "id": "C02-08",
+      "acceptance": [
+        "A01",
+        "A17",
+        "A60",
+        "A62",
+        "A63"
+      ],
+      "scope": "生产构建、开发签名升级、两个独立 AVD、文件与离线",
+      "method": "production browser / 8 smoke builds / Android API 36",
+      "result": "PASS"
+    }
+  ],
+  "local": {
+    "source": "0f61f1dacac190a2e328cfdf3da9d7926776d7b6",
+    "platform": "Windows x64 / Node 24.15.0 / npm 11.12.1 / JDK 21 / Chromium 156.0.8078.4",
+    "unit": {
+      "passed": 108,
+      "files": 18,
+      "added": 25
+    },
+    "isolatedFirestoreRules": {
+      "passed": 6
+    },
+    "productionBrowser": {
+      "v3": {
+        "startTime": "2026-12-01T10:53:10.025Z",
+        "duration": 8941.891000000001,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "vnext": {
+        "startTime": "2026-12-01T10:53:24.276Z",
+        "duration": 43673.861000000004,
+        "expected": 23,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    "assertionResults": [
+      {
+        "synthetic": true,
+        "windows": 2,
+        "failedWriteRolledBack": true,
+        "staleWindowRejected": true,
+        "discardedUnsavedGoal": 1777,
+        "savedGoal": 1234,
+        "savedCupMl": 321,
+        "cupCopies": 1
+      },
+      {
+        "synthetic": true,
+        "browser": "156.0.8078.4",
+        "viewport": 360,
+        "rootFont": "200%",
+        "firstAppLaunchOffline": true,
+        "networkOriginsOutsideApp": [],
+        "afterSkip": {
+          "goals": 0,
+          "reminderWrites": 0,
+          "cupWrites": 0
+        },
+        "independentCups": 2,
+        "undo": 1,
+        "coldTotal": 250
+      },
+      {
+        "synthetic": true,
+        "windows": 2,
+        "before": "2024-05-01 · 已加载部分 · 匹配 200 笔 · 筛选小计 200 mL",
+        "refreshClickAttempts": 1,
+        "refreshed": "2024-05-01 · 已加载部分 · 匹配 199 笔 · 筛选小计 199 mL",
+        "complete": "2024-05-01 · 完整范围 · 匹配 399 笔 · 筛选小计 399 mL",
+        "uniqueRecordMinutes": 399,
+        "firstMinute": "12:01",
+        "lastMinute": "18:39"
+      }
+    ],
+    "independentBrowserProcess": {
+      "status": "PASS",
+      "synthetic": true,
+      "source": "0f61f1dacac190a2e328cfdf3da9d7926776d7b6",
+      "browser": "156.0.8078.4",
+      "firstAppLaunchOffline": true,
+      "independentBrowserProcessReopenOffline": true,
+      "totalMl": 250,
+      "active": 1,
+      "tombstones": 1,
+      "goals": 0,
+      "reminderRows": 0,
+      "stage": "finished"
+    },
+    "files": {
+      "availability": "only on the original workstation",
+      "directory": "artifacts/core02/test-0f61f1d/",
+      "source": "0f61f1dacac190a2e328cfdf3da9d7926776d7b6",
+      "debugCertificateSha256": "325d6e10a3c0b60b116b84ede5200264a8d3e4c2d938a386ecc655d646d84b41",
+      "items": [
+        {
+          "file": "health-water-vnext-dev-0f61f1d.apk",
+          "bytes": 10496607,
+          "sha256": "f3b1611ffd7e44e61c1b3b8ec225f37ac99d22cc8bd37f4b7a38f3cb2f6c15b8"
+        },
+        {
+          "file": "vnext-0f61f1d.zip",
+          "bytes": 5248174,
+          "sha256": "e8da4629f02018433809cf2d3582f808ea8ccbc110c0c0d5a44cc60af77a2f96"
+        },
+        {
+          "file": "web-0f61f1d.zip",
+          "bytes": 5246222,
+          "sha256": "084c7b59591afdfb69e9664777716417d371d239b53863ba3b0c1224d65e45cc"
+        }
+      ]
+    }
+  },
+  "ci": {
+    "event": "push",
+    "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768",
+    "source": "205c19d27816eee61d1542c2e96b410d328b3ea4",
+    "successfulJobs": 10,
+    "web": {
+      "job": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/job/142590232066",
+      "artifact": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/artifacts/15480740488",
+      "browser": {
+        "v3": {
+          "startTime": "2026-12-01T11:02:59.702Z",
+          "duration": 8651.158,
+          "expected": 8,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        },
+        "vnext": {
+          "startTime": "2026-12-01T11:03:12.122Z",
+          "duration": 33323.68,
+          "expected": 23,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      "onboarding": [
+        {
+          "synthetic": true,
+          "browser": "156.0.8078.4",
+          "viewport": 360,
+          "rootFont": "200%",
+          "firstAppLaunchOffline": true,
+          "networkOriginsOutsideApp": [],
+          "afterSkip": {
+            "goals": 0,
+            "reminderWrites": 0,
+            "cupWrites": 0
+          },
+          "independentCups": 2,
+          "undo": 1,
+          "coldTotal": 250
+        },
+        {
+          "synthetic": true,
+          "windows": 2,
+          "failedWriteRolledBack": true,
+          "staleWindowRejected": true,
+          "discardedUnsavedGoal": 1777,
+          "savedGoal": 1234,
+          "savedCupMl": 321,
+          "cupCopies": 1
+        }
+      ],
+      "backupExternalFiles": [
+        {
+          "name": "健康喝水-2026-12-01.json",
+          "size": 2605,
+          "sha256": "ca98f53ec5a8e6b37568ad066443e0043569112d429b54916ffcfeaeba5325b2"
+        },
+        {
+          "name": "健康喝水-2026-12-01.json",
+          "size": 2605,
+          "sha256": "4512775cd83d39c97f21519ecb9d461d8188470099b5b74fef6d0e605f1ef990"
+        },
+        {
+          "name": "健康喝水-2026-12-01.csv",
+          "size": 414,
+          "sha256": "2b4a1365714cd625c2b216a304e91078d8f71159ea55402cb186725a5b6b5164"
+        }
+      ],
+      "csvRows": {
+        "analysis.csv": 2,
+        "512.csv": 512,
+        "narrowed.csv": 1
+      }
+    },
+    "matrix": [
+      {
+        "mode": "cloud",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS",
+        "file": "build-smoke.log",
+        "sha256": "b3c6f48f141b4be98597ce204134752dc69abecda53d49ed80df06bb8bc0a5c2",
+        "source": "205c19d27816eee61d1542c2e96b410d328b3ea4",
+        "job": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/job/142590232756",
+        "artifact": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/artifacts/15480920191"
+      },
+      {
+        "mode": "legacy-import",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS",
+        "file": "build-smoke.log",
+        "sha256": "3c4498dff08409974ada5b87dfaa5f6aac4e8d18a5de5dada7a9409a86b42b4a",
+        "source": "205c19d27816eee61d1542c2e96b410d328b3ea4",
+        "job": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/job/142590232903",
+        "artifact": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/artifacts/15480810327"
+      },
+      {
+        "mode": "native",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS",
+        "file": "build-smoke.log",
+        "sha256": "840a16aeca0c195ff7b608a90e8e300a2c912211dd6d5958e880f873edc9a931",
+        "source": "205c19d27816eee61d1542c2e96b410d328b3ea4",
+        "job": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/job/142590232780",
+        "artifact": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/artifacts/15480010985"
+      },
+      {
+        "mode": "native-cloud",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS",
+        "file": "build-smoke.log",
+        "sha256": "2273a3ccd8fb19b2fa4dac26c6671465cae835f5b104954e5b0b813d32c84693",
+        "source": "205c19d27816eee61d1542c2e96b410d328b3ea4",
+        "job": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/job/142590232965",
+        "artifact": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/artifacts/15480050993"
+      },
+      {
+        "mode": "native-legacy-import",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS",
+        "file": "build-smoke.log",
+        "sha256": "c8ab578b2e75983b214b65b93a12da259677393965a24d6379374c96a8bd2a54",
+        "source": "205c19d27816eee61d1542c2e96b410d328b3ea4",
+        "job": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/job/142590234252",
+        "artifact": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/artifacts/15480010969"
+      },
+      {
+        "mode": "native-vnext",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS",
+        "file": "build-smoke.log",
+        "sha256": "0b6522a84f64a9f3892f947f1ee88dfa24bbc34370f65afd60848ca0380caed9",
+        "source": "205c19d27816eee61d1542c2e96b410d328b3ea4",
+        "job": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/job/142590232765",
+        "artifact": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/artifacts/15479771193"
+      },
+      {
+        "mode": "vnext",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS",
+        "file": "build-smoke.log",
+        "sha256": "b3a8be29cec46bdc8e691b527aa4c60118acb1a5736291d64cfc122faf3841e1",
+        "source": "205c19d27816eee61d1542c2e96b410d328b3ea4",
+        "job": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/job/142590232897",
+        "artifact": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/artifacts/15478908664"
+      },
+      {
+        "mode": "web",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "result": "PASS",
+        "file": "build-smoke.log",
+        "sha256": "f8825c48e4c3d83e3f9b55b9e03189238e70912e0db683ab4917a78608adf6d4",
+        "source": "205c19d27816eee61d1542c2e96b410d328b3ea4",
+        "job": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/job/142590233062",
+        "artifact": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/artifacts/15479654624"
+      }
+    ],
+    "android": {
+      "job": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/job/142590232485",
+      "systemTests": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/artifacts/15481351936",
+      "system": "API 36 google_apis x86_64 / KVM / two writable fresh CI AVDs",
+      "unitAndInstrumentation": {
+        "instrumentation": {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "android-unit": {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      "firstInstall": {
+        "synthetic": true,
+        "scenario": "fresh",
+        "api": "36",
+        "stages": [
+          "first-launch-offline-no-runtime-prompt",
+          "explicit-enable-system-permission-denied",
+          "skipped-and-denied-remain-off-after-force-stop"
+        ],
+        "before": {
+          "granted": false,
+          "userSet": false
+        },
+        "beforeExplicitEnable": {
+          "granted": false,
+          "userSet": false
+        },
+        "after": {
+          "granted": false,
+          "userSet": true
+        },
+        "status": "PASS"
+      },
+      "savedOnImportedGuest": {
+        "synthetic": true,
+        "scenario": "saved",
+        "api": "36",
+        "stages": [
+          "voluntary-custom-cup-on-imported-guest",
+          "saved-cup-survives-restart-record-and-targeted-undo",
+          "system-grant-scheduled-and-voluntary-revisit-keeps-native-alarm"
+        ],
+        "preservedTotal": "600",
+        "savedCupMl": 303,
+        "allowed": {
+          "granted": true,
+          "userSet": true
+        },
+        "nativeNextAt": 1796126400000,
+        "status": "PASS"
+      },
+      "upgradeAndOffline": [
+        "in-place v3 debug APK upgrade preserves every entity, outbox row and backup",
+        "offline independent cups + targeted undo + history",
+        "offline Android process restart preserves amount and history",
+        "CORE-06 offline search, cross-day save and undo, date shift, process restart and snapshot restore"
+      ],
+      "systemFilesSource": {
+        "synthetic": true,
+        "mode": "source",
+        "api": "36",
+        "stages": [
+          "cold-launch-dedicated-guest",
+          "cancel-create-document",
+          "save-json-and-read-external-file",
+          "save-csv-and-read-external-file"
+        ],
+        "files": [
+          {
+            "name": "健康喝水-2026-12-01.json",
+            "mime": "application/json",
+            "bytes": 2906,
+            "sha256": "0acc8ba47ecd47c19a3d894cf84b5efebe5694177e54b7197964e016528b9fe2"
+          },
+          {
+            "name": "健康喝水-2026-12-01.csv",
+            "mime": "text/csv",
+            "bytes": 562,
+            "sha256": "b772415507bdd5e38e20c30318d7f10e2c60594810b7ec5570b0aa0328542915"
+          }
+        ],
+        "status": "PASS"
+      },
+      "systemFilesTarget": {
+        "synthetic": true,
+        "mode": "target",
+        "api": "36",
+        "stages": [
+          "cold-launch-dedicated-guest",
+          "independent-empty-guest",
+          "pick-system-document",
+          "offline-force-stop-reopen-and-reexport"
+        ],
+        "files": [
+          {
+            "name": "健康喝水-2026-12-01.json",
+            "mime": "application/json",
+            "bytes": 2906,
+            "sha256": "8066f014d6a53bc11c8849e508974a038686c7cfe562c4081ddb3ed5e72ae823"
+          }
+        ],
+        "input": {
+          "name": "core08-ledger.json",
+          "bytes": 2906,
+          "sha256": "0acc8ba47ecd47c19a3d894cf84b5efebe5694177e54b7197964e016528b9fe2"
+        },
+        "compared": {
+          "entities": 5,
+          "details": 3,
+          "cups": 3,
+          "links": 0,
+          "goals": 1,
+          "tombstones": 1
+        },
+        "status": "PASS"
+      },
+      "apks": {
+        "source": "205c19d27816eee61d1542c2e96b410d328b3ea4",
+        "debugCertificateSha256": "2fadbd5630fb93090277154b504e0a3199ad79d3d6249c5ab86fc71145e16daa",
+        "olderDev": {
+          "file": "v3-dev.apk",
+          "sha256": "58fbdd5cba79d646c2b1824d6016926b0a5f0d8d358823d38af4c1102b84c6b1",
+          "availability": "runner local only; sha256 in apks.json"
+        },
+        "vnextDev": {
+          "file": "app-debug.apk",
+          "sha256": "cad00f141e4edda95236f2eccba149ec97bb47ed7c38855549fba1865322c0cf",
+          "artifact": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/artifacts/15479434981",
+          "checksumSource": "runner-apks.json",
+          "downloadIndependentlyVerified": true,
+          "bytes": 10394297
+        }
+      }
+    }
+  },
+  "screenshots": [
+    {
+      "file": "core02-android-permission.png",
+      "bytes": 194866,
+      "sha256": "69caa0a3f9808b3885987a2e17f438364fb9e30a1253adaac7dcf035c5595ba5",
+      "source": "68eadc84dee3e208eeb795eac7c382ae87f5dc03"
+    },
+    {
+      "file": "core02-cup-draft.png",
+      "bytes": 27699,
+      "sha256": "334d677d90d4449907307249f5b68f597d94ec4ca7a1c0c979d70cfa1357b928",
+      "source": "0f61f1dacac190a2e328cfdf3da9d7926776d7b6"
+    },
+    {
+      "file": "core02-goal-200.png",
+      "bytes": 37860,
+      "sha256": "6e45abe292d8773970f2719b00fd7abd8ae620f390076fdedcb0b3ed834aa08e",
+      "source": "0f61f1dacac190a2e328cfdf3da9d7926776d7b6"
+    },
+    {
+      "file": "core02-home.png",
+      "bytes": 97145,
+      "sha256": "f4fac833ac50bb1fe11be47a095a4f48d929e423fa7c37e8b55edf0f8d70e283",
+      "source": "0f61f1dacac190a2e328cfdf3da9d7926776d7b6"
+    }
+  ],
+  "injectedOnly": [
+    "permission calls while browsing or skipping, late callback after exit",
+    "channel disabled, bridge or IDB failure, failed compensation",
+    "quota failure on progress, delayed migration, missing optional provenance"
+  ],
+  "priorRuns": [
+    {
+      "source": "68eadc84dee3e208eeb795eac7c382ae87f5dc03",
+      "run": "46628619412",
+      "status": "PASS",
+      "successfulJobs": 10,
+      "androidJob": "142576903038",
+      "scope": "system deny / saved cup / offline / file round trip. System Allow was added later."
+    },
+    {
+      "source": "0718e825e64a2da31dbee5a9306e495888ef2025",
+      "run": "46630392233",
+      "status": "FAIL",
+      "successfulJobs": 9,
+      "androidJob": "142583078370",
+      "stage": "source DocumentsUI cancel-create-document after initial upgrade/offline verified",
+      "actual": "uiautomator dump exited 137",
+      "systemGrant": "NOT_RUN",
+      "evidence": "https://github.com/yjwwuwei/health-water-app/actions/runs/46630392233/artifacts/15478038840"
+    },
+    {
+      "source": "fb02e3c8e53f47bba1ba6853b6da1c9937c2dea1",
+      "event": "pull_request",
+      "run": "46635565779",
+      "failedJob": "142601018878",
+      "unit": {
+        "passed": 107,
+        "failed": 1
+      },
+      "failure": "Immediate revisit used a stale last step. Reproduced independently with subscription delivery paused in the actual component.",
+      "fix": "4222220e5c22f044592409f638b255d6fa8f6225",
+      "androidFailure": {
+        "job": "142601018658",
+        "stage": "core02-fresh-guest",
+        "actual": "WebView connected; overview aria-busy=true at the implicit Playwright matcher timeout of 5000ms",
+        "change": "Use the existing explicit 18000ms device deadline for the same readiness assertion and report launch timings, busy state and recovery visibility."
+      }
+    }
+  ],
+  "otherFailures": [
+    "local typecheck and lint during development; first unit 20/21; initial jsdom modal unavailable",
+    "0718e825 large font assertion measured 14px instead of 28px; local screenshot and trace preserved",
+    "demo Rules 4500 busy/4400 unavailable: 0 of 6 executed on first attempt; complete repeat 6/6",
+    "local lint read generated offline Web extraction after supplemental browser check; 4188 generated-asset errors; extraction preserved outside worktree and exact check passed"
+  ],
+  "notRun": [
+    {
+      "status": "NOT_RUN",
+      "scope": "manual TalkBack listening, OEM power policy and real background delivery"
+    },
+    {
+      "status": "BLOCKED_EXTERNAL",
+      "scope": "official signing upgrade, vendor-device LevelDB persistence and recovery; see issue 6"
+    },
+    {
+      "status": "NOT_RUN",
+      "scope": "uncached Web origin unreachable offline; tested first ledger launch after caching the shell"
+    }
+  ],
+  "firstProduct": "0f61f1dacac190a2e328cfdf3da9d7926776d7b6",
+  "reopenVerification": {
+    "source": "4222220e5c22f044592409f638b255d6fa8f6225",
+    "unit": {
+      "passed": 109,
+      "files": 18,
+      "onboarding": 26
+    },
+    "rulesPassed": 6,
+    "productionBrowser": {
+      "v3": {
+        "startTime": "2026-12-01T11:25:51.441Z",
+        "duration": 10088.508,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "vnext": {
+        "startTime": "2026-12-01T11:26:06.859Z",
+        "duration": 45153.939,
+        "expected": 23,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    "localDirectory": "artifacts/core02/test-4222220/",
+    "packages": [
+      {
+        "file": "health-water-vnext-dev-4222220.apk",
+        "bytes": 10567311,
+        "sha256": "1c96a30ad1df198f5b05ae6320be03036f30ad3b0c042d015087a7fcb513527a"
+      },
+      {
+        "file": "vnext-4222220.zip",
+        "bytes": 5247581,
+        "sha256": "26dd142cdc341acb4b2ee12c77286e92d403b9a964a2ea742dab1a84c3c28be6"
+      },
+      {
+        "file": "web-4222220.zip",
+        "bytes": 5245625,
+        "sha256": "34601dd5aa01efaee1c9303501ede617b184bc0fd1acdd041e2c261a0d709347"
+      }
+    ],
+    "independentComponentRuns": {
+      "runs": 8,
+      "passedPerRun": 2
+    }
+  }
+}

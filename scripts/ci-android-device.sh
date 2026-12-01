@@ -175,6 +175,10 @@ emu_pid=$!
 wait_for_device_stage adb-transport
 wait_for_device_stage android-boot
 adb -s "$ANDROID_SERIAL" install "$apk"
+mark core02-fresh-guest
+node scripts/core02-android.mjs fresh "$ANDROID_SERIAL" "$evidence"
 mark core08-import
 node scripts/core08-android-files.mjs target "$ANDROID_SERIAL" "$evidence" "$RUNNER_TEMP/core08-transfer"
+mark core02-saved-restart
+node scripts/core02-android.mjs saved "$ANDROID_SERIAL" "$evidence"
 mark complete

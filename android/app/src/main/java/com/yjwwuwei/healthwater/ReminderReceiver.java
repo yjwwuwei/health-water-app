@@ -25,9 +25,12 @@ public class ReminderReceiver extends BroadcastReceiver {
         return (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
             && notifications.areNotificationsEnabled() && (channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE);
     }
+    static PendingIntent alarmIntent(Context context, int flags) {
+        return PendingIntent.getBroadcast(context, 30, new Intent(context, ReminderReceiver.class).setAction(FIRE), flags | PendingIntent.FLAG_IMMUTABLE);
+    }
     static void schedule(Context context) {
         SharedPreferences p = prefs(context); AlarmManager alarms = context.getSystemService(AlarmManager.class);
-        PendingIntent pending = PendingIntent.getBroadcast(context, 30, new Intent(context, ReminderReceiver.class).setAction(FIRE), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pending = alarmIntent(context, PendingIntent.FLAG_UPDATE_CURRENT);
         alarms.cancel(pending);
         if (!p.getBoolean("enabled", false) || !allowed(context)) { p.edit().putLong("nextAt", 0).remove("snoozeAt").apply(); context.getSystemService(NotificationManager.class).cancel(30); return; }
         ZonedDateTime now = ZonedDateTime.now(); String goalMetDay = p.getString("goalMetDay", "");

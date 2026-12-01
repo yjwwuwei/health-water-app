@@ -1,5 +1,6 @@
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { openDB, unwrap, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Conflict, DaySummary, Entity, SyncOperation } from '../core/types'
+import { onboardingBirthKey } from '../core/onboarding'
 export interface WaterDB extends DBSchema {
   entities: {
     key: [string, string]
@@ -21,7 +22,7 @@ export interface WaterDB extends DBSchema {
   conflicts: { key: string; value: Conflict; indexes: { profile: string } }
 }
 export const stores = ['entities', 'days', 'meta', 'backups', 'outbox', 'conflicts'] as const
-export function openWaterDB(name = 'health-water-v3'): Promise<IDBPDatabase<WaterDB>> {
+export function openWaterDB(name = 'health-water-v3', localEdition = false): Promise<IDBPDatabase<WaterDB>> {
   return openDB<WaterDB>(name, 1, {
     upgrade(db) {
       const e = db.createObjectStore('entities', { keyPath: ['profile', 'id'] })
@@ -29,7 +30,16 @@ export function openWaterDB(name = 'health-water-v3'): Promise<IDBPDatabase<Wate
       e.createIndex('profile-kind', ['profile', 'kind'])
       e.createIndex('profile-kind-date', ['profile', 'kind', 'date'])
       db.createObjectStore('days', { keyPath: 'key' }).createIndex('profile-date', ['profile', 'date'])
-      db.createObjectStore('meta', { keyPath: 'key' })
+      const meta = db.createObjectStore('meta', { keyPath: 'key' })
+      if (localEdition) {
+        // Losing optional provenance should leave a usable ledger with a voluntary-only guide.
+        try {
+          unwrap(meta).put({ key: onboardingBirthKey, value: true }).onerror = (event) =>
+            event.preventDefault()
+        } catch {
+          /* No provenance will be claimed. */
+        }
+      }
       db.createObjectStore('backups', { keyPath: 'id' })
       const o = db.createObjectStore('outbox', { keyPath: 'id' })
       o.createIndex('profile-order', ['profile', 'order'])

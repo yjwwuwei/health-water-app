@@ -5,7 +5,17 @@ interface ReminderPlugin {
     options: ReminderConfig & { profile: Profile; goalMetDay: string },
   ): Promise<{ permission: string }>
   requestPermissions(): Promise<{ notifications: string }>
-  status(): Promise<{ permission: string; enabled: boolean; nextAt: number }>
+  status(): Promise<NativeReminderStatus>
+}
+export interface NativeReminderStatus {
+  permission: string
+  runtimeGranted: boolean
+  pendingAlarm: boolean
+  enabled: boolean
+  nextAt: number
+  config?: ReminderConfig
+  profile?: string
+  goalMetDay?: string
 }
 export const nativeAndroid = Capacitor.getPlatform() === 'android'
 const plugin = registerPlugin<ReminderPlugin>('WaterReminders')
@@ -18,6 +28,8 @@ export async function requestNotifications() {
   const result = await plugin.requestPermissions()
   if (result.notifications !== 'granted') throw new Error('通知权限未开启，可到系统设置中允许通知')
 }
-export async function reminderStatus() {
-  return nativeAndroid ? plugin.status() : { permission: 'unsupported', enabled: false, nextAt: 0 }
+export async function reminderStatus(): Promise<NativeReminderStatus> {
+  return nativeAndroid
+    ? plugin.status()
+    : { permission: 'unsupported', runtimeGranted: false, pendingAlarm: false, enabled: false, nextAt: 0 }
 }

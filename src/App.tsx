@@ -3,6 +3,7 @@ import { BackupCenter } from './features/backup/BackupCenter'
 import type { EditReceipt } from './application/repository-port'
 import { CupManager } from './features/cups/CupManager'
 import { LocalToday } from './features/today/LocalToday'
+import { Onboarding } from './features/onboarding/Onboarding'
 import { useOnline } from './app/useOnline'
 import { resolveWallTime, wallTimeChoices, offsetLabel } from './core/wall-time'
 import {
@@ -50,6 +51,7 @@ export default function App() {
     [bootError, setBootError] = useState(''),
     [bootAttempt, setBootAttempt] = useState(0)
   const [needsRecovery, setNeedsRecovery] = useState(false)
+  const settingsFocus = useRef<'backup-import' | 'goal-settings' | undefined>(undefined)
   const [profile, setProfile] = useState<Profile>('guest'),
     [tab, setTab] = useState<Tab>('today'),
     [now, setNow] = useState(Date.now)
@@ -66,14 +68,14 @@ export default function App() {
     [entries, setEntries] = useState<Entity[]>([]),
     [total, setTotal] = useState(0),
     [goal, setGoal] = useState<number | null>(null)
-  const [goalInput, setGoalInput] = useState('2000'),
+  const [goalInput, setGoalInput] = useState(__VNEXT_ENABLED__ ? '' : '2000'),
     [nextGoal, setNextGoal] = useState<number | null>(null)
   const [message, setMessage] = useState(''),
     [editor, setEditor] = useState<Editor>(),
     [saving, setSaving] = useState(false)
   const [poseEnabled, setPoseEnabled] = useState(false),
     [poseOpen, setPoseOpen] = useState(false)
-  const [reminders, setReminders] = useState<ReminderConfig>(DEFAULT_REMINDER)
+  const [storedReminders, setReminders] = useState<ReminderConfig>(DEFAULT_REMINDER)
   const [resumeRevision, setResumeRevision] = useState(0)
   const [cloudDialog, setCloudDialog] = useState<{ kind: 'login' | 'legacy'; target: ImportTarget }>(),
     [boardOpen, setBoardOpen] = useState(false)
@@ -128,7 +130,7 @@ export default function App() {
       setTotal(0)
       setGoal(null)
       setNextGoal(null)
-      setGoalInput('2000')
+      setGoalInput(__VNEXT_ENABLED__ ? '' : '2000')
       setUndo(undefined)
       setRecovery(undefined)
       setEditor(undefined)
@@ -232,15 +234,47 @@ export default function App() {
     }
   }, [])
   useAccount(ready, switchProfile, setMessage)
-  const { reminderMessage, updateReminders } = useReminders(
-    ready,
-    reminders,
+  const {
+    reminderMessage,
+    updateReminders,
+    nativeOnly,
+    displayReminders: reminders,
+  } = useReminders(
+    ready && loadedDay === profile + today,
+    storedReminders,
     profile,
     goal,
     total,
     today,
     resumeRevision,
   )
+  useEffect(() => {
+    if (tab === 'settings' && settingsFocus.current) {
+      document.getElementById(settingsFocus.current)?.focus()
+      settingsFocus.current = undefined
+    }
+  }, [tab])
+  function showSetting(id: 'backup-import' | 'goal-settings') {
+    if (tab === 'settings') requestAnimationFrame(() => document.getElementById(id)?.focus())
+    else {
+      settingsFocus.current = id
+      setTab('settings')
+    }
+  }
+  function habits(location: 'today' | 'settings') {
+    return (
+      <Onboarding
+        location={location}
+        native={features.reminders}
+        nativeOnly={nativeOnly}
+        backup={() => showSetting('backup-import')}
+        goalSettings={() => showSetting('goal-settings')}
+        enable={(view, id, active) =>
+          updateReminders({ ...view.reminders, enabled: true }, { view, id, active })
+        }
+      />
+    )
+  }
   async function perform(action: (isCurrent: () => boolean) => Promise<unknown>, success?: string) {
     const epoch = scope.current
     const isCurrent = () => epoch === scope.current
@@ -505,6 +539,7 @@ export default function App() {
         )}
         {tab === 'today' && features.localEdition && (
           <LocalToday
+            habits={habits('today')}
             notice={notice}
             loaded={loadedDay === profile + today}
             total={total}
@@ -672,7 +707,9 @@ export default function App() {
           <>
             <section className="card">
               <p className="eyebrow">YOUR RHYTHM</p>
-              <h2>每天的饮水目标</h2>
+              <h2 id="goal-settings" tabIndex={-1}>
+                每天的饮水目标
+              </h2>
               <p className="muted">这是个人记录目标，可以按自己的情况调整。</p>
               <form
                 className="inline-form"
@@ -699,10 +736,11 @@ export default function App() {
                 <button className="primary">保存目标</button>
               </form>
               <p className="caption">
-                今天 {goal ?? '未设置'} ml
+                今天 {goal === null ? '未设置' : goal + ' mL'}
                 {nextGoal !== goal && nextGoal !== null
                   ? ` · 明天起 ${nextGoal} ml`
                   : ' · 修改从次日生效，历史保持原目标'}
+                {features.localEdition && ' · 新设置生效日期 ' + shiftDate(today, 1)}
               </p>
             </section>
             <section className="card">
@@ -805,7 +843,10 @@ export default function App() {
               <p className="muted">抬手做个小互动。手动记录一直可用，识别不验证真实饮水，画面不会上传。</p>
             </section>
             {features.localEdition ? (
-              <BackupCenter today={today} />
+              <>
+                <BackupCenter today={today} />
+                {habits('settings')}
+              </>
             ) : (
               <section className="card">
                 <h2>数据与备份</h2>

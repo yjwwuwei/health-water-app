@@ -1,6 +1,12 @@
 # vNext 实施状态
 
-## CORE-08 · review
+## CORE-02 · review
+
+可跳过的首次引导已实现，交 Chat 评审。首页可直接记水，老资料由设置页自愿进入。选杯、目标、提醒分别在确认后保存，导入沿用备份中心。基线为 `35df4075e68c866b574905d5b871a09802e41edd`，补充重看时序回归后的产品与测试提交为 `4222220e5c22f044592409f638b255d6fa8f6225`。当前 14 项 done、1 项 review、49 项 planned。[派工 #12](https://github.com/yjwwuwei/health-water-app/issues/12) · [Draft PR #13](https://github.com/yjwwuwei/health-water-app/pull/13) · [八组验收、失败和发行限制](CORE02_VERIFICATION.md) · [证据索引](evidence/core02.json)
+
+## CORE-08 · done
+
+PR #11 已开发合并，merge commit 为 `35df4075e68c866b574905d5b871a09802e41edd`，评审 HEAD 为 `0c5954033fbf418c0b5838ca82e57f21271da566`。合并后 main 的 push CI 10/10 通过。下段保留当时回交记录。[评审 6128189913](https://github.com/yjwwuwei/health-water-app/pull/11#pullrequestreview-6128189913) · [合并后 CI 46618414200](https://github.com/yjwwuwei/health-water-app/actions/runs/46618414200)
 
 游客账本备份中心、v3/v4 校验与预览、原子导入、定向恢复点和 CSV 导出已提交 Chat 评审。基线为 `ec18c37878391d98cbf81a16aaf7b8b009eaa126`，冻结产品及测试为 `7cfb90562dd228c60d2c21c7b7b683bccffbba89`。CI 设备脚本修正提交 `c663b643dd717c8abb58373c2a0f6457fd0ebbfa` 的 PR 与 push 均通过 10/10 个 job，包括双 AVD 实际文件传输及离线重开。当前 13 项 done、1 项 review、50 项 planned。[派工 #10](https://github.com/yjwwuwei/health-water-app/issues/10) · [Draft PR #11](https://github.com/yjwwuwei/health-water-app/pull/11) · [验收报告](CORE08_VERIFICATION.md) · [证据索引](evidence/core08.json)
 
