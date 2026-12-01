@@ -25,14 +25,12 @@ export function useReminders(
   ready: boolean,
   reminders: ReminderConfig,
   profile: Profile,
-  goal: number | null,
-  total: number,
+  met: boolean,
   today: string,
   resumeRevision: number,
 ) {
   const [reminderMessage, setReminderMessage] = useState('')
   const [nativeOnly, setNativeOnly] = useState<ReminderConfig>()
-  const met = goal !== null && total >= goal
   useEffect(() => {
     if (!ready || !capabilities().reminders) return
     let active = true

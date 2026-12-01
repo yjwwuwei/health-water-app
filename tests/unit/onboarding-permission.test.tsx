@@ -21,7 +21,7 @@ vi.mock('../../src/platform/reminders', () => ({
   configureReminders: vi.fn(),
 }))
 function Harness() {
-  const plan = useReminders(true, DEFAULT_REMINDER, 'guest', null, 0, localDate(), 0)
+  const plan = useReminders(true, DEFAULT_REMINDER, 'guest', false, localDate(), 0)
   return (
     <Onboarding
       location="settings"

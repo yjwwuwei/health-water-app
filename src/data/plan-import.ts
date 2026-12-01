@@ -49,39 +49,50 @@ export async function importPlans(tx: Reading, incoming: PlanRevision[], rows: P
         .index('profile-date')
         .count(IDBKeyRange.bound(['guest', ''], ['guest', '\uffff']))))
   ) {
-    const dates = new Set([...oldPlans, ...plans].filter((p) => p.date < today).map((p) => p.date))
+    const dates = new Set([...oldPlans, ...plans].filter((p) => p.date <= today).map((p) => p.date))
     for (const date of dates)
       if (!equal(policyOn(oldPlans, date), policyOn(plans, date)))
-        throw new Error('导入将改写本机过去的计划，请在独立空白资料恢复')
+        throw new Error('导入将改写本机已经生效的计划，请在独立空白资料恢复')
   }
   return { changes, guard: [journal, legacy, today], hold: medicalHold(plans, today) }
 }
-export async function restorePlans(tx: Reading, changes: PlanChange[]) {
+export async function restorePlans(tx: Reading, changes: PlanChange[], rows: Pair<Fact>[]) {
   const { journal, legacy } = await readPlans(tx, 'guest'),
     groups = byId(journal)
+  if (
+    journal.length &&
+    rows.some(
+      (r) => r.after.entity.kind === 'goal' && !r.after.entity.deleted && r.after.entity.date <= localDate(),
+    )
+  )
+    throw new Error('撤回会改写新计划账本的已生效旧目标，无法撤回整批')
   const revisions: PlanRevision[] = []
   for (const c of changes) {
     if (!equal(groups.get(c.id), c.after)) throw new Error('导入后目标计划已有修改，无法撤回整批')
     const now = c.after.at(-1)!,
       before = c.before.at(-1)
     if (now.deleted) continue
-    if (now.date < localDate() || (before && before.date < localDate()))
-      throw new Error('计划已进入历史日期，无法撤回整批')
+    if (
+      now.date <= localDate() ||
+      now.date <= localDate(Date.now(), now.zone) ||
+      (before && before.date <= localDate())
+    )
+      throw new Error('计划已生效，无法撤回整批')
+    if (Date.now() < now.changedAt) throw new Error('设备时钟已回拨，请重新核对日期')
     revisions.push({
       ...(before ?? now),
       revision: now.revision + 1,
       deleted: before?.deleted ?? true,
-      changedAt: Math.max(Date.now(), now.changedAt),
+      changedAt: Date.now(),
       zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     })
   }
   const plans = assertPlanDates(legacy, [...journal, ...revisions])
   return { revisions, hold: medicalHold(plans, localDate()) }
 }
-export async function appendImportPlans(tx: PlanWriter, changes: PlanChange[]) {
-  if (changes.length)
-    await writeJournal(tx, [
-      ...(await readJournal(tx)),
-      ...changes.flatMap((c) => c.after.slice(c.before.length)),
-    ])
+export async function appendImportPlans(tx: PlanWriter, changes: PlanChange[], incoming: PlanRevision[]) {
+  if (!changes.length) return
+  const prefix = new Map(changes.map((c) => [c.id, c.before.length]))
+  const additions = incoming.filter((p) => p.revision > (prefix.get(p.id) ?? Infinity))
+  await writeJournal(tx, [...(await readJournal(tx)), ...additions])
 }

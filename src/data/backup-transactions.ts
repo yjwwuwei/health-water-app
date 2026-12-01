@@ -125,7 +125,7 @@ export async function applyImport(
     await tx
       .objectStore('backups')
       .add({ id: pointKey(pointId), createdAt: point.createdAt, payload: snapshot })
-    await appendImportPlans(tx, delta.plans ?? [])
+    await appendImportPlans(tx, delta.plans ?? [], backup.version === 5 ? backup.planRevisions : [])
     for (const row of delta.rows) await writeFact(tx, put, row.before, row.after)
     await writeCups(tx, delta)
     for (const link of delta.links) await meta.put({ key: recoveryKey(owner, link.originalId), value: link })
@@ -181,14 +181,15 @@ async function readPoint(tx: Reading, binding: ProfileBinding, id: string) {
     previous: delta.rows.filter((r) => r.before && !(r.after.entity.deleted && !r.before.entity.deleted))
       .length,
   }
-  if (!point.restored && (await restorePlans(tx, delta.plans ?? [])).hold) impact.hold = true
-  return { snapshot, impact }
+  const policies = point.restored ? undefined : await restorePlans(tx, delta.plans ?? [], delta.rows)
+  if (policies?.hold) impact.hold = true
+  return { snapshot, impact, revisions: policies?.revisions ?? [] }
 }
 export async function previewRestore(tx: Reading, binding: ProfileBinding, id: string) {
   return (await readPoint(tx, binding, id)).impact
 }
 export async function restorePoint(tx: Writing, preview: RestoreImpact, put: Put) {
-  const { snapshot, impact } = await readPoint(tx, preview.binding, preview.point.id)
+  const { snapshot, impact, revisions } = await readPoint(tx, preview.binding, preview.point.id)
   if (impact.point.restored) return { value: undefined }
   if (!equal(impact, preview)) throw new Error('恢复影响已变化，请重新预览')
   const { delta, copies } = snapshot,
@@ -212,10 +213,7 @@ export async function restorePoint(tx: Writing, preview: RestoreImpact, put: Put
     } else if (!e.deleted) await put({ ...e, deleted: true, version: e.version + 1, updatedAt: now })
   }
   await writeCups(tx, delta, true)
-  if (delta.plans?.length) {
-    const { revisions } = await restorePlans(tx, delta.plans)
-    if (revisions.length) await writeJournal(tx, [...(await readJournal(tx)), ...revisions])
-  }
+  if (revisions.length) await writeJournal(tx, [...(await readJournal(tx)), ...revisions])
   return {
     value: undefined,
     finish: () =>

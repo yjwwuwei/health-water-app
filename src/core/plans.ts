@@ -1,5 +1,5 @@
 import { fields } from './backup'
-import { positiveMl, validDate } from './dates'
+import { localDate, positiveMl, validDate } from './dates'
 import type { Beverage, ProfileBinding } from './drink-contract'
 import type { GoalPolicy } from './types'
 
@@ -60,7 +60,17 @@ export function checkTerms(p: PlanInput) {
 export function validateJournal(value: unknown): PlanRevision[] {
   if (!Array.isArray(value) || value.length > 20000) throw new Error('计划修订集合无效或过大')
   const latest = new Map<string, PlanRevision>()
-  const zones = new Set<string>()
+  // A bulk restore frequently contains many revisions made during the same operation.
+  const days = new Map<string, string>()
+  function dayAt(time: number, zone: string) {
+    const key = zone + '@' + time
+    let day = days.get(key)
+    if (day === undefined) {
+      day = localDate(time, zone)
+      days.set(key, day)
+    }
+    return day
+  }
   for (const p of value as PlanRevision[]) {
     fields(p, 'id revision date zone changedAt mode scope amountMl meaning deleted')
     checkTerms(p)
@@ -76,11 +86,13 @@ export function validateJournal(value: unknown): PlanRevision[] {
       typeof p.deleted !== 'boolean'
     )
       throw new Error('计划身份、时区或时间无效')
-    if (!zones.has(p.zone)) {
-      new Intl.DateTimeFormat('en', { timeZone: p.zone })
-      zones.add(p.zone)
-    }
+    const writtenDay = dayAt(p.changedAt, p.zone)
     const old = latest.get(p.id)
+    if (
+      p.date < writtenDay ||
+      (old && (p.date === writtenDay || old.date <= writtenDay || old.date <= dayAt(p.changedAt, old.zone)))
+    )
+      throw new Error('计划修订试图改变已经生效的日期')
     if (
       p.revision !== (old?.revision ?? 0) + 1 ||
       old?.deleted ||
@@ -208,5 +220,6 @@ export function evaluationLabel(e: GoalEvaluation) {
       ' mL' +
       (e.scope === 'v3-total' ? '（按旧口径计入）' : e.scope ? '（未计入）' : '')
     : ''
-  return name + counted + unknown + (e.reached ? ' · 已记录的计入量达到目标' : '')
+  const coverage = e.mode === 'medical' ? (e.scope === 'water' ? ' · 仅白水' : ' · 全部已知非酒精饮品') : ''
+  return name + counted + coverage + unknown + (e.reached ? ' · 已记录的计入量达到目标' : '')
 }

@@ -1,3 +1,4 @@
+import { planLabel } from '../core/plans'
 import type { IDBPTransaction } from 'idb'
 import {
   canonical,
@@ -274,7 +275,15 @@ export async function planImport(
     for (const change of policies.changes) {
       const p = change.after.at(-1)!
       difference(
-        p.date + ' · 计划 ' + p.id + ' · 修订 ' + p.revision + (p.deleted ? ' · 已取消' : ' · ' + p.mode),
+        p.date +
+          ' · 计划 ' +
+          p.id +
+          ' · 修订 ' +
+          p.revision +
+          ' · ' +
+          planLabel(p) +
+          (p.mode === 'medical' ? (p.scope === 'water' ? ' · 仅白水' : ' · 全部已知非酒精饮品') : '') +
+          (p.deleted ? ' · 已取消' : ''),
       )
     }
   }

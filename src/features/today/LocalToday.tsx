@@ -78,6 +78,14 @@ export function LocalToday({
             ) : (
               <p>饮品总量目标 {goal.toLocaleString()} mL</p>
             ))}
+          {loaded &&
+            evaluation &&
+            evaluation.unknownMl > 0 &&
+            (evaluation.scope === 'v3-total' || evaluation.mode === 'record') && (
+              <p className="caption">
+                饮品未知 {evaluation.unknownMl} mL{evaluation.scope === 'v3-total' ? '（按旧口径计入）' : ''}
+              </p>
+            )}
           {loaded && next && (
             <p className="caption">
               下一项 {next.date} · {planLabel(next)}

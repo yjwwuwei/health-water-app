@@ -164,8 +164,6 @@ export default function App() {
     const [
       range,
       list,
-      current,
-      currentGoal,
       futureGoal,
       cfg,
       pose,
@@ -179,8 +177,6 @@ export default function App() {
     ] = await Promise.all([
       repo.days(p, start, end),
       repo.entries(p, __VNEXT_ENABLED__ ? today : selectedDate),
-      repo.days(p, today, today),
-      repo.goal(p, today),
       repo.goal(p, shiftDate(today, 1)),
       repo.setting('reminders', DEFAULT_REMINDER),
       repo.setting('poseEnabled', false),
@@ -189,8 +185,8 @@ export default function App() {
       p === 'guest' ? repo.legacyDifferences() : [],
       __VNEXT_ENABLED__ ? repo.cups(p) : [],
       __VNEXT_ENABLED__ ? repo.plans(p) : undefined,
-      __VNEXT_ENABLED__ ? repo.evaluateDay(p, today) : undefined,
-      __VNEXT_ENABLED__ ? repo.evaluateDay(p, selectedDate) : undefined,
+      repo.evaluateDay(p, today),
+      __VNEXT_ENABLED__ && selectedDate !== today ? repo.evaluateDay(p, selectedDate) : undefined,
     ])
     if (serial !== request.current || p !== activeProfile.current) return
     setLoadedDay(p + today)
@@ -198,11 +194,11 @@ export default function App() {
     setCups(templates)
     if (policies) setPlanState(policies)
     setCurrentEvaluation(currentEval)
-    setSelectedEvaluation(selectedEval)
+    setSelectedEvaluation(selectedDate === today ? currentEval : selectedEval)
     setDays(range)
     if (!__VNEXT_ENABLED__) setEntries(list)
-    setTotal(current[0]?.totalMl ?? 0)
-    setGoal(currentGoal)
+    setTotal(currentEval.totalRecordedMl)
+    setGoal(currentEval.goalMl)
     setNextGoal(futureGoal)
     setReminders(cfg)
     setPoseEnabled(pose)
@@ -271,8 +267,7 @@ export default function App() {
     ready && loadedDay === profile + today,
     storedReminders,
     profile,
-    goal,
-    currentEvaluation?.eligibleMl ?? total,
+    currentEvaluation?.reached ?? false,
     today,
     resumeRevision,
   )
@@ -718,7 +713,7 @@ export default function App() {
         )}
         {tab === 'history' && (
           <History
-            evaluation={selectedEvaluation}
+            evaluation={__VNEXT_ENABLED__ ? selectedEvaluation : undefined}
             key={profile}
             profile={profile}
             {...{

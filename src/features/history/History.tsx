@@ -34,9 +34,7 @@ export function History({
 }: Props) {
   const selected = days.find((d) => d.date === selectedDate)
   const completedDays = days.filter(
-    (d) =>
-      d.entryCount > 0 &&
-      (d.evaluation ? d.evaluation.reached && d.evaluation.complete : d.goalMl && d.totalMl >= d.goalMl),
+    (d) => d.entryCount > 0 && (d.evaluation ? d.evaluation.reached : d.goalMl && d.totalMl >= d.goalMl),
   ).length
   return (
     <>
@@ -94,7 +92,8 @@ export function History({
               回到今天
             </button>
           )}{' '}
-          已记录 {days.filter((d) => d.totalMl > 0).length} 天 · 达标 {completedDays} 天
+          已记录 {days.filter((d) => d.totalMl > 0).length} 天 ·{' '}
+          {__VNEXT_ENABLED__ ? '已记录的计入量达到目标' : '达标'} {completedDays} 天
         </p>
         <div className="calendar-labels">
           {['一', '二', '三', '四', '五', '六', '日'].map((d) => (

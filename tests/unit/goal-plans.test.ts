@@ -1,3 +1,4 @@
+import { changeReminder } from '../../src/features/reminders/reminder-settings'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Repository } from '../../src/data/repository'
 import { stores } from '../../src/data/database'
@@ -464,4 +465,88 @@ it('old UI/build rejects a v5 ledger and a v5 external file, preserves the origi
   await expect(reopened.initialize()).rejects.toThrow('v5')
   expect(await state()).toEqual(before)
   expect(evaluate([], feb, emptyAmounts()).goalMl).toBeNull()
+})
+it('replays the original interleaved audit order, rejects a backdated revision and protects a v4 undo after takeover', async () => {
+  const one = await create(ordinary(leap)),
+    two = await create(paused(march))
+  await a.commitPlan(await preview({ kind: 'edit', id: one.id, revision: 1, input: ordinary(leap, 'known') }))
+  const source = await a.exportFile('guest')
+  if (source.version !== 5) throw new Error('expected v5')
+  const target = await fresh(),
+    binding = await target.bindProfile('guest')
+  const raw = JSON.stringify(source)
+  await target.commitBackup(await target.prepareBackup(binding, raw, 'keep'), raw)
+  expect((await target.plans('guest')).journal.map((p) => p.id)).toEqual([one.id, two.id, one.id])
+  const forged = await sign({
+    ...source,
+    planRevisions: source.planRevisions.map((p) =>
+      p.revision === 2 ? { ...p, changedAt: Date.parse('2024-03-09T12:00:00Z') } : p,
+    ),
+  })
+  await expect(target.prepareBackup(binding, forged, 'replace')).rejects.toThrow('已经生效')
+  const next = await fresh(),
+    other = await next.bindProfile('guest'),
+    oldFile = JSON.stringify({ ...v3, entities: [old(feb)] })
+  const id = await next.commitBackup(await next.prepareBackup(other, oldFile, 'keep'), oldFile)
+  await next.commitPlan(
+    await next.previewPlan({
+      id: 'new-policy',
+      binding: other,
+      action: { kind: 'create', input: ordinary(leap) },
+    }),
+  )
+  await expect(next.previewImportRestore(other, id!)).rejects.toThrow('已生效旧目标')
+  const occupied = await fresh(),
+    bound = await occupied.bindProfile('guest')
+  setDay(leap)
+  await occupied.record(createDrinkCommand(bound, 10))
+  await expect(occupied.prepareBackup(bound, raw, 'keep')).rejects.toThrow('独立空白资料')
+})
+it('a pending controlled permission grant cannot schedule once another connection commits a medical hold', async () => {
+  let permit!: () => void,
+    requested!: () => void,
+    granted = false
+  const pending = new Promise<void>((r) => {
+    requested = r
+  })
+  const driver = {
+    read: async () => ({
+      permission: granted ? 'granted' : 'denied',
+      runtimeGranted: granted,
+      config: DEFAULT_REMINDER,
+      enabled: false,
+      pendingAlarm: false,
+      nextAt: 0,
+    }),
+    request: async () => {
+      requested()
+      await new Promise<void>((r) => {
+        permit = r
+      })
+      granted = true
+    },
+    configure: vi.fn(async () => ({ permission: 'granted' })),
+  }
+  const persist = vi.fn(async () => {})
+  const task = changeReminder(
+    {
+      expected: DEFAULT_REMINDER,
+      next: { ...DEFAULT_REMINDER, enabled: true },
+      profile: 'guest',
+      day: '',
+      verify: async () => {
+        if (await b.medicalHold()) throw new Error('医嘱计划已暂停普通提醒')
+      },
+      rememberPrevious: async () => {},
+      persist,
+      authoritative: async () => ({ config: DEFAULT_REMINDER, profile: 'guest', day: '' }),
+    },
+    driver,
+  )
+  await pending
+  await create({ date: leap, mode: 'medical', scope: 'water', amountMl: null, meaning: null })
+  permit()
+  await expect(task).rejects.toThrow('医嘱计划')
+  expect(driver.configure).not.toHaveBeenCalled()
+  expect(persist).not.toHaveBeenCalled()
 })
