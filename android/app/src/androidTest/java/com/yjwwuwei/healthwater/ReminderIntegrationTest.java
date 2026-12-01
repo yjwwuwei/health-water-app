@@ -63,6 +63,8 @@ public class ReminderIntegrationTest {
         snooze.actionIntent.send();
         awaitCondition(() -> ReminderReceiver.prefs(context).getLong("snoozeAt", 0) > pressedAt);
         awaitCondition(() -> notifications.getActiveNotifications().length == 0);
+        // The system can withdraw the notification before the receiver finishes schedule().
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         long snoozeAt = ReminderReceiver.prefs(context).getLong("snoozeAt", 0);
         assertTrue(snoozeAt >= pressedAt + 15 * 60 * 1000);
         assertTrue(snoozeAt < System.currentTimeMillis() + 16 * 60 * 1000);

@@ -474,3 +474,9 @@
 .vnext .record-detail small {
   display: block;
 }
+.backup-center :is(label, select, input) {
+  max-width: 100%;
+}
+.backup-center :is(p, li) {
+  overflow-wrap: anywhere;
+}

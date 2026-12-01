@@ -1,4 +1,5 @@
 import { RecoveryPanel } from './features/backup/RecoveryPanel'
+import { BackupCenter } from './features/backup/BackupCenter'
 import type { EditReceipt } from './application/repository-port'
 import { CupManager } from './features/cups/CupManager'
 import { LocalToday } from './features/today/LocalToday'
@@ -36,7 +37,7 @@ import {
 import { ledger as repo } from './app/services'
 import { readLegacy } from './data/migration'
 import { capabilities } from './app/capabilities'
-import { saveJson } from './platform/files'
+import { readBackupFile, saveJson } from './platform/files'
 import { Modal } from './ui/Modal'
 import { useSync } from './ui/useSync'
 import './styles.css'
@@ -250,6 +251,14 @@ export default function App() {
       if (isCurrent()) setMessage(errorMessage(e))
     }
   }
+  function exportJson(name: string, value: () => Promise<unknown>) {
+    return perform(async (current) => {
+      const file = await value()
+      if (!current()) return
+      const result = await saveJson(name, file)
+      if (current()) setMessage(result)
+    })
+  }
   function openEditor(draft: Editor) {
     editorRetry.current = undefined
     setEditPreview(undefined)
@@ -382,11 +391,7 @@ export default function App() {
               <p>尚未完成读取，可重试或导出旧版原始资料。</p>
             )}
             <button onClick={() => setBootAttempt((n) => n + 1)}>重试读取</button>
-            <button
-              onClick={() => void perform(async () => saveJson('喝水-原始数据.json', await readLegacy()))}
-            >
-              导出原始数据
-            </button>
+            <button onClick={() => void exportJson('喝水-原始数据.json', readLegacy)}>导出原始数据</button>
           </>
         ) : (
           <p role="status">正在读取本地记录…</p>
@@ -799,62 +804,59 @@ export default function App() {
               )}
               <p className="muted">抬手做个小互动。手动记录一直可用，识别不验证真实饮水，画面不会上传。</p>
             </section>
-            <section className="card">
-              <h2>数据与备份</h2>
-              <p className="muted">{sync.status.message}</p>
-              <div className="action-grid">
-                <button
-                  onClick={() =>
-                    void perform(async () =>
-                      saveJson(`健康喝水-${today}.json`, await repo.exportFile(profile)),
-                    )
-                  }
-                >
-                  导出 JSON 备份
-                </button>
-                <button
-                  onClick={() => {
-                    fileTarget.current = { profile, epoch: scope.current }
-                    fileRef.current?.click()
-                  }}
-                >
-                  导入 JSON 备份
-                </button>
-                {profile === 'guest' && (
+            {features.localEdition ? (
+              <BackupCenter today={today} />
+            ) : (
+              <section className="card">
+                <h2>数据与备份</h2>
+                <p className="muted">{sync.status.message}</p>
+                <div className="action-grid">
                   <button
-                    onClick={() =>
-                      void perform(async () =>
-                        saveJson('健康喝水-迁移前原始数据.json', await repo.originalBackup()),
-                      )
-                    }
+                    onClick={() => void exportJson(`健康喝水-${today}.json`, () => repo.exportFile(profile))}
                   >
-                    导出迁移前原文
+                    导出 JSON 备份
                   </button>
-                )}
-                {features.legacyCloudImport && (
-                  <button onClick={() => openCloud('legacy')}>导入旧云数据</button>
-                )}
-              </div>
-              <input
-                ref={fileRef}
-                hidden
-                type="file"
-                accept="application/json,.json"
-                onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  const target = fileTarget.current
-                  e.target.value = ''
-                  if (file && target)
-                    void perform(async () => {
-                      if (file.size > 32 * 1024 * 1024) throw new Error('备份超过 32 MiB')
-                      await preview(await file.text(), target)
-                    })
-                }}
-              />
-              <p className="caption">
-                备份包含个人饮水记录，请保存在你信任的位置。旧数据迁移不会删除原数据库。
-              </p>
-            </section>
+                  <button
+                    onClick={() => {
+                      fileTarget.current = { profile, epoch: scope.current }
+                      fileRef.current?.click()
+                    }}
+                  >
+                    导入 JSON 备份
+                  </button>
+                  {profile === 'guest' && (
+                    <button
+                      onClick={() =>
+                        void exportJson('健康喝水-迁移前原始数据.json', () => repo.originalBackup())
+                      }
+                    >
+                      导出迁移前原文
+                    </button>
+                  )}
+                  {features.legacyCloudImport && (
+                    <button onClick={() => openCloud('legacy')}>导入旧云数据</button>
+                  )}
+                </div>
+                <input
+                  ref={fileRef}
+                  hidden
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    const target = fileTarget.current
+                    e.target.value = ''
+                    if (file && target)
+                      void perform(async () => {
+                        await preview(await readBackupFile(file), target)
+                      })
+                  }}
+                />
+                <p className="caption">
+                  备份包含个人饮水记录，请保存在你信任的位置。旧数据迁移不会删除原数据库。
+                </p>
+              </section>
+            )}
             {__CLOUD_ENABLED__ && !features.cloud && (
               <p className="card">此构建未配置云服务，记录和备份保存在本机。</p>
             )}

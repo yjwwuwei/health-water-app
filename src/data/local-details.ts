@@ -1,3 +1,4 @@
+import { sha256 } from '../core/backup'
 import type { IDBPTransaction } from 'idb'
 import { starterCups } from '../core/cups'
 import { offsetMinutes, type CupTemplate, type EntryDetails, type LocalBackup } from '../core/drink-contract'
@@ -25,9 +26,7 @@ export async function readDetails(tx: Reading, rows: Entity[]) {
   return details.filter((d): d is EntryDetails => Boolean(d))
 }
 export async function checksum(backup: LocalBackup) {
-  const bytes = new TextEncoder().encode(JSON.stringify(backup))
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+  return sha256(JSON.stringify(backup))
 }
 
 export const recoveryKey = (profile: Profile, id: string) => 'recovery:' + profile + '|' + id

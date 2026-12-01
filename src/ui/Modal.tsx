@@ -1,18 +1,20 @@
-import { useLayoutEffect, useId, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 export function Modal({
   title,
   onClose,
   children,
+  returnFocus,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
+  returnFocus?: RefObject<HTMLElement | null>
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useLayoutEffect(() => {
     const d = ref.current!
-    const trigger = document.activeElement as HTMLElement | null
+    const trigger = returnFocus?.current ?? (document.activeElement as HTMLElement | null)
     d.showModal()
     d.querySelector<HTMLElement>('input, select, textarea')?.focus()
     return () => {
@@ -21,7 +23,7 @@ export function Modal({
         if (trigger?.isConnected) trigger.focus()
       })
     }
-  }, [])
+  }, [returnFocus])
   return (
     <dialog
       ref={ref}
