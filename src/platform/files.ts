@@ -2,6 +2,10 @@ import { registerPlugin } from '@capacitor/core'
 import { nativeAndroid } from './reminders'
 import { backupBytes } from '../core/backup'
 type FileMime = 'application/json' | 'text/csv'
+export function readBackupFile(file: File) {
+  if (file.size > backupBytes) throw new Error('备份超过 32 MiB')
+  return file.text()
+}
 const files = registerPlugin<{
   save(options: { name: string; contents: string; mime: FileMime }): Promise<{ saved: boolean }>
 }>('WaterFiles')

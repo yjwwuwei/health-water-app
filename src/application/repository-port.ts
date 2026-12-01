@@ -7,7 +7,14 @@ import type {
 } from '../core/drink-contract'
 import type { Backup, Conflict, DaySummary, DrinkEntry, Entity, Profile, SyncOperation } from '../core/types'
 import type { HistoryCommand, HistoryCursor, HistoryPreview, HistoryRow, SnapshotInfo } from '../core/history'
-import type { CheckedImport, CsvFile, ImportPoint, ImportPolicy, RestoreImpact } from '../core/backup'
+import type {
+  CheckedImport,
+  ImportPreview,
+  CsvFile,
+  ImportPoint,
+  ImportPolicy,
+  RestoreImpact,
+} from '../core/backup'
 
 export interface SyncPort {
   setting<T>(key: string, fallback: T): Promise<T>
@@ -16,15 +23,7 @@ export interface SyncPort {
   markConflict(operation: SyncOperation, remote: Entity): Promise<void>
   acknowledge(operation: SyncOperation, remote: Entity): Promise<void>
 }
-export interface ImportPreview {
-  added: number
-  identical: number
-  enriched?: number
-  conflicts: number
-  total: number
-  cupCount?: number
-  cupConflicts?: number
-}
+export type { ImportPreview } from '../core/backup'
 export interface EditReceipt {
   before: Entity
   afterVersion: number

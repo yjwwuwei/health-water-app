@@ -50,18 +50,17 @@ function affected(delta: Delta): Watch {
 }
 async function writeFact(tx: Writing, put: Put, previous: Fact | null, next: Fact) {
   if (!equal(previous?.entity, next.entity)) await put(next.entity)
-  if (equal(previous?.detail ?? null, next.detail)) return
   const meta = tx.objectStore('meta'),
     detail = next.detail,
     key = detailKey(owner, next.entity.id)
   if (!detail) {
-    await meta.delete(key)
+    if (previous?.detail) await meta.delete(key)
     return
   }
   const receipt = receiptKey(owner, detail.commandId)
   const prior = (await meta.get(receipt))?.value as { entityId: string } | undefined
   if (prior && prior.entityId !== next.entity.id) throw new Error('此命令已绑定其他记录')
-  await meta.put({ key, value: detail })
+  if (!equal(previous?.detail, detail)) await meta.put({ key, value: detail })
   if (!prior)
     await meta.put({ key: receipt, value: { entityId: next.entity.id, createdAt: detail.recordedAt } })
 }
@@ -95,7 +94,7 @@ export async function applyImport(
   const prior = (await meta.get(key))?.value as { signature: string; pointId: string | null } | undefined
   if (prior) {
     if (prior.signature !== signature) throw new Error('同一操作不能更换文件、策略或资料')
-    return prior.pointId
+    return { value: prior.pointId }
   }
   const { preview, delta } = await planImport(tx, backup, command)
   if (!equal(preview, checked)) throw new Error('文件、策略或账本已变化，请重新预览')
@@ -118,7 +117,7 @@ export async function applyImport(
         entityId: crypto.randomUUID(),
         commandId: crypto.randomUUID(),
       }))
-    const snapshot = { point, delta, watch, copies } satisfies Omit<ImportSnapshot, 'post'>
+    const snapshot: ImportSnapshot = { point, delta, watch, copies }
     await tx
       .objectStore('backups')
       .add({ id: pointKey(pointId), createdAt: point.createdAt, payload: snapshot })
@@ -128,8 +127,7 @@ export async function applyImport(
     await meta.put({ key: pointKey(pointId) + ':post', value: (await observe(tx, watch)).guard })
     await meta.add({ key: pointPrefix + pointId, value: point })
   }
-  await meta.add({ key, value: { signature, pointId } })
-  return pointId
+  return { value: pointId, finish: () => meta.add({ key, value: { signature, pointId } }) }
 }
 
 async function readPoint(tx: Reading, binding: ProfileBinding, id: string) {
@@ -146,10 +144,17 @@ async function readPoint(tx: Reading, binding: ProfileBinding, id: string) {
     if (state.guard !== (await meta.get(key + ':post'))?.value)
       throw new Error('导入后记录、杯型、回执或恢复关联已变化，无法撤回整批')
     const removingLinks = new Set(delta.links.map((l) => l.originalId))
-    const removingRows = new Set(
-      delta.rows.filter((r) => !r.before && !r.after.entity.deleted).map((r) => r.after.entity.id),
-    )
-    const byId = new Map(delta.rows.map((r) => [r.after.entity.id, r]))
+    const touched = new Set(delta.rows.map((row) => row.after.entity.id))
+    const legacyDates = new Set<string>()
+    for (const { before } of delta.rows) {
+      if (before?.entity.kind !== 'legacy' || before.entity.deleted) continue
+      const date = before.entity.date
+      if (legacyDates.has(date)) throw new Error('恢复将生成重复的旧汇总，无法撤回整批')
+      legacyDates.add(date)
+      const day = await tx.objectStore('entities').index('profile-kind-date').getAll([owner, 'legacy', date])
+      if (day.some((e) => !e.deleted && !touched.has(e.id)))
+        throw new Error('当日已有有效旧汇总，无法撤回整批')
+    }
     const occupied = new Set(state.links.flatMap((l) => [l.originalId, l.entityId]))
     const existingOriginals = new Set(state.links.map((l) => l.originalId))
     for (const copy of copies) {
@@ -161,15 +166,6 @@ async function readPoint(tx: Reading, binding: ProfileBinding, id: string) {
         (await meta.getKey(receiptKey(owner, copy.commandId)))
       )
         throw new Error('新 ID 或恢复命令已被占用')
-      const original = byId.get(copy.originalId)!.before!.entity
-      if (original.kind === 'legacy') {
-        const day = await tx
-          .objectStore('entities')
-          .index('profile-kind-date')
-          .getAll([owner, 'legacy', original.date])
-        if (day.some((e) => !e.deleted && !removingRows.has(e.id)))
-          throw new Error('当日已有有效旧汇总，无法撤回整批')
-      }
     }
   }
   const impact: RestoreImpact = {
@@ -187,7 +183,7 @@ export async function previewRestore(tx: Reading, binding: ProfileBinding, id: s
 }
 export async function restorePoint(tx: Writing, preview: RestoreImpact, put: Put) {
   const { snapshot, impact } = await readPoint(tx, preview.binding, preview.point.id)
-  if (impact.point.restored) return
+  if (impact.point.restored) return { value: undefined }
   if (!equal(impact, preview)) throw new Error('恢复影响已变化，请重新预览')
   const { delta, copies } = snapshot,
     meta = tx.objectStore('meta'),
@@ -210,5 +206,9 @@ export async function restorePoint(tx: Writing, preview: RestoreImpact, put: Put
     } else if (!e.deleted) await put({ ...e, deleted: true, version: e.version + 1, updatedAt: now })
   }
   await writeCups(tx, delta, true)
-  await meta.put({ key: pointPrefix + impact.point.id, value: { ...impact.point, restored: true } })
+  return {
+    value: undefined,
+    finish: () =>
+      meta.put({ key: pointPrefix + impact.point.id, value: { ...impact.point, restored: true } }),
+  }
 }

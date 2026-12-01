@@ -3,7 +3,7 @@ import { dateSpan, type CheckedImport, type ImportCommand, type ImportPoint } fr
 import { offsetMinutes, type CupTemplate, type EntryDetails, type LocalBackup } from '../core/drink-contract'
 import type { Backup, Entity } from '../core/types'
 import type { stores, WaterDB } from './database'
-import { readCups, readDetails, readRecoveries, receiptKey } from './local-details'
+import { cupKey, readCups, readDetails, readRecoveries, receiptKey } from './local-details'
 
 export type Reading = IDBPTransaction<WaterDB, typeof stores, 'readonly' | 'readwrite'>
 export type Link = { originalId: string; entityId: string }
@@ -15,7 +15,6 @@ export interface ImportSnapshot {
   point: ImportPoint
   delta: Delta
   watch: Watch
-  post: string
   copies: (Link & { commandId: string })[]
 }
 export const pointKey = (id: string) => 'backup-import:guest:' + id
@@ -87,6 +86,7 @@ export async function planImport(tx: Reading, backup: Backup | LocalBackup, comm
     commands: full?.details.map((d) => d.commandId) ?? [],
   }
   const state = await observe(tx, watch)
+  const savedCupLibrary = full?.cups.length ? await tx.objectStore('meta').getKey(cupKey('guest')) : undefined
   const delta: Delta = { rows: [], cups: [], links: [] }
   const range = dateSpan(backup.entities)
   const preview: CheckedImport = {
@@ -103,6 +103,7 @@ export async function planImport(tx: Reading, backup: Backup | LocalBackup, comm
     deleted: 0,
     cupCount: full?.cups.length ?? 0,
     cupAdded: 0,
+    cupDefaults: 0,
     cupConflicts: 0,
     links: 0,
     changed: 0,
@@ -150,27 +151,29 @@ export async function planImport(tx: Reading, backup: Backup | LocalBackup, comm
     }
     const sameEntity = current && equal(business(current.entity), business(e))
     const changedDetail = incoming && !equal(current?.detail, incoming)
+    const receipt = incoming && state.receipts.get(incoming.commandId)
+    if (sameEntity && !changedDetail && receipt && receipt.entityId !== e.id)
+      throw new Error('此命令已绑定其他记录')
+    const needsReceipt = incoming && !receipt
     if (!current) preview.added++
-    else if (sameEntity && !changedDetail) {
+    else if (sameEntity && !changedDetail && !needsReceipt) {
       preview.identical++
       continue
-    } else if (sameEntity && !current.detail && incoming) preview.enriched++
+    } else if (sameEntity && incoming && (!current.detail || (!changedDetail && needsReceipt)))
+      preview.enriched++
     else {
       preview.conflicts++
       if (command.policy === 'keep' && !(e.deleted && !current.entity.deleted)) continue
     }
     if (e.kind === 'goal' && current && !current.entity.deleted && e.deleted)
       throw new Error('同日目标策略使用固定 ID，无法为这次删除建立可恢复的新 ID。请保留原文件，整批未导入。')
-    if (incoming) {
-      const receipt = state.receipts.get(incoming.commandId)
-      if (receipt && receipt.entityId !== e.id) throw new Error('此命令已绑定其他记录')
-    }
+    if (receipt && receipt.entityId !== e.id) throw new Error('此命令已绑定其他记录')
     const saved = sameEntity
       ? current!.entity
       : current
         ? {
             ...e,
-          version: Math.max(current.entity.version + 1, e.version),
+            version: Math.max(current.entity.version + 1, e.version),
             updatedAt: Math.max(current.entity.updatedAt, e.updatedAt),
           }
         : e
@@ -180,6 +183,7 @@ export async function planImport(tx: Reading, backup: Backup | LocalBackup, comm
     const before = state.cups.get(cup.id) ?? null
     if (equal(before, cup)) continue
     if (!before) preview.cupAdded++
+    else if (!savedCupLibrary) preview.cupDefaults++
     else {
       preview.cupConflicts++
       if (command.policy === 'keep') continue

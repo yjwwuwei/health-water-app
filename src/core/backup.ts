@@ -1,8 +1,17 @@
-import type { ImportPreview } from '../application/repository-port'
+import { checkBackupSize } from './validation'
+export { backupBytes } from './validation'
 import type { ProfileBinding } from './drink-contract'
 import type { Entity } from './types'
 
-export const backupBytes = 32 * 1024 * 1024
+export interface ImportPreview {
+  added: number
+  identical: number
+  enriched?: number
+  conflicts: number
+  total: number
+  cupCount?: number
+  cupConflicts?: number
+}
 export const backupRows = 20000
 export type ImportPolicy = 'keep' | 'replace'
 export interface ImportCommand {
@@ -21,6 +30,7 @@ export interface CheckedImport extends ImportPreview {
   deleted: number
   blocked: number
   cupAdded: number
+  cupDefaults: number
   cupConflicts: number
   links: number
   changed: number
@@ -62,11 +72,7 @@ export async function sha256(text: string) {
 }
 // Applies before domain validation, including to unknown fields that will be rejected.
 export function boundedJson(raw: string): Record<string, unknown> {
-  if (
-    raw.length > backupBytes ||
-    (raw.length > backupBytes / 3 && new TextEncoder().encode(raw).length > backupBytes)
-  )
-    throw new Error('备份超过 32 MiB')
+  checkBackupSize(raw)
   let root: unknown
   try {
     root = JSON.parse(raw)

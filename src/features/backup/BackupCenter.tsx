@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ledger } from '../../app/services'
 import {
-  backupBytes,
   type CheckedImport,
   type CsvFile,
   type ImportPoint,
@@ -10,7 +9,7 @@ import {
 } from '../../core/backup'
 import type { ProfileBinding } from '../../core/drink-contract'
 import { errorMessage } from '../../core/error'
-import { saveFile, saveJson } from '../../platform/files'
+import { readBackupFile, saveFile, saveJson } from '../../platform/files'
 import { Modal } from '../../ui/Modal'
 
 type SelectedFile = { name: string; raw: string; binding: ProfileBinding; preview: CheckedImport }
@@ -90,9 +89,8 @@ export function BackupCenter({ today }: { today: string }) {
     const binding = selectedOwner.current
     void run(async () => {
       if (!binding) throw new Error('请重新选择当前资料的备份')
-      if (file.size > backupBytes) throw new Error('备份超过 32 MiB')
       const owner = await binding,
-        raw = await file.text()
+        raw = await readBackupFile(file)
       return { raw, name: file.name, binding: owner, preview: await ledger.prepareBackup(owner, raw, 'keep') }
     }, setSelected)
   }
@@ -256,9 +254,9 @@ export function BackupCenter({ today }: { today: string }) {
             {selected.preview.blocked} 个。
           </p>
           <p>
-            备份含 {selected.preview.cupCount} 只杯，新增 {selected.preview.cupAdded}、冲突{' '}
-            {selected.preview.cupConflicts}。新增恢复关联 {selected.preview.links}。 按当前策略共变更{' '}
-            {selected.preview.changed} 项。未涉及的记录保留。
+            备份含 {selected.preview.cupCount} 只杯，新增 {selected.preview.cupAdded}、还原初始杯型{' '}
+            {selected.preview.cupDefaults}、冲突 {selected.preview.cupConflicts}。新增恢复关联{' '}
+            {selected.preview.links}。 按当前策略共变更 {selected.preview.changed} 项。未涉及的记录保留。
           </p>
           {problem}
           <div className="action-grid">

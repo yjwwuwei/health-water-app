@@ -1,6 +1,6 @@
 import { localDate, positiveMl } from './dates'
 import type { DrinkEntry, Entity, GoalPolicy, Profile } from './types'
-import { checkBackupSize, validateEntity } from './validation'
+import { validateEntity } from './validation'
 import { boundedJson, checkEntityFields, fields } from './backup'
 
 export const beverageNames = {
@@ -166,8 +166,10 @@ export function goalFacts(goal: GoalPolicy) {
   }
 }
 export function parseLocalBackup(raw: string): LocalBackup {
-  checkBackupSize(raw)
-  const b = boundedJson(raw) as unknown as LocalBackup
+  return validateLocalBackup(boundedJson(raw))
+}
+export function validateLocalBackup(header: Record<string, unknown>): LocalBackup {
+  const b = header as unknown as LocalBackup
   fields(b, 'format version schemaVersion scope profile exportedAt entities details cups restorations sha256')
   if (
     b?.format !== 'health-water' ||

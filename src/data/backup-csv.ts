@@ -19,7 +19,7 @@ export const csvHeader = [
 function textCell(text: string) {
   // Neutralize formula introducers even after Unicode whitespace, and leading control characters.
   const first = text.codePointAt(0)
-  const unsafe = (first !== undefined && first < 32) || /^[\s\uFEFF]*[=+@-]/u.test(text)
+  const unsafe = (first !== undefined && first < 32) || /^[\s=+@-]/u.test(text)
   return '"' + ((unsafe ? "'" : '') + text).replaceAll('"', '""') + '"'
 }
 export async function buildCsv(tx: Reading, range?: { start: string; end: string }): Promise<CsvFile> {

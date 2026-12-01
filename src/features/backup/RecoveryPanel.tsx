@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ledger } from '../../app/services'
 import { errorMessage } from '../../core/error'
-import { saveJson } from '../../platform/files'
+import { readBackupFile, saveJson } from '../../platform/files'
 import type { CheckedImport } from '../../core/backup'
 
 export function RecoveryPanel({ retry }: { retry: () => void }) {
@@ -46,8 +46,7 @@ export function RecoveryPanel({ retry }: { retry: () => void }) {
             setBackup(undefined)
             if (file)
               void run(async () => {
-                if (file.size > 32 * 1024 * 1024) throw Error('备份超过 32 MiB')
-                const raw = await file.text()
+                const raw = await readBackupFile(file)
                 setBackup({ raw, preview: await ledger.previewRecoveryFile(raw) })
               })
           }}

@@ -1,7 +1,8 @@
 import type { Backup, Entity, Profile } from './types'
 import { localDate, positiveMl, validDate } from './dates'
+export const backupBytes = 32 * 1024 * 1024
 export function checkBackupSize(raw: string) {
-  const limit = 32 * 1024 * 1024
+  const limit = backupBytes
   // One UTF-16 code unit occupies at most three bytes in UTF-8.
   if (raw.length > limit || (raw.length > limit / 3 && new TextEncoder().encode(raw).byteLength > limit))
     throw new Error('备份超过 32 MiB')

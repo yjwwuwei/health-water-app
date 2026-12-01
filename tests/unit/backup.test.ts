@@ -297,6 +297,10 @@ it.each(['edit', 'delete', 'cup', 'link', 'receipt', 'detail'])(
   },
 )
 it('guards links and command receipts even when only metadata would be imported', async () => {
+  const firstFile = await backup()
+  const bindingTest = await prepare(firstFile)
+  await other.setSetting('vnext:identity', 'second-synthetic-ledger')
+  await expect(target.commitBackup(bindingTest, firstFile)).rejects.toThrow('账本标识')
   const id = await record(source),
     deleted = await source.remove('guest', id)
   const copy = await source.restoreDeleted('guest', id, deleted!),
@@ -320,6 +324,23 @@ it('guards links and command receipts even when only metadata would be imported'
     details: [{ ...d, commandId: 'other-command' }, ...payload.details.slice(1)],
   })
   await expect(prepare(bad, 'replace')).rejects.toThrow('命令已绑定')
+})
+
+it('repairs a missing receipt on a matching entry; a conflicting receipt blocks even identical data', async () => {
+  await record(source)
+  const raw = await backup(),
+    detail = (await full()).details[0]
+  await target.importBackup('guest', raw, 'keep')
+  const db = await target.db,
+    key = receiptKey('guest', detail.commandId)
+  await db.delete('meta', key)
+  const preview = await prepare(raw)
+  expect(preview).toMatchObject({ enriched: 1, changed: 1 })
+  await target.commitBackup(preview, raw)
+  expect((await db.get('meta', key))?.value).toMatchObject({ entityId: detail.entityId })
+  expect(await prepare(raw)).toMatchObject({ identical: 1, changed: 0 })
+  await other.setSetting(key, { entityId: 'another', createdAt: 5 })
+  await expect(prepare(raw)).rejects.toThrow('命令已绑定')
 })
 
 it('exports complete CSV and date scopes, parses protected literal text with Python csv, preserves unknowns and original UTC dates', async () => {

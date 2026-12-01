@@ -37,7 +37,7 @@ import {
 import { ledger as repo } from './app/services'
 import { readLegacy } from './data/migration'
 import { capabilities } from './app/capabilities'
-import { saveJson } from './platform/files'
+import { readBackupFile, saveJson } from './platform/files'
 import { Modal } from './ui/Modal'
 import { useSync } from './ui/useSync'
 import './styles.css'
@@ -251,6 +251,14 @@ export default function App() {
       if (isCurrent()) setMessage(errorMessage(e))
     }
   }
+  function exportJson(name: string, value: () => Promise<unknown>) {
+    return perform(async (current) => {
+      const file = await value()
+      if (!current()) return
+      const result = await saveJson(name, file)
+      if (current()) setMessage(result)
+    })
+  }
   function openEditor(draft: Editor) {
     editorRetry.current = undefined
     setEditPreview(undefined)
@@ -383,11 +391,7 @@ export default function App() {
               <p>尚未完成读取，可重试或导出旧版原始资料。</p>
             )}
             <button onClick={() => setBootAttempt((n) => n + 1)}>重试读取</button>
-            <button
-              onClick={() => void perform(async () => saveJson('喝水-原始数据.json', await readLegacy()))}
-            >
-              导出原始数据
-            </button>
+            <button onClick={() => void exportJson('喝水-原始数据.json', readLegacy)}>导出原始数据</button>
           </>
         ) : (
           <p role="status">正在读取本地记录…</p>
@@ -808,11 +812,7 @@ export default function App() {
                 <p className="muted">{sync.status.message}</p>
                 <div className="action-grid">
                   <button
-                    onClick={() =>
-                      void perform(async () =>
-                        saveJson(`健康喝水-${today}.json`, await repo.exportFile(profile)),
-                      )
-                    }
+                    onClick={() => void exportJson(`健康喝水-${today}.json`, () => repo.exportFile(profile))}
                   >
                     导出 JSON 备份
                   </button>
@@ -827,9 +827,7 @@ export default function App() {
                   {profile === 'guest' && (
                     <button
                       onClick={() =>
-                        void perform(async () =>
-                          saveJson('健康喝水-迁移前原始数据.json', await repo.originalBackup()),
-                        )
+                        void exportJson('健康喝水-迁移前原始数据.json', () => repo.originalBackup())
                       }
                     >
                       导出迁移前原文
@@ -850,8 +848,7 @@ export default function App() {
                     e.target.value = ''
                     if (file && target)
                       void perform(async () => {
-                        if (file.size > 32 * 1024 * 1024) throw new Error('备份超过 32 MiB')
-                        await preview(await file.text(), target)
+                        await preview(await readBackupFile(file), target)
                       })
                   }}
                 />

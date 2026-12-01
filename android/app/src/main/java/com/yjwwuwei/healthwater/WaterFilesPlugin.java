@@ -1,6 +1,7 @@
 package com.yjwwuwei.healthwater;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import androidx.activity.result.ActivityResult;
@@ -26,12 +27,24 @@ public class WaterFilesPlugin extends Plugin {
         }
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
             .setType(mime).putExtra(Intent.EXTRA_TITLE, name);
-        startActivityForResult(call, intent, "fileSaved");
+        try {
+            startActivityForResult(call, intent, "fileSaved");
+        } catch (ActivityNotFoundException | SecurityException error) {
+            call.reject("无法打开系统文件保存器", error);
+        }
     }
     @ActivityCallback private void fileSaved(PluginCall call, ActivityResult result) {
         if (call == null) return;
         JSObject response = new JSObject();
-        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) { response.put("saved", false); call.resolve(response); return; }
+        if (result.getResultCode() == Activity.RESULT_CANCELED) {
+            response.put("saved", false);
+            call.resolve(response);
+            return;
+        }
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+            call.reject("系统未返回保存位置");
+            return;
+        }
         Uri uri = result.getData().getData();
         if (uri == null) { call.reject("未获得备份文件位置"); return; }
         try (OutputStream output = getContext().getContentResolver().openOutputStream(uri, "wt")) {

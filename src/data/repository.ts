@@ -23,7 +23,13 @@ import {
   receiptKey,
   checksum,
 } from './local-details'
-import { parseLocalBackup, validateCup, type CupTemplate, type LocalBackup } from '../core/drink-contract'
+import {
+  parseLocalBackup,
+  validateLocalBackup,
+  validateCup,
+  type CupTemplate,
+  type LocalBackup,
+} from '../core/drink-contract'
 import type { RepositoryPort, EditReceipt } from '../application/repository-port'
 import {
   cupSnapshot,
@@ -654,7 +660,7 @@ export class Repository implements RepositoryPort {
         throw new Error('请选择属于当前资料的备份')
       return backup
     }
-    const backup = parseLocalBackup(raw)
+    const backup = validateLocalBackup(header)
     if (backup.profile !== profile) throw new Error('备份与当前资料不符')
     if (header.sha256 !== (await checksum(backup))) throw new Error('备份完整性校验失败')
     return backup
@@ -678,7 +684,12 @@ export class Repository implements RepositoryPort {
     if ((await sha256(raw)) !== command.digest) throw new Error('文件已变化，请重新预览')
     return this.writeBackup((tx, put) => applyImport(tx, backup, checked, put))
   }
-  private writeBackup<T>(action: (tx: Tx, put: (e: Entity) => Promise<void>) => Promise<T>) {
+  private writeBackup<T>(
+    action: (
+      tx: Tx,
+      put: (e: Entity) => Promise<void>,
+    ) => Promise<{ value: T; finish?: () => Promise<unknown> }>,
+  ) {
     return this.write(async (tx) => {
       const dates = new Set<string>()
       let firstGoal: string | undefined
@@ -694,7 +705,8 @@ export class Repository implements RepositoryPort {
         for (const day of days) dates.add(day.date)
       }
       for (const date of dates) await this.recalculate(tx, 'guest', date)
-      return result
+      await result.finish?.()
+      return result.value
     })
   }
   async importPoints(binding: ProfileBinding) {

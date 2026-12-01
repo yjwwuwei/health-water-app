@@ -96,16 +96,16 @@ async function save(page, ext, cancel = false) {
   if (cancel) {
     shell('input', 'keyevent', '4')
     // Some IMEs consume the first Back to hide the keyboard.
-    if (
-      shell('dumpsys', 'activity', 'activities')
-        .split('\n')
-        .some((s) => s.includes('mResumedActivity') && s.includes('documentsui'))
-    )
+    if (nodes().some((n) => n.package?.includes('documentsui') && n.class === 'android.widget.EditText'))
       shell('input', 'keyevent', '4')
     await expect(page.locator('.backup-center [role=status]')).toHaveText('已取消保存')
     return
   }
   await downloads()
+  await writeFile(
+    path.join(directory, 'core08-' + mode + '-system-save-' + ext + '.png'),
+    adb('exec-out', 'screencap', '-p'),
+  )
   tap(await systemNode((n) => /^(SAVE|Save)$/i.test(n.text) && n.enabled === 'true'))
   await expect(page.locator('.backup-center [role=status]')).toHaveText('系统文件已保存')
   const names = shell('ls', '-1', '/sdcard/Download')
@@ -136,6 +136,8 @@ try {
       timeout: 20000,
     })
     .toBe(true)
+  stage('cold-launch-dedicated-guest')
+  shell('am', 'force-stop', pkg)
   let page = await start()
   if (mode === 'source') {
     stage('cancel-create-document')
@@ -167,6 +169,7 @@ try {
     await page.getByRole('button', { name: '导入 JSON 备份', exact: true }).click()
     await systemNode((n) => n.package.includes('documentsui'))
     await downloads()
+    await writeFile(path.join(directory, 'core08-target-system-open.png'), adb('exec-out', 'screencap', '-p'))
     tap(await systemNode((n) => n.text === 'core08-ledger.json'))
     const dialog = page.getByRole('dialog', { name: '确认导入备份' })
     await expect(dialog).toContainText('SHA-256 完整性校验通过')

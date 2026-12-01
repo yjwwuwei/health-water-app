@@ -50,6 +50,12 @@ test('saves JSON outside the app, restores a blank guest from that file, checks 
 }, info) => {
   test.setTimeout(90000)
   await page.goto('./')
+  await button(page, '管理杯子').click()
+  await button(page, '编辑杯子 小玻璃杯').click()
+  await page.getByLabel('杯子名称').fill('合成量杯')
+  await button(page, '保存杯子').click()
+  await expect(button(page, '编辑杯子 合成量杯')).toBeVisible()
+  await button(page, '关闭对话框').click()
   await page.getByRole('button', { name: /^\+ 250 mL，日常马克杯/ }).click()
   await button(page, '查看历史 →').click()
   await button(page, '删除 250 毫升记录').click()
@@ -85,6 +91,7 @@ test('saves JSON outside the app, restores a blank guest from that file, checks 
     await target.addStyleTag({ content: 'html{font-size:200% !important}' })
     await pick(target, outside)
     await expect(target.getByRole('dialog')).toContainText('SHA-256 完整性校验通过')
+    await expect(target.getByRole('dialog')).toContainText('还原初始杯型 1')
     await expect(target.getByLabel('冲突策略')).toBeFocused()
     expect(
       await target.evaluate(
@@ -200,6 +207,13 @@ test('times a physical 512-row import, rejects oversize files before reading, of
   } finally {
     await fd.close()
   }
+  await page.evaluate(() => {
+    const read = File.prototype.text
+    File.prototype.text = function () {
+      if (this.size > 32 * 1024 * 1024) throw new Error('超限文件被错误地读取')
+      return read.call(this)
+    }
+  })
   await pick(page, oversized)
   await expect(page.getByRole('alert')).toHaveText('备份超过 32 MiB')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -226,5 +240,63 @@ test('times a physical 512-row import, rejects oversize files before reading, of
       null,
       2,
     ),
+  )
+})
+
+test('refuses 20001 active CSV rows and returns to a usable date range without truncation', async ({
+  page,
+}, info) => {
+  test.setTimeout(90000)
+  await page.goto('./')
+  await settings(page)
+  await page.evaluate(async () => {
+    const open = indexedDB.open('health-water-v3')
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      open.onsuccess = () => resolve(open.result)
+      open.onerror = () => reject(open.error)
+    })
+    try {
+      for (let first = 0; first < 20001; first += 1000) {
+        const tx = db.transaction('entities', 'readwrite')
+        const done = new Promise<void>((resolve, reject) => {
+          tx.oncomplete = () => resolve()
+          tx.onabort = () => reject(tx.error)
+        })
+        for (let i = first; i < Math.min(first + 1000, 20001); i++) {
+          const occurredAt = Date.UTC(2024, 0, i === 20000 ? 2 : 1, 12)
+          tx.objectStore('entities').add({
+            id: 'cap-' + i,
+            kind: 'entry',
+            profile: 'guest',
+            source: 'manual',
+            amountMl: 1,
+            timeZone: 'UTC',
+            date: new Date(occurredAt).toISOString().slice(0, 10),
+            occurredAt,
+            deleted: false,
+            version: 1,
+            updatedAt: occurredAt,
+          })
+        }
+        await done
+      }
+    } finally {
+      db.close()
+    }
+  })
+  const at = performance.now()
+  await button(page, '预览 CSV 导出').click()
+  await expect(page.getByRole('alert')).toHaveText('CSV 超过 20000 条，请缩小日期范围', { timeout: 30000 })
+  const refusalMs = Math.round(performance.now() - at)
+  await page.getByLabel('导出范围').selectOption('range')
+  await page.getByLabel('起始日期').fill('2024-01-02')
+  await page.getByLabel('截止日期').fill('2024-01-02')
+  await button(page, '预览 CSV 导出').click()
+  await expect(page.getByRole('dialog')).toContainText('共 1 笔')
+  const file = await download(page, '保存 CSV 文件', infoFile(info, 'narrowed.csv'))
+  expect(file.bytes.toString()).toContain('cap-20000')
+  await writeFile(
+    infoFile(info, 'core08-limit.json'),
+    JSON.stringify({ seed: 20001, limit: 20000, refusalMs, narrowed: 1 }),
   )
 })
