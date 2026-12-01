@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { ledger } from '../../app/services'
 import { errorMessage } from '../../core/error'
 import { saveJson } from '../../platform/files'
-import type { ImportPreview } from '../../application/repository-port'
+import type { CheckedImport } from '../../core/backup'
 
 export function RecoveryPanel({ retry }: { retry: () => void }) {
-  const [backup, setBackup] = useState<{ raw: string; preview: ImportPreview }>()
+  const [backup, setBackup] = useState<{ raw: string; preview: CheckedImport }>()
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
   async function run(action: () => Promise<unknown>) {
@@ -44,8 +44,7 @@ export function RecoveryPanel({ retry }: { retry: () => void }) {
               void run(async () => {
                 if (file.size > 32 * 1024 * 1024) throw Error('备份超过 32 MiB')
                 const raw = await file.text()
-                if (JSON.parse(raw)?.version !== 4) throw Error('请选择完整 v4 备份')
-                setBackup({ raw, preview: await ledger.previewImport('guest', raw) })
+                setBackup({ raw, preview: await ledger.previewRecoveryFile(raw) })
               })
           }}
         />
@@ -53,15 +52,15 @@ export function RecoveryPanel({ retry }: { retry: () => void }) {
       {backup && (
         <>
           <p>
-            备份中有 {backup.preview.total} 条实体、{backup.preview.cupCount}{' '}
-            只杯。已有冲突保留本机内容和删除标记。
+            备份中有 {backup.preview.total} 条实体、{backup.preview.cupCount} 只杯。保留本机冲突版本。将采用{' '}
+            {backup.preview.deleted} 个删除标记，本机墓碑拦截 {backup.preview.blocked} 条。
             {Boolean(backup.preview.enriched) && `可补全 ${backup.preview.enriched} 条饮品快照。`}
           </p>
           <button
             disabled={busy}
             onClick={() =>
               void run(async () => {
-                await ledger.recoverLocalBackup(backup.raw)
+                await ledger.recoverLocalBackup(backup.raw, backup.preview)
                 retry()
               })
             }

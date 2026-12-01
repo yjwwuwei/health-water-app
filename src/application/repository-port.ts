@@ -7,6 +7,7 @@ import type {
 } from '../core/drink-contract'
 import type { Backup, Conflict, DaySummary, DrinkEntry, Entity, Profile, SyncOperation } from '../core/types'
 import type { HistoryCommand, HistoryCursor, HistoryPreview, HistoryRow, SnapshotInfo } from '../core/history'
+import type { CheckedImport, CsvFile, ImportPoint, ImportPolicy, RestoreImpact } from '../core/backup'
 
 export interface SyncPort {
   setting<T>(key: string, fallback: T): Promise<T>
@@ -69,9 +70,16 @@ export interface RepositoryPort extends SyncPort {
   cups(profile: Profile): Promise<CupTemplate[]>
   saveCup(profile: Profile, cup: CupTemplate): Promise<void>
   exportFile(profile: Profile): Promise<Backup | (LocalBackup & { sha256: string })>
+  prepareBackup(binding: ProfileBinding, raw: string, policy: ImportPolicy): Promise<CheckedImport>
+  commitBackup(preview: CheckedImport, raw: string): Promise<string | null>
+  importPoints(binding: ProfileBinding): Promise<ImportPoint[]>
+  previewImportRestore(binding: ProfileBinding, id: string): Promise<RestoreImpact>
+  restoreImport(preview: RestoreImpact): Promise<void>
+  exportCsv(binding: ProfileBinding, range?: { start: string; end: string }): Promise<CsvFile>
   setSetting(key: string, value: unknown): Promise<void>
   export(profile: Profile): Promise<Backup>
-  recoverLocalBackup(raw: string): Promise<void>
+  previewRecoveryFile(raw: string): Promise<CheckedImport>
+  recoverLocalBackup(raw: string, preview?: CheckedImport): Promise<void>
   originalBackup(): Promise<unknown>
   legacyDifferences(): Promise<string[]>
   resolveLegacy(date: string, useLocalStorage: boolean): Promise<void>

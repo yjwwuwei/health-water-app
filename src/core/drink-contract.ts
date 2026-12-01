@@ -1,6 +1,7 @@
 import { localDate, positiveMl } from './dates'
 import type { DrinkEntry, Entity, GoalPolicy, Profile } from './types'
 import { checkBackupSize, validateEntity } from './validation'
+import { boundedJson, checkEntityFields, fields } from './backup'
 
 export const beverageNames = {
   water: '白水',
@@ -166,7 +167,8 @@ export function goalFacts(goal: GoalPolicy) {
 }
 export function parseLocalBackup(raw: string): LocalBackup {
   checkBackupSize(raw)
-  const b: LocalBackup = JSON.parse(raw)
+  const b = boundedJson(raw) as unknown as LocalBackup
+  fields(b, 'format version schemaVersion scope profile exportedAt entities details cups restorations sha256')
   if (
     b?.format !== 'health-water' ||
     b.version !== 4 ||
@@ -174,20 +176,33 @@ export function parseLocalBackup(raw: string): LocalBackup {
     b.scope !== 'single-profile' ||
     typeof b.profile !== 'string' ||
     !/^(guest|user:[^/]+)$/.test(b.profile) ||
+    typeof b.exportedAt !== 'string' ||
     !Number.isFinite(Date.parse(b.exportedAt)) ||
+    (b.restorations !== undefined && !Array.isArray(b.restorations)) ||
     !Array.isArray(b.entities) ||
     !Array.isArray(b.cups) ||
     !Array.isArray(b.details)
   )
     throw new Error('不支持此本地备份格式')
-  const entities = b.entities.map((e) => validateEntity(e))
+  const entities = b.entities.map((e) => {
+    checkEntityFields(e)
+    return validateEntity(e)
+  })
   const byId = new Map(entities.map((e) => [e.id, e]))
   if (byId.size !== entities.length || entities.some((e) => e.profile !== b.profile))
     throw new Error('备份包含重复 ID 或多个资料')
-  const cups = b.cups.map(validateCup)
+  const cupFields = 'id label capacityMl beverage beverageLabel icon'
+  const cups = b.cups.map((c) => {
+    fields(c, cupFields + ' favorite sortOrder archivedAt')
+    return validateCup(c)
+  })
   const seen = new Set<string>(),
     commands = new Set<string>()
   const details = b.details.map((detail) => {
+    fields(detail, 'entityId commandId recordedAt utcOffsetMinutes beverage beverageSnapshot cup')
+    if (detail.cup !== null) fields(detail.cup, cupFields)
+    if (detail.beverageSnapshot !== undefined)
+      fields(detail.beverageSnapshot, 'id label version caffeineMg sugarG estimateSource')
     const e = byId.get(detail.entityId)
     if (e?.kind !== 'entry' || seen.has(e.id) || commands.has(detail.commandId))
       throw new Error('记录快照归属无效')
@@ -225,6 +240,7 @@ export function parseLocalBackup(raw: string): LocalBackup {
   const restored = new Set<string>(),
     originals = new Set<string>()
   const restorations = b.restorations?.map((link) => {
+    fields(link, 'entityId originalId')
     const target = byId.get(link.entityId),
       original = byId.get(link.originalId)
     if (
@@ -240,6 +256,19 @@ export function parseLocalBackup(raw: string): LocalBackup {
     originals.add(original.id)
     return { entityId: target.id, originalId: original.id }
   })
+  // A recovered record may subsequently be deleted and recovered again. Such chains are acyclic.
+  const next = new Map(restorations?.map((link) => [link.originalId, link.entityId]))
+  const checked = new Set<string>()
+  for (const start of next.keys()) {
+    const path = new Set<string>()
+    let id: string | undefined = start
+    while (id && !checked.has(id)) {
+      if (path.has(id)) throw new Error('恢复关联存在循环')
+      path.add(id)
+      id = next.get(id)
+    }
+    for (const id of path) checked.add(id)
+  }
   return {
     format: 'health-water',
     version: 4,
