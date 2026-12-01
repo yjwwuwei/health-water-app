@@ -1,6 +1,6 @@
 # Codex 启动指令
 
-维护者交办具体 Issue 或 PR 后，按下面对应的指令开始。本仓库的 first-slice 已开发合并，CORE-06 已按 #8 开发合并，CORE-08 已按 #10 开发合并，CORE-02 由 #12 派工。[实施状态](IMPLEMENTATION_STATUS.md) · [发行阻断 #6](https://github.com/yjwwuwei/health-water-app/issues/6)
+维护者交办具体 Issue 或 PR 后，按下面对应的指令开始。本仓库的 first-slice 已开发合并，CORE-06 已按 #8 开发合并，CORE-08 已按 #10 开发合并，CORE-02 已由 PR #13 开发合并，CORE-07 按 #14 回交评审。[实施状态](IMPLEMENTATION_STATUS.md) · [发行阻断 #6](https://github.com/yjwwuwei/health-water-app/issues/6)
 
 ## 新派工
 

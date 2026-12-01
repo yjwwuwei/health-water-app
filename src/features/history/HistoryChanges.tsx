@@ -1,3 +1,4 @@
+import { evaluationLabel } from '../../core/plans'
 import { useEffect, useRef, useState } from 'react'
 import { ledger } from '../../app/services'
 import { errorMessage } from '../../core/error'
@@ -60,9 +61,7 @@ export function ChangePreview({ plan }: { plan: HistoryPreview }) {
               {d.after - d.before} mL）
             </span>
             <span>
-              {d.goal === null
-                ? '当日目标未知'
-                : `目标 ${d.goal} mL · ${d.before >= d.goal ? '已达标' : '未达标'} → ${d.after >= d.goal ? '已达标' : '未达标'}`}
+              {evaluationLabel(d.evaluations.before)} → {evaluationLabel(d.evaluations.after)}
             </span>
           </li>
         ))}

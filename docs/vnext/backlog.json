@@ -293,7 +293,7 @@
       "title": "轻量引导与模式选择",
       "phase": "M1",
       "priority": "P1",
-      "status": "review",
+      "status": "done",
       "owner": "Codex",
       "depends_on": [
         "CORE-01",
@@ -450,7 +450,7 @@
       "title": "目标政策与医嘱记录模式",
       "phase": "M1",
       "priority": "P1",
-      "status": "planned",
+      "status": "review",
       "owner": "Codex",
       "depends_on": [
         "FND-03",

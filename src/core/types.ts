@@ -28,6 +28,9 @@ export interface GoalPolicy extends BaseEntity {
 }
 export type Entity = DrinkEntry | LegacyDaily | GoalPolicy
 export interface DaySummary {
+  amountsVersion?: 1
+  amounts?: import('./plans').Amounts
+  evaluation?: import('./plans').GoalEvaluation
   key: string
   profile: Profile
   date: string

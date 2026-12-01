@@ -1,4 +1,20 @@
 import { LedgerIdentityError } from '../core/error'
+import { medicalHold, evaluate, policyOn, type PlanCommand, type PlanPreview } from '../core/plans'
+import { validatePlanBackup, type PlanBackup } from '../core/plan-backup'
+import { canonical, equal } from '../core/backup'
+import {
+  planKey,
+  readPlans,
+  dayAmounts,
+  planDay,
+  readJournal,
+  previewPlan,
+  applyPlan,
+  checkPlan,
+} from './goal-plans'
+import { withMedicalSilence } from '../application/medical-reminders'
+import { nativeAndroid } from '../platform/reminders'
+import { importReceipt } from './backup-plan'
 import { sameReminder, type HabitChoice, type HabitView } from '../core/onboarding'
 import { habitView, newGuestDatabase, saveHabit } from './onboarding'
 import type { ReminderConfig } from '../core/types'
@@ -14,7 +30,13 @@ import {
   type RestoreImpact,
 } from '../core/backup'
 import { planImport, pointPrefix } from './backup-plan'
-import { applyImport, checkBackupOwner, previewRestore, restorePoint } from './backup-transactions'
+import {
+  applyImport,
+  checkBackupOwner,
+  previewRestore,
+  restorePoint,
+  type BackupWrites,
+} from './backup-transactions'
 import { buildCsv } from './backup-csv'
 import {
   readCups,
@@ -108,7 +130,11 @@ export class Repository implements RepositoryPort {
   }
   // Only an opaque install ID is kept outside IDB. No drink facts or queue live there.
   private async checkIdentity(acceptRecovery = false) {
-    if (!this.localEdition) return
+    if (!this.localEdition) {
+      if (await (await this.db).getKey('meta', planKey))
+        throw new Error('此账本使用 v5 目标计划，请使用支持新计划的本地版本')
+      return
+    }
     const db = await this.db
     const outsideKey = 'health-water:identity:' + db.name
     let known: string | null
@@ -138,13 +164,13 @@ export class Repository implements RepositoryPort {
   }
   async previewRecoveryFile(raw: string) {
     const preview = await this.prepareBackup(await this.backupBinding('guest'), raw, 'keep')
-    if (preview.version !== 4) throw new Error('请选择完整 v4 备份')
+    if (preview.version === 3) throw new Error('请选择完整 v4 或 v5 备份')
     return preview
   }
   async recoverLocalBackup(raw: string, preview?: CheckedImport) {
     if (!this.localEdition) throw new Error('需要本地开发版')
     const source = await this.importSource('guest', raw)
-    if (source.version !== 4) throw new Error('请选择完整 v4 备份')
+    if (source.version === 3) throw new Error('请选择完整 v4 或 v5 备份')
     await this.migrate()
     const checked = preview ?? (await this.previewRecoveryFile(raw))
     if (checked.command.policy !== 'keep') throw new Error('异常恢复需保留本机冲突版本')
@@ -193,6 +219,7 @@ export class Repository implements RepositoryPort {
   }
   async setSetting(key: string, value: unknown) {
     const tx = (await this.db).transaction('meta', 'readwrite', { durability: 'strict' })
+    await this.checkEdition(tx)
     await tx.store.put({ key, value })
     await tx.done
     this.emit()
@@ -214,6 +241,9 @@ export class Repository implements RepositoryPort {
       (e) => !e.deleted && e.kind !== 'goal',
     )
     const day: DaySummary = {
+      ...(this.localEdition
+        ? { amountsVersion: 1 as const, amounts: await dayAmounts(tx, profile, date, entries) }
+        : {}),
       key: keyFor(profile, date),
       profile,
       date,
@@ -225,6 +255,7 @@ export class Repository implements RepositoryPort {
     await tx.objectStore('days').put(day)
   }
   private async put(tx: Tx, entity: Entity, sync = true, changedDates?: Set<string>) {
+    await this.checkEdition(tx)
     const e = validateEntity(entity)
     const before = await tx.objectStore('entities').get([e.profile, e.id])
     await tx.objectStore('entities').put(e)
@@ -270,6 +301,7 @@ export class Repository implements RepositoryPort {
   async bindProfile(profile: Profile): Promise<ProfileBinding> {
     if (this.localEdition && profile !== 'guest') throw new Error('此本地版本仅支持游客资料')
     const tx = (await this.db).transaction('meta', 'readwrite', { durability: 'strict' })
+    await this.checkEdition(tx)
     const before = (await tx.store.get(this.bindingKey))?.value as ProfileBinding | undefined
     const binding =
       before?.ownerProfileId === profile
@@ -288,6 +320,7 @@ export class Repository implements RepositoryPort {
     const done = tx.done
     void done.catch(() => {})
     try {
+      await this.checkEdition(tx)
       const value = await action(tx)
       await done
       this.emit()
@@ -301,6 +334,62 @@ export class Repository implements RepositoryPort {
       await done.catch(() => {})
       throw error
     }
+  }
+  private async checkEdition(tx: { objectStore(name: 'meta'): { getKey(key: string): Promise<unknown> } }) {
+    if (!this.localEdition && (await tx.objectStore('meta').getKey(planKey)))
+      throw new Error('当前账本使用 v5 计划，请切换新版游客账本')
+  }
+  async plans(profile: Profile) {
+    return readPlans((await this.db).transaction(stores, 'readonly'), profile)
+  }
+  async evaluateDay(profile: Profile, date: string) {
+    const tx = (await this.db).transaction(stores, 'readonly')
+    await this.checkEdition(tx)
+    return planDay(tx, profile, date)
+  }
+  async medicalHold() {
+    const tx = (await this.db).transaction(stores, 'readonly')
+    await this.checkEdition(tx)
+    return this.localEdition && medicalHold((await readPlans(tx, 'guest')).plans, localDate())
+  }
+  async previewPlan(command: PlanCommand) {
+    if (!this.localEdition) throw new Error('需要新版游客账本')
+    return previewPlan((await this.db).transaction(stores, 'readonly'), command)
+  }
+  private async policyWrite<T>(
+    hold: boolean,
+    preflight: (tx: Tx) => Promise<boolean>,
+    apply: (tx: Tx) => Promise<T>,
+  ) {
+    if (!hold) return this.write(apply)
+    const off = async (tx: Tx, fallback?: ReminderConfig) => {
+      const meta = tx.objectStore('meta')
+      const saved = (await meta.get('reminders'))?.value as ReminderConfig | undefined
+      if (saved?.enabled || (!saved && fallback))
+        await meta.put({ key: 'reminders', value: { ...(saved ?? fallback), enabled: false } })
+    }
+    if (!nativeAndroid)
+      return this.write(async (tx) => {
+        if (await preflight(tx)) await off(tx)
+        return apply(tx)
+      })
+    return withMedicalSilence(
+      (baseline) =>
+        this.write(async (tx) => {
+          if (!(await preflight(tx))) return false
+          await off(tx, baseline)
+          return true
+        }),
+      () => this.write(apply),
+    )
+  }
+  async commitPlan(p: PlanPreview) {
+    if (!this.localEdition) throw new Error('需要新版游客账本')
+    await this.policyWrite(
+      p.hold,
+      async (tx) => !(await checkPlan(tx, p)).done,
+      (tx) => applyPlan(tx, p),
+    )
   }
   async record(command: RecordDrinkCommand): Promise<string> {
     return this.write(async (tx) => {
@@ -318,7 +407,7 @@ export class Repository implements RepositoryPort {
       validateCommand(command)
       const id = crypto.randomUUID()
       const now = Date.now()
-      await this.put(tx, {
+      const entry: DrinkEntry = {
         id,
         profile,
         kind: 'entry',
@@ -330,7 +419,7 @@ export class Repository implements RepositoryPort {
         version: 1,
         updatedAt: now,
         deleted: false,
-      })
+      }
       if (this.localEdition) {
         const details: EntryDetails = {
           entityId: id,
@@ -343,6 +432,7 @@ export class Repository implements RepositoryPort {
         }
         await meta.put({ key: detailKey(profile, id), value: details })
       }
+      await this.put(tx, entry)
       await meta.put({ key, value: { entityId: id, createdAt: now } })
       return id
     })
@@ -464,6 +554,7 @@ export class Repository implements RepositoryPort {
         await meta.put({ key: receiptKey(profile, commandId), value: { entityId, createdAt: now } })
       }
       await meta.put({ key, value: { originalId: id, entityId } })
+      await this.recalculate(tx, profile, e.date)
       return entityId
     })
   }
@@ -471,32 +562,53 @@ export class Repository implements RepositoryPort {
     positiveMl(amountMl)
     const date = first ? localDate() : shiftDate(localDate(), 1)
     const id = `goal-${date}`
-    const tx = (await this.db).transaction(stores, 'readwrite', { durability: 'strict' })
-    const before = await tx.objectStore('entities').get([profile, id])
-    await this.put(tx, {
-      id,
-      profile,
-      kind: 'goal',
-      date,
-      amountMl,
-      version: (before?.version ?? 0) + 1,
-      updatedAt: Date.now(),
-      deleted: false,
+    await this.write(async (tx) => {
+      if (await tx.objectStore('meta').getKey(planKey)) throw new Error('请从我的计划预览并确认修改')
+      const before = await tx.objectStore('entities').get([profile, id])
+      if (before?.deleted) throw new Error('同日目标已删除，不能复活')
+      if (this.localEdition && (first || before)) throw new Error('请从入门设置或我的计划预览并确认修改')
+      await this.put(tx, {
+        id,
+        profile,
+        kind: 'goal',
+        date,
+        amountMl,
+        version: (before?.version ?? 0) + 1,
+        updatedAt: Date.now(),
+        deleted: false,
+      })
     })
-    await tx.done
-    this.emit()
   }
   async goal(profile: Profile, date = localDate()) {
     const tx = (await this.db).transaction(stores, 'readonly')
+    if (this.localEdition) {
+      const p = policyOn((await readPlans(tx, profile)).plans, date)
+      return p?.mode === 'target' ? p.amountMl : null
+    }
+    await this.checkEdition(tx)
     const goal = await this.goalIn(tx, profile, date)
     await tx.done
     return goal
   }
   async days(profile: Profile, start: string, end: string) {
-    return (await this.db).getAllFromIndex(
-      'days',
-      'profile-date',
-      IDBKeyRange.bound([profile, start], [profile, end]),
+    const tx = (await this.db).transaction(stores, 'readonly')
+    const rows = await tx
+      .objectStore('days')
+      .index('profile-date')
+      .getAll(IDBKeyRange.bound([profile, start], [profile, end]))
+    if (!this.localEdition) {
+      await this.checkEdition(tx)
+      return rows
+    }
+    const { plans } = await readPlans(tx, profile)
+    return Promise.all(
+      rows.map(async (d) => {
+        // Unversioned amounts can predate a detail-only import or restore on an earlier build.
+        const amounts =
+          d.amountsVersion === 1 && d.amounts ? d.amounts : await dayAmounts(tx, profile, d.date)
+        const evaluation = evaluate(plans, d.date, amounts)
+        return { ...d, amounts, goalMl: evaluation.goalMl, evaluation }
+      }),
     )
   }
   async entries(profile: Profile, date: string) {
@@ -564,7 +676,7 @@ export class Repository implements RepositoryPort {
   async previewHistory(command: HistoryCommand) {
     const tx = (await this.db).transaction(stores, 'readonly')
     await this.checkHistoryOwner(tx, command)
-    return prepareHistory(tx, command, (day) => this.goalIn(tx, command.binding.ownerProfileId, day))
+    return prepareHistory(tx, command)
   }
   async commitHistory(preview: HistoryPreview): Promise<{ edit?: EditReceipt }> {
     return this.write(async (tx) => {
@@ -579,7 +691,7 @@ export class Repository implements RepositoryPort {
         if (prior.signature !== signature) throw new Error('同一操作标识不能更换记录或版本')
         return prior.result
       }
-      const plan = await prepareHistory(tx, command, (day) => this.goalIn(tx, profile, day))
+      const plan = await prepareHistory(tx, command)
       if (plan.problems.length) throw new Error(plan.problems.join('\n'))
       if (
         preview.problems.length ||
@@ -622,6 +734,8 @@ export class Repository implements RepositoryPort {
   }
   async saveReminderSettings(binding: ProfileBinding, expected: ReminderConfig | null, next: ReminderConfig) {
     await this.write(async (tx) => {
+      if (next.enabled && this.localEdition && medicalHold((await readPlans(tx, 'guest')).plans, localDate()))
+        throw new Error('医嘱计划已暂停普通提醒')
       const meta = tx.objectStore('meta')
       const current = (await meta.get(this.bindingKey))?.value as ProfileBinding | undefined
       if (
@@ -653,10 +767,11 @@ export class Repository implements RepositoryPort {
     const index = tx.objectStore('entities').index('profile-date')
     if ((await index.count(profileRange(profile))) > backupRows) throw new Error('JSON 超过 20000 条实体')
     const entities = await index.getAll(profileRange(profile))
-    const [cups, details, restorations] = await Promise.all([
+    const [cups, details, restorations, journal] = await Promise.all([
       readCups(tx, profile),
       readDetails(tx, entities),
       readRecoveries(tx, profile),
+      readJournal(tx),
     ])
     const backup = parseLocalBackup(
       JSON.stringify({
@@ -672,12 +787,20 @@ export class Repository implements RepositoryPort {
         restorations,
       }),
     )
+    if (journal.length) {
+      const full: PlanBackup = { ...backup, version: 5, schemaVersion: 5, planRevisions: journal }
+      return { ...full, sha256: await sha256(canonical(full)) }
+    }
     return { ...backup, sha256: await checksum(backup) }
   }
-  private async importSource(profile: Profile, raw: string): Promise<Backup | LocalBackup> {
+  private async importSource(profile: Profile, raw: string): Promise<Backup | LocalBackup | PlanBackup> {
     checkBackupSize(raw)
     if (this.localEdition && profile !== 'guest') throw new Error('本地版仅支持当前游客资料')
     const header = this.localEdition ? boundedJson(raw) : JSON.parse(raw)
+    if (header?.version === 5) {
+      if (!this.localEdition) throw new Error('此构建不支持 v5 计划备份，请使用新版游客账本')
+      return validatePlanBackup(header)
+    }
     if (header?.version !== 4 || !this.localEdition) {
       if (this.localEdition) {
         fields(header, 'format version exportedAt entities')
@@ -715,20 +838,35 @@ export class Repository implements RepositoryPort {
       throw new Error('不支持此导入策略')
     const backup = await this.importSource(command.binding.ownerProfileId, raw)
     if ((await sha256(raw)) !== command.digest) throw new Error('文件已变化，请重新预览')
-    return this.writeBackup((tx, put) => applyImport(tx, backup, checked, put))
+    return this.writeBackup(
+      (tx, writes) => applyImport(tx, backup, checked, writes),
+      Boolean(checked.hold),
+      async (tx) => {
+        await checkBackupOwner(tx, command.binding)
+        if (await tx.objectStore('meta').get(importReceipt(command.id))) return false
+        if (
+          ((await tx.objectStore('meta').get('vnext:identity'))?.value ?? null) !== command.ledgerId ||
+          !equal((await planImport(tx, backup, command)).preview, checked)
+        )
+          throw new Error('账本已变化，请重新预览')
+        return true
+      },
+    )
   }
   private writeBackup<T>(
-    action: (
-      tx: Tx,
-      put: (e: Entity) => Promise<void>,
-    ) => Promise<{ value: T; finish?: () => Promise<unknown> }>,
+    action: (tx: Tx, writes: BackupWrites) => Promise<{ value: T; finish?: () => Promise<unknown> }>,
+    hold: boolean,
+    preflight: (tx: Tx) => Promise<boolean>,
   ) {
-    return this.write(async (tx) => {
+    return this.policyWrite(hold, preflight, async (tx) => {
       const dates = new Set<string>()
       let firstGoal: string | undefined
-      const result = await action(tx, async (e) => {
-        if (e.kind === 'goal' && (!firstGoal || e.date < firstGoal)) firstGoal = e.date
-        await this.put(tx, e, true, dates)
+      const result = await action(tx, {
+        changedDates: dates,
+        putEntity: async (e) => {
+          if (e.kind === 'goal' && (!firstGoal || e.date < firstGoal)) firstGoal = e.date
+          await this.put(tx, e, true, dates)
+        },
       })
       if (firstGoal) {
         const days = await tx
@@ -756,7 +894,16 @@ export class Repository implements RepositoryPort {
   }
   async restoreImport(preview: RestoreImpact) {
     if (!this.localEdition) throw new Error('导入恢复点仅供本地版使用')
-    await this.writeBackup((tx, put) => restorePoint(tx, preview, put))
+    await this.writeBackup(
+      (tx, writes) => restorePoint(tx, preview, writes),
+      Boolean(preview.hold),
+      async (tx) => {
+        const current = await previewRestore(tx, preview.binding, preview.point.id)
+        if (current.point.restored) return false
+        if (!equal(current, preview)) throw new Error('撤回影响已变化，请重新预览')
+        return true
+      },
+    )
   }
   async exportCsv(binding: ProfileBinding, range?: { start: string; end: string }) {
     if (!this.localEdition) throw new Error('CSV 仅供本地版使用')
@@ -768,6 +915,8 @@ export class Repository implements RepositoryPort {
     return (await this.db).getAllFromIndex('entities', 'profile-date', profileRange(profile))
   }
   async export(profile: Profile): Promise<Backup> {
+    if (profile === 'guest' && (await (await this.db).getKey('meta', planKey)))
+      throw new Error('此账本需要完整 v5 导出')
     return {
       format: 'health-water',
       version: 3,
@@ -961,13 +1110,14 @@ export class Repository implements RepositoryPort {
   }
   async claimCelebration(profile: Profile, date: string): Promise<boolean> {
     const db = await this.db
-    const tx = db.transaction('meta', 'readwrite', { durability: 'strict' })
-    const key = `celebrated:${profile}:${date}`
-    if (await tx.store.get(key)) {
+    const tx = db.transaction(stores, 'readwrite', { durability: 'strict' })
+    const meta = tx.objectStore('meta'),
+      key = `celebrated:${profile}:${date}`
+    if ((this.localEdition && !(await planDay(tx, profile, date)).reached) || (await meta.get(key))) {
       await tx.done
       return false
     }
-    await tx.store.put({ key, value: true })
+    await meta.put({ key, value: true })
     await tx.done
     return true
   }

@@ -29,12 +29,23 @@ export interface EditReceipt {
   afterVersion: number
 }
 import type { HabitChoice, HabitView } from '../core/onboarding'
+import type { GoalEvaluation, PlanCommand, PlanPreview, PlanRevision, TimelineItem } from '../core/plans'
+import type { PlanBackup } from '../core/plan-backup'
 import type { ReminderConfig } from '../core/types'
 
 export interface RepositoryPort extends SyncPort {
+  plans(profile: Profile): Promise<{ plans: TimelineItem[]; journal: PlanRevision[] }>
+  evaluateDay(profile: Profile, date: string): Promise<GoalEvaluation>
+  previewPlan(command: PlanCommand): Promise<PlanPreview>
+  commitPlan(preview: PlanPreview): Promise<void>
+  medicalHold(): Promise<boolean>
   onboarding(binding: ProfileBinding): Promise<HabitView>
   saveOnboarding(view: HabitView, id: string, choice: HabitChoice): Promise<void>
-  saveReminderSettings(binding: ProfileBinding, expected: ReminderConfig | null, next: ReminderConfig): Promise<void>
+  saveReminderSettings(
+    binding: ProfileBinding,
+    expected: ReminderConfig | null,
+    next: ReminderConfig,
+  ): Promise<void>
   initialize(): Promise<void>
   subscribe(listener: () => void): () => void
   drainWrites(): Promise<void>
@@ -74,7 +85,7 @@ export interface RepositoryPort extends SyncPort {
   historySnapshots(profile: Profile): Promise<SnapshotInfo[]>
   cups(profile: Profile): Promise<CupTemplate[]>
   saveCup(profile: Profile, cup: CupTemplate): Promise<void>
-  exportFile(profile: Profile): Promise<Backup | (LocalBackup & { sha256: string })>
+  exportFile(profile: Profile): Promise<Backup | ((LocalBackup | PlanBackup) & { sha256: string })>
   prepareBackup(binding: ProfileBinding, raw: string, policy: ImportPolicy): Promise<CheckedImport>
   commitBackup(preview: CheckedImport, raw: string): Promise<string | null>
   importPoints(binding: ProfileBinding): Promise<ImportPoint[]>

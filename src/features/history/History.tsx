@@ -1,3 +1,4 @@
+import { evaluationLabel, type GoalEvaluation } from '../../core/plans'
 import { dateRange, monthRange, shiftDate, validDate } from '../../core/dates'
 import type { DaySummary, Entity, Profile } from '../../core/types'
 import { Drop } from '../../ui/Drop'
@@ -6,6 +7,7 @@ import { inputTime, type Editor } from '../record/editor'
 import { RecordList } from './RecordList'
 import { HistorySearch } from './HistorySearch'
 interface Props {
+  evaluation?: GoalEvaluation
   profile: Profile
   month: string
   today: string
@@ -18,6 +20,7 @@ interface Props {
   setDeleteTarget: (entity: Entity) => void
 }
 export function History({
+  evaluation,
   profile,
   month,
   today,
@@ -30,7 +33,9 @@ export function History({
   setDeleteTarget,
 }: Props) {
   const selected = days.find((d) => d.date === selectedDate)
-  const completedDays = days.filter((d) => d.goalMl && d.totalMl >= d.goalMl && d.entryCount > 0).length
+  const completedDays = days.filter(
+    (d) => d.entryCount > 0 && (d.evaluation ? d.evaluation.reached : d.goalMl && d.totalMl >= d.goalMl),
+  ).length
   return (
     <>
       <section className="card">
@@ -87,7 +92,8 @@ export function History({
               回到今天
             </button>
           )}{' '}
-          已记录 {days.filter((d) => d.totalMl > 0).length} 天 · 达标 {completedDays} 天
+          已记录 {days.filter((d) => d.totalMl > 0).length} 天 ·{' '}
+          {__VNEXT_ENABLED__ ? '已记录的计入量达到目标' : '达标'} {completedDays} 天
         </p>
         <div className="calendar-labels">
           {['一', '二', '三', '四', '五', '六', '日'].map((d) => (
@@ -122,7 +128,11 @@ export function History({
             <h2>{selectedDate} 的记录</h2>
             <p className="caption">
               合计 {selected?.totalMl ?? 0} ml ·{' '}
-              {selected?.goalMl ? `当日目标 ${selected.goalMl} ml` : '当日目标未知'}
+              {evaluation
+                ? evaluationLabel(evaluation)
+                : selected?.goalMl
+                  ? `当日目标 ${selected.goalMl} ml`
+                  : '当日目标未知'}
             </p>
           </div>
           <button

@@ -1,0 +1,581 @@
+{
+  "task": "CORE-07",
+  "issue": 14,
+  "pr": 15,
+  "status": "review",
+  "synthetic": true,
+  "commits": {
+    "base": "7f9bc7a3f8a6f11c460b0e3e457657f46af88c9e",
+    "contract": "8507f37f35aae88e5d5755bc0998a9dc27191887",
+    "testedLocal": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+    "firstAndroid": "b04f273faa60718eb19a547c5b4c9a15993a0d6e",
+    "handoff": "See the immutable head, PR checkout, final job and artifacts in https://github.com/yjwwuwei/health-water-app/pull/15"
+  },
+  "acceptance": {
+    "C07-01": {
+      "matrix": [
+        "A01",
+        "A08",
+        "A09",
+        "A13"
+      ],
+      "automated": "PASS",
+      "evidence": "Repository preview/edit/cancel, pause and resume; production keyboard + two tabs"
+    },
+    "C07-02": {
+      "matrix": [
+        "A05",
+        "A09",
+        "A10",
+        "A11",
+        "A12",
+        "A15"
+      ],
+      "automated": "PASS",
+      "evidence": "Civil calendar, DST/travel, midnight, clock rollback versus newer facts; legacy goal ID and tombstone"
+    },
+    "C07-03": {
+      "matrix": [
+        "A12",
+        "A13",
+        "A16"
+      ],
+      "automated": "PASS",
+      "evidence": "250 water + 200 tea; two new scopes and legacy unknown/UTC amount; single/bulk preview and cache match"
+    },
+    "C07-04": {
+      "matrix": [
+        "A17",
+        "A19",
+        "A24",
+        "A57"
+      ],
+      "automated": "PASS",
+      "evidence": "Medical reference, limit or empty. Native cancel with readback on API 36. Controlled failure, compensation and late grant"
+    },
+    "C07-05": {
+      "matrix": [
+        "A02",
+        "A05",
+        "A08",
+        "A37",
+        "A41"
+      ],
+      "automated": "PASS",
+      "evidence": "Two IDB connections, stable receipt, changed payload, ledger/import/profile changes, failure at snapshot/journal/receipt"
+    },
+    "C07-06": {
+      "matrix": [
+        "A05",
+        "A12",
+        "A42"
+      ],
+      "automated": "PASS",
+      "evidence": "v3/v4 unchanged; v5 checksum/fields, forks, conflicts and immutability; atomic import, directed undo and permanent tombstones"
+    },
+    "C07-07": {
+      "matrix": [
+        "A01",
+        "A16",
+        "A60",
+        "A62",
+        "A63"
+      ],
+      "automated": "PASS",
+      "evidence": "Physical external JSON, empty target, offline cold start and per-date equality on Chromium and Android"
+    },
+    "C07-08": {
+      "matrix": [
+        "A47",
+        "A59",
+        "A63",
+        "A64"
+      ],
+      "automated": "PASS",
+      "evidence": "360 CSS px + 200% root font + keyboard + accessible names/focus; onboarding/permission counts/C06-R1/CORE08/offline regression"
+    }
+  },
+  "local": {
+    "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+    "system": "Windows, Chromium 156.0.8078.4, Node 24.15.0",
+    "localOnlyDirectory": "artifacts/core07/test-d0960d2",
+    "checks": {
+      "npm run check": {
+        "files": 19,
+        "passed": 124,
+        "newGoalCases": 15
+      },
+      "npm run test:rules": {
+        "passed": 6,
+        "emulator": "demo project"
+      },
+      "v3Production": {
+        "startTime": "2026-12-01T13:13:00.752Z",
+        "duration": 10511.785,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "vNextProduction": {
+        "startTime": "2026-12-01T13:13:18.772Z",
+        "duration": 55941.183000000005,
+        "expected": 25,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "nativeUnit": {
+        "passed": 3,
+        "failed": 0
+      },
+      "nativeDevice": "GitHub hosted AVDs, no local device run"
+    },
+    "webFileRoundtrip": {
+      "synthetic": true,
+      "browser": "156.0.8078.4",
+      "offlineColdStart": true,
+      "days": [
+        {
+          "date": "2024-02-28",
+          "total": "450",
+          "policy": "白水目标 400 mL · 计入 250 mL",
+          "ring": [
+            "63%"
+          ]
+        },
+        {
+          "date": "2024-02-29",
+          "total": "0",
+          "policy": "已知非酒精饮品目标 400 mL · 计入 0 mL",
+          "ring": [
+            "0%"
+          ]
+        },
+        {
+          "date": "2024-03-01",
+          "total": "0",
+          "policy": "目标暂停",
+          "ring": []
+        },
+        {
+          "date": "2024-03-02",
+          "total": "0",
+          "policy": "医嘱记录 · 上限 350 mL · 计入 0 mL · 全部已知非酒精饮品",
+          "ring": []
+        },
+        {
+          "date": "2024-03-04",
+          "total": "0",
+          "policy": "白水目标 250 mL · 计入 0 mL",
+          "ring": [
+            "0%"
+          ]
+        }
+      ],
+      "files": [
+        {
+          "name": "健康喝水-2024-02-28.json",
+          "bytes": 3095,
+          "sha256": "4a3ad0c2bc2e03fca829a6f1a278df9d5abca6448f09562fbe51b086dcf0a5fb"
+        },
+        {
+          "name": "健康喝水-2024-03-04.json",
+          "bytes": 3095,
+          "sha256": "fd5a31850f711c952bf0f50c33eb8683d244dbe52f4efff060e321eef885a495"
+        }
+      ]
+    },
+    "buildSmoke": [
+      {
+        "mode": "cloud",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "planGuard": "reject v5 ledger",
+        "result": "PASS"
+      },
+      {
+        "mode": "legacy-import",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "planGuard": "reject v5 ledger",
+        "result": "PASS"
+      },
+      {
+        "mode": "native-cloud",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "planGuard": "reject v5 ledger",
+        "result": "PASS"
+      },
+      {
+        "mode": "native-legacy-import",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "planGuard": "reject v5 ledger",
+        "result": "PASS"
+      },
+      {
+        "mode": "native",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "planGuard": "reject v5 ledger",
+        "result": "PASS"
+      },
+      {
+        "mode": "native-vnext",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "planGuard": "create",
+        "result": "PASS"
+      },
+      {
+        "mode": "vnext",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "planGuard": "create",
+        "result": "PASS"
+      },
+      {
+        "mode": "web",
+        "browser": "156.0.8078.4",
+        "smoke": "record + reload",
+        "planGuard": "reject v5 ledger",
+        "result": "PASS"
+      }
+    ],
+    "artifacts": [
+      {
+        "file": "health-water-vnext-dev-d0960d2.apk",
+        "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+        "bytes": 10535993,
+        "sha256": "a14ccd7a6acd2666ebded620a43011ae8d2c92810dac97ff8413a2530afc3720",
+        "availability": "local only"
+      },
+      {
+        "file": "smoke-cloud-d0960d2.zip",
+        "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+        "bytes": 5253133,
+        "sha256": "5f97ac455412f52548b931742755a8e56f5b84f5e48083eba6c7aba3a848fab7",
+        "availability": "local only"
+      },
+      {
+        "file": "smoke-legacy-import-d0960d2.zip",
+        "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+        "bytes": 5253095,
+        "sha256": "2cd264071c2d3b1323d4baa491338abab50d5794d970c0d91a33cb1ccd3decd5",
+        "availability": "local only"
+      },
+      {
+        "file": "smoke-native-cloud-d0960d2.zip",
+        "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+        "bytes": 5251942,
+        "sha256": "e14c0662dcc666c78bbc9e4ec8629da17fd5d82877214ef73a1b595bc5023fcc",
+        "availability": "local only"
+      },
+      {
+        "file": "smoke-native-d0960d2.zip",
+        "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+        "bytes": 5251859,
+        "sha256": "7069d011b47802200345aa1accecc0099bc78ffa6b808228aa0756fa83adca8d",
+        "availability": "local only"
+      },
+      {
+        "file": "smoke-native-legacy-import-d0960d2.zip",
+        "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+        "bytes": 5251910,
+        "sha256": "fce2fa6e611399a0fab950fb2da4955c5151e27928a4500d8614f14c51fe0a6d",
+        "availability": "local only"
+      },
+      {
+        "file": "smoke-native-vnext-d0960d2.zip",
+        "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+        "bytes": 5253783,
+        "sha256": "17442b4ca0b59ffb4d251c3b8d174b77ebeb5c3e3920bd32c6238b58246eab22",
+        "availability": "local only"
+      },
+      {
+        "file": "smoke-vnext-d0960d2.zip",
+        "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+        "bytes": 5254972,
+        "sha256": "2c28167c81a87a579f88b5ba5efc17678d9bdf72b3abec160fee827a796f325d",
+        "availability": "local only"
+      },
+      {
+        "file": "smoke-web-d0960d2.zip",
+        "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+        "bytes": 5253073,
+        "sha256": "f43f31f56de80eae03f4d258b2197e57262eeffdf579fb7a9108d42434a69d9d",
+        "availability": "local only"
+      },
+      {
+        "file": "vnext-d0960d2.zip",
+        "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+        "bytes": 5254926,
+        "sha256": "af682665a92cc0cf94d6866f8ecdecbe4dba5ad5815e9f8c19e98a4afc865500",
+        "availability": "local only"
+      },
+      {
+        "file": "web-d0960d2.zip",
+        "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+        "bytes": 5253026,
+        "sha256": "be3ff6630c0e945f207bd5994e1109582b0aa691945f49b4fe8dca66fa1b6db3",
+        "availability": "local only"
+      }
+    ]
+  },
+  "firstDeviceRun": {
+    "head": "b04f273faa60718eb19a547c5b4c9a15993a0d6e",
+    "event": "push",
+    "run": 46651454995,
+    "job": 142656457239,
+    "status": "PASS",
+    "avds": 3,
+    "api": 36,
+    "image": "google_apis/x86_64, rev 7",
+    "emulator": "37.3.10",
+    "artifact": 15490726564,
+    "apkArtifact": 15492181189,
+    "nativeUnit": 3,
+    "instrumentation": 3,
+    "source": {
+      "synthetic": true,
+      "mode": "source-plans",
+      "api": "36",
+      "stages": [
+        "cold-launch-dedicated-guest",
+        "save-future-target-pause-and-medical-limit",
+        "cold-open-on-real-offline-android-calendar-days"
+      ],
+      "files": [
+        {
+          "name": "健康喝水-2026-12-01.json",
+          "mime": "application/json",
+          "bytes": 3514,
+          "sha256": "05bf85391e099537e2849e04d205af9b193ce7a0902dc02afd2acbf18ab7f54e"
+        }
+      ],
+      "days": [
+        {
+          "date": "2026-12-01",
+          "total": "600",
+          "policy": "饮品总量目标 2,000 mL",
+          "ring": [
+            "30%"
+          ]
+        },
+        {
+          "date": "2026-12-03",
+          "total": "0",
+          "policy": "白水目标 550 mL · 计入 0 mL",
+          "ring": [
+            "0%"
+          ]
+        },
+        {
+          "date": "2026-12-04",
+          "total": "0",
+          "policy": "目标暂停",
+          "ring": []
+        },
+        {
+          "date": "2026-12-05",
+          "total": "0",
+          "policy": "医嘱记录 · 上限 350 mL · 计入 0 mL",
+          "ring": []
+        }
+      ],
+      "status": "PASS"
+    },
+    "independentTarget": {
+      "synthetic": true,
+      "mode": "target-plans",
+      "api": "36",
+      "stages": [
+        "cold-launch-dedicated-guest",
+        "empty-independent-guest-enables-system-alarm",
+        "pick-external-v5-and-confirm-native-cancellation",
+        "compare-daily-policies-after-offline-process-restarts"
+      ],
+      "files": [
+        {
+          "name": "健康喝水-2026-12-01.json",
+          "mime": "application/json",
+          "bytes": 3514,
+          "sha256": "6103ba93422fba0dbeeb9f4b261e94fe1a42c9e01e8130490c5ff35cd0b228ab"
+        }
+      ],
+      "before": {
+        "runtimeGranted": true,
+        "pendingAlarm": true,
+        "config": {
+          "enabled": true,
+          "start": "09:00",
+          "end": "21:00",
+          "intervalMinutes": 90
+        },
+        "profile": "guest",
+        "goalMetDay": "",
+        "permission": "granted",
+        "enabled": true,
+        "nextAt": 1796131800000
+      },
+      "input": {
+        "name": "core07-plans.json",
+        "bytes": 3514,
+        "sha256": "05bf85391e099537e2849e04d205af9b193ce7a0902dc02afd2acbf18ab7f54e"
+      },
+      "after": {
+        "runtimeGranted": true,
+        "pendingAlarm": false,
+        "config": {
+          "enabled": false,
+          "start": "09:00",
+          "end": "21:00",
+          "intervalMinutes": 90
+        },
+        "profile": "guest",
+        "goalMetDay": "",
+        "permission": "granted",
+        "enabled": false,
+        "nextAt": 0
+      },
+      "coldMedical": {
+        "runtimeGranted": true,
+        "pendingAlarm": false,
+        "config": {
+          "enabled": false,
+          "start": "09:00",
+          "end": "21:00",
+          "intervalMinutes": 90
+        },
+        "profile": "guest",
+        "goalMetDay": "",
+        "permission": "granted",
+        "enabled": false,
+        "nextAt": 0
+      },
+      "days": [
+        {
+          "date": "2026-12-01",
+          "total": "600",
+          "policy": "饮品总量目标 2,000 mL",
+          "ring": [
+            "30%"
+          ]
+        },
+        {
+          "date": "2026-12-03",
+          "total": "0",
+          "policy": "白水目标 550 mL · 计入 0 mL",
+          "ring": [
+            "0%"
+          ]
+        },
+        {
+          "date": "2026-12-04",
+          "total": "0",
+          "policy": "目标暂停",
+          "ring": []
+        },
+        {
+          "date": "2026-12-05",
+          "total": "0",
+          "policy": "医嘱记录 · 上限 350 mL · 计入 0 mL",
+          "ring": []
+        }
+      ],
+      "status": "PASS"
+    },
+    "apkBuild": {
+      "sourceCommit": "b04f273faa60718eb19a547c5b4c9a15993a0d6e",
+      "runId": "46651454995",
+      "debugSignerSha256": "1a7ab9830d0cff74ac2e09ecd324dda1f73ee0f3a690b8f0b3260f0b1bded7cc",
+      "v3Flavor": {
+        "file": "v3-dev.apk",
+        "sha256": "9c91b3c0ba765be83f2cc938f62fa1ed3c934a719ec277e52e3f3937173dc01e"
+      },
+      "vnext": {
+        "file": "app-debug.apk",
+        "sha256": "e4c6304ecb49113b62ab9f4b173db6cce6a6c0bab195880b77150e5aab310b7c"
+      }
+    }
+  },
+  "retainedFailures": [
+    {
+      "scope": "PR #13 merged main",
+      "run": 46644719834,
+      "job": 142632798377,
+      "conclusion": "FAIL",
+      "passedJobs": 9,
+      "stage": "cancel-create-document",
+      "timeoutMs": 30000,
+      "lastPicker": []
+    },
+    {
+      "scope": "first feature push",
+      "run": 46651454995,
+      "job": 142656456705,
+      "conclusion": "FAIL",
+      "stage": "playwright install --with-deps chromium",
+      "observed": "Ubuntu archive fetch for fonts-ipafont-gothic failed. Web E2E steps did not execute on this job."
+    },
+    {
+      "scope": "development",
+      "observed": "Invalid test fixture TypeScript inference/private DB name, missing ESLint error cause. Fixed before frozen application checks."
+    },
+    {
+      "scope": "local verification setup on 3a9f87f",
+      "observed": "Nested temporary checkout confused ESLint config discovery. Missing portable JDK in isolated checkout. Moved the verification checkout and passed JDK 21/SDK explicitly; original failed logs retained in artifacts/core07/test-3a9f87f."
+    },
+    {
+      "head": "d706d8e4595dd132491fa516624a07c7e4e0e8fe",
+      "run": 46654947158,
+      "job": 142668765702,
+      "artifact": 15493105310,
+      "stage": "core02-fresh-guest, click skip on initial home",
+      "conclusion": "FAIL",
+      "timeoutMs": 18000,
+      "observed": "Button rendered, enabled and stable. CDP repeatedly reported it outside the viewport after scrolling. Remaining target steps did not execute. Device harness now requires a physical swipe as needed, an in-viewport hit-test and the original click.",
+      "sameHeadPush": {
+        "run": 46654935490,
+        "job": 142668722695,
+        "artifact": 15490819201,
+        "passedJobs": 10
+      }
+    }
+  ],
+  "remaining": {
+    "NOT_RUN": [
+      "Manual TalkBack",
+      "Vendor physical devices, background delivery and real reboot timing",
+      "Full physical power-cut at every IDB/native boundary"
+    ],
+    "BLOCKED_EXTERNAL": [
+      "Production signed in-place upgrade and original LevelDB/record loss release gate #6"
+    ],
+    "rollback": "Keep external v5 and use a v5-aware build. Historic binaries cannot interpret new policies."
+  },
+  "screenshots": [
+    {
+      "file": "core07-android-file-preview.png",
+      "source": "b04f273faa60718eb19a547c5b4c9a15993a0d6e",
+      "sha256": "2df73fcce932aac2424cac38276faa2b923293fb1fae34ae793aefacc3ae7741"
+    },
+    {
+      "file": "core07-android-medical-offline.png",
+      "source": "b04f273faa60718eb19a547c5b4c9a15993a0d6e",
+      "sha256": "d1a47b43796ffb8b4adbdf4830c55d1f605f8f325fb5bc341255d67556df6d05"
+    },
+    {
+      "file": "core07-medical-offline.png",
+      "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+      "sha256": "640c27ecf9892cb1e3e4ce856dcb7aa9cba2b07ab7e86a4b2a9e10ed538509d2"
+    },
+    {
+      "file": "core07-preview-200.png",
+      "source": "d0960d20a46a19ef0b38d94f848fee9c2b193da4",
+      "sha256": "ca882211b0cd9abd736beb69e0dbe85785fd2bc8deef1e9bcddfea26f44de839"
+    }
+  ]
+}

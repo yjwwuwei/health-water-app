@@ -13,6 +13,18 @@ export interface ImportPreview {
   cupConflicts?: number
 }
 export const backupRows = 20000
+export function canonical(value: unknown): string {
+  return JSON.stringify(value, (_, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((k) => [k, v[k]]),
+        )
+      : v,
+  )
+}
+export const equal = (a: unknown, b: unknown) => canonical(a) === canonical(b)
 export type ImportPolicy = 'keep' | 'replace'
 export interface ImportCommand {
   id: string
@@ -24,7 +36,9 @@ export interface ImportCommand {
 export interface CheckedImport extends ImportPreview {
   command: ImportCommand
   guard: string
-  version: 3 | 4
+  version: 3 | 4 | 5
+  planCount?: number
+  hold?: boolean
   range: string
   enriched: number
   deleted: number
@@ -38,6 +52,7 @@ export interface CheckedImport extends ImportPreview {
   differences: string[]
 }
 export interface ImportPoint {
+  plans?: number
   id: string
   createdAt: number
   rows: number
@@ -46,6 +61,7 @@ export interface ImportPoint {
   restored: boolean
 }
 export interface RestoreImpact {
+  hold?: boolean
   point: ImportPoint
   binding: ProfileBinding
   tombstone: number

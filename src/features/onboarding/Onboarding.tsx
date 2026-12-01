@@ -90,12 +90,14 @@ function Options({
       )}
       {view.step === 'goal' && (
         <>
-          {view.goal || view.goalTombstone ? (
+          {view.goal || view.goalTombstone || view.planManaged ? (
             <>
               <p>
                 {view.goal
                   ? '已有目标 ' + view.goal.amountMl + ' mL，生效日期 ' + view.goal.date + '。'
-                  : '今天的目标已有删除记录。'}{' '}
+                  : view.planManaged
+                    ? '已有个人计划。'
+                    : '今天的目标已有删除记录。'}{' '}
                 现有计划由目标设置管理。
               </p>
               <button onClick={goalSettings} disabled={busy}>
@@ -110,6 +112,7 @@ function Options({
                 <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
               </label>
               <p>生效日期 {view.date}（本地日期）</p>
+              <p>今天已记录 {view.goalRecordedMl ?? 0} mL，将按饮品总量计入。</p>
               <button className="primary" disabled={busy || !amount} onClick={confirm}>
                 确认从 {view.date} 生效
               </button>
@@ -125,7 +128,9 @@ function Options({
                 当前清醒时段 {view.reminders.start}–{view.reminders.end}，间隔{' '}
                 {view.reminders.intervalMinutes} 分钟，可在设置中调整。
               </p>
-              {view.reminders.enabled ? (
+              {view.medicalHold ? (
+                <p>医嘱计划已暂停普通提醒。</p>
+              ) : view.reminders.enabled ? (
                 <p>已保存原有提醒偏好，系统投递状态可在提醒设置中查看。</p>
               ) : (
                 <>

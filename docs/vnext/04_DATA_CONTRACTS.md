@@ -55,6 +55,8 @@ type RecordDrinkCommand = {
 旧 LegacyDaily 继续保存 originalDate 和 origin，不改造为当天 12:00 的假逐笔记录。混合历史显示数据完整性标签，不把“旧汇总+同日新增”错误当作已完全逐笔覆盖。
 
 ## 5. 目标与统计
+CORE-07 的本地计划在 v5 备份中保存 `planRevisions`。每条包含 `id, revision, date, zone, changedAt, mode, scope, amountMl, meaning, deleted`。普通目标使用正整数毫升；医嘱允许空值或自填 reference/limit，暂停没有数量。按保存日期输出策略身份、修订、模式、目标或空值、记录总量、计入量、未知量和覆盖结论。[计划身份、兼容矩阵与回退](../adr/0003-goal-policy-timeline.md)
+
 记录实际量，与目标投影分离。白水目标只计明确白水；全部非酒精饮品目标按记录饮品量统计，不叫人体“有效吸收水分”。v3 历史没有饮品分类的记录标为 legacy-unspecified，保留原有统计口径，不自动归类白水。
 
 GoalPolicy 的生效日期、口径、值形成历史依据。达标率至少输出 numerator、denominator、excludedUnknownGoalDays、period、scope。用户报告默认只对目标已知且数据口径可解释的日期计算；无记录日标记未记录，不宣称真实未饮水。旧榜单评分约束继续保留，不能用少量补记把无逐笔证据的旧日汇总转为分数。[R03]

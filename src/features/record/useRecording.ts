@@ -31,12 +31,12 @@ export function useRecording(
       if (
         day?.goalMl &&
         total < day.goalMl &&
-        day.totalMl >= day.goalMl &&
+        (day.evaluation ? day.evaluation.reached : day.totalMl >= day.goalMl) &&
         epoch === scope.current &&
         (await repo.claimCelebration(profile, today)) &&
         epoch === scope.current
       )
-        setMessage('今天的目标完成了。按照自己的节奏就好。')
+        setMessage(day.evaluation ? '已记录的计入量达到目标。' : '今天的目标完成了。按照自己的节奏就好。')
     } catch {
       /* The record already committed. Keep its confirmation and undo available. */
     }

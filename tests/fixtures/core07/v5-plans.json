@@ -1,0 +1,75 @@
+{
+  "format": "health-water",
+  "version": 5,
+  "schemaVersion": 5,
+  "scope": "single-profile",
+  "profile": "guest",
+  "exportedAt": "2024-02-28T00:00:00.000Z",
+  "entities": [],
+  "details": [],
+  "cups": [],
+  "restorations": [],
+  "planRevisions": [
+    {
+      "id": "fixture-plan-1",
+      "revision": 1,
+      "date": "2024-02-29",
+      "zone": "America/New_York",
+      "changedAt": 1709078400000,
+      "mode": "target",
+      "scope": "water",
+      "amountMl": 900,
+      "meaning": null,
+      "deleted": false
+    },
+    {
+      "id": "fixture-plan-2",
+      "revision": 1,
+      "date": "2024-03-01",
+      "zone": "America/New_York",
+      "changedAt": 1709078400000,
+      "mode": "paused",
+      "scope": null,
+      "amountMl": null,
+      "meaning": null,
+      "deleted": false
+    },
+    {
+      "id": "fixture-plan-3",
+      "revision": 1,
+      "date": "2024-03-10",
+      "zone": "America/New_York",
+      "changedAt": 1709078400000,
+      "mode": "medical",
+      "scope": "known",
+      "amountMl": 1200,
+      "meaning": "limit",
+      "deleted": false
+    },
+    {
+      "id": "fixture-plan-4",
+      "revision": 1,
+      "date": "2025-01-01",
+      "zone": "America/New_York",
+      "changedAt": 1709078400000,
+      "mode": "target",
+      "scope": "known",
+      "amountMl": 1000,
+      "meaning": null,
+      "deleted": false
+    },
+    {
+      "id": "fixture-plan-4",
+      "revision": 2,
+      "date": "2025-01-01",
+      "zone": "America/New_York",
+      "changedAt": 1709078500000,
+      "mode": "target",
+      "scope": "known",
+      "amountMl": 1000,
+      "meaning": null,
+      "deleted": true
+    }
+  ],
+  "sha256": "9160523d6fb623fd9bf8beed2819ec6e3850e051d57521ba344c88c44d44c963"
+}

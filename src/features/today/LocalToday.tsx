@@ -1,3 +1,4 @@
+import { evaluationLabel, planLabel, type GoalEvaluation, type TimelineItem } from '../../core/plans'
 import {
   beverageNames,
   type CupTemplate,
@@ -10,6 +11,8 @@ import { Drop } from '../../ui/Drop'
 
 type Row = Entity & { details?: EntryDetails }
 interface Props {
+  evaluation?: GoalEvaluation
+  next?: TimelineItem
   habits: React.ReactNode
   notice: React.ReactNode
   loaded: boolean
@@ -27,6 +30,8 @@ interface Props {
   pose?: () => void
 }
 export function LocalToday({
+  evaluation,
+  next,
   habits,
   notice,
   loaded,
@@ -43,7 +48,7 @@ export function LocalToday({
   reminder,
   pose,
 }: Props) {
-  const percent = goal === null ? null : Math.round((100 * total) / goal)
+  const percent = goal === null ? null : Math.round((100 * (evaluation?.eligibleMl ?? total)) / goal)
   const white = rows.reduce(
     (sum, e) => sum + (e.kind === 'entry' && e.details?.beverage === 'water' ? e.amountMl : 0),
     0,
@@ -61,13 +66,31 @@ export function LocalToday({
             <span>mL</span>
           </div>
           {loaded &&
-            (goal === null ? (
-              <button className="goal-link" onClick={settings}>
-                设置我的计划 →
-              </button>
+            (evaluation && evaluation.mode !== 'record' && evaluation.scope !== 'v3-total' ? (
+              <p>{evaluationLabel(evaluation)}</p>
+            ) : goal === null ? (
+              <>
+                <p>仅记录</p>
+                <button className="goal-link" onClick={settings}>
+                  设置我的计划 →
+                </button>
+              </>
             ) : (
               <p>饮品总量目标 {goal.toLocaleString()} mL</p>
             ))}
+          {loaded &&
+            evaluation &&
+            evaluation.unknownMl > 0 &&
+            (evaluation.scope === 'v3-total' || evaluation.mode === 'record') && (
+              <p className="caption">
+                饮品未知 {evaluation.unknownMl} mL{evaluation.scope === 'v3-total' ? '（按旧口径计入）' : ''}
+              </p>
+            )}
+          {loaded && next && (
+            <p className="caption">
+              下一项 {next.date} · {planLabel(next)}
+            </p>
+          )}
           {loaded && (
             <p className="white-water">
               {rows.some((e) => e.kind === 'legacy' || !e.details) ? '已标明的白水' : '其中白水'}{' '}

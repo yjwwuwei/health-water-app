@@ -21,6 +21,10 @@ export interface HabitView {
   cups: CupTemplate[]
   goal: { date: string; amountMl: number } | null
   goalTombstone: boolean
+  planManaged?: boolean
+  medicalHold?: boolean
+  goalRecordedMl?: number
+  goalZone?: string
   remindersStored: boolean
   reminders: ReminderConfig
 }

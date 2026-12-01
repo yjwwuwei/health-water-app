@@ -49,6 +49,7 @@ export interface HistoryChange {
   details?: EntryDetails
 }
 export interface DayImpact {
+  evaluations: { before: import('./plans').GoalEvaluation; after: import('./plans').GoalEvaluation }
   date: string
   before: number
   after: number

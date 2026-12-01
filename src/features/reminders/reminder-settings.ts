@@ -37,12 +37,17 @@ export async function syncReminder(
     }
     return s
   }
-  if ((!s.enabled && !config.enabled) || (config.enabled && s.permission !== 'granted')) return s
+  if (
+    (!s.enabled && !config.enabled && !s.pendingAlarm && !s.nextAt) ||
+    (config.enabled && s.permission !== 'granted')
+  )
+    return s
   if (
     !s.config ||
     !sameReminder(s.config, config) ||
     s.profile !== profile ||
     s.goalMetDay !== day ||
+    (!config.enabled && (s.pendingAlarm || s.nextAt)) ||
     (config.enabled && (!s.nextAt || !s.pendingAlarm))
   ) {
     await driver.configure(config, profile, day)

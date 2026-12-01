@@ -118,8 +118,8 @@ export function BackupCenter({ today }: { today: string }) {
       <h2>备份中心</h2>
       <h3>游客账本 JSON</h3>
       <p>
-        保存原
-        ID、版本、日期与时区、目标历史、删除标记、杯型、逐笔饮品快照和恢复关联。提醒、操作日志、逐批快照及登录凭证不随文件导出。
+        保存原 ID、版本、日期与时区、目标历史、删除标记、杯型、逐笔饮品快照和恢复关联。有计划修订时使用 v5
+        完整备份，其余使用 v4。提醒偏好、操作日志、逐批快照及登录凭证不随文件导出。
       </p>
       <div className="action-grid">
         <button
@@ -240,7 +240,7 @@ export function BackupCenter({ today }: { today: string }) {
             {selected.preview.range}
           </p>
           <p>
-            {selected.preview.version === 4
+            {selected.preview.version !== 3
               ? 'SHA-256 完整性校验通过。文件来源和保密性需自行确认。'
               : 'v3 结构校验通过。此版本没有校验和或杯型快照。'}
           </p>
@@ -255,6 +255,8 @@ export function BackupCenter({ today }: { today: string }) {
               <option value="replace">采用备份冲突值</option>
             </select>
           </label>
+          {selected.preview.planCount ? <p>将导入 {selected.preview.planCount} 项计划及其修订。</p> : null}
+          {selected.preview.hold && <p>确认后现在先暂停普通提醒，取消或退出医嘱后需手动开启。</p>}
           <p>
             共 {selected.preview.total} 个实体。新增候选 {selected.preview.added}、相同{' '}
             {selected.preview.identical}、补全 {selected.preview.enriched}、内容冲突{' '}
@@ -346,6 +348,8 @@ export function BackupCenter({ today }: { today: string }) {
       )}
       {restore && (
         <Modal title="撤回这次导入" onClose={dismiss} returnFocus={opener}>
+          {Boolean(restore.point.plans) && <p>涉及 {restore.point.plans} 项计划，将保留修订和取消记录。</p>}
+          {restore.hold && <p>撤回后含医嘱计划，确认将立即暂停普通提醒。</p>}
           <p>
             将为 {restore.tombstone} 个导入新增项保留删除标记，恢复 {restore.previous} 项原值。本次涉及杯型{' '}
             {restore.point.cups} 只、关联 {restore.point.links} 个。

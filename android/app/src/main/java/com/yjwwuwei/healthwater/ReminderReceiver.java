@@ -32,7 +32,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         SharedPreferences p = prefs(context); AlarmManager alarms = context.getSystemService(AlarmManager.class);
         PendingIntent pending = alarmIntent(context, PendingIntent.FLAG_UPDATE_CURRENT);
         alarms.cancel(pending);
-        if (!p.getBoolean("enabled", false) || !allowed(context)) { p.edit().putLong("nextAt", 0).remove("snoozeAt").apply(); context.getSystemService(NotificationManager.class).cancel(30); return; }
+        if (!p.getBoolean("enabled", false) || !allowed(context)) { pending.cancel(); p.edit().putLong("nextAt", 0).remove("snoozeAt").apply(); context.getSystemService(NotificationManager.class).cancel(30); return; }
         ZonedDateTime now = ZonedDateTime.now(); String goalMetDay = p.getString("goalMetDay", "");
         long next = ReminderSchedule.next(now, p.getInt("start", 540), p.getInt("end", 1260), p.getInt("interval", 90), goalMetDay, p.getLong("snoozeAt", 0));
         p.edit().putLong("nextAt", next).apply();

@@ -35,7 +35,7 @@ export function RecoveryPanel({ retry }: { retry: () => void }) {
         导出当前可读账本
       </button>
       <label>
-        选择 v4 恢复备份
+        选择 v4 恢复备份或 v5 完整备份
         <input
           type="file"
           accept=".json,application/json"
@@ -59,6 +59,7 @@ export function RecoveryPanel({ retry }: { retry: () => void }) {
             {backup.preview.deleted} 个删除标记，本机墓碑拦截 {backup.preview.blocked} 条。
             {Boolean(backup.preview.enriched) && `可补全 ${backup.preview.enriched} 条饮品快照。`}
           </p>
+          {backup.preview.hold && <p>恢复这份计划会立即暂停普通提醒，之后需手动开启。</p>}
           <button
             disabled={busy}
             onClick={() =>

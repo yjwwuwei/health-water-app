@@ -5,10 +5,17 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { _android } from 'playwright'
 import { expect } from '@playwright/test'
+import { androidPlans } from './core07-android-plans.mjs'
 import { androidWindowHierarchy } from './android-window-hierarchy.mjs'
 
 const [mode, serial, directory, transfer] = process.argv.slice(2)
-assert.ok(['source', 'target'].includes(mode) && /^emulator-\d+$/.test(serial) && directory && transfer)
+assert.ok(
+  ['source', 'target', 'source-plans', 'target-plans'].includes(mode) &&
+    /^emulator-\d+$/.test(serial) &&
+    directory &&
+    transfer,
+)
+const prefix = mode.endsWith('-plans') ? 'core07' : 'core08'
 const pkg = 'com.yjwwuwei.healthwater.dev'
 const adb = (...args) => execFileSync('adb', ['-s', serial, ...args], { maxBuffer: 8 * 1024 * 1024 })
 const shell = (...args) =>
@@ -21,22 +28,24 @@ await mkdir(transfer, { recursive: true })
 const report = { synthetic: true, mode, api: shell('getprop', 'ro.build.version.sdk'), stages: [], files: [] }
 const stage = (name) => {
   report.stages.push(name)
-  console.log('CORE-08 ' + mode + ' ' + name)
+  console.log(prefix.toUpperCase() + ' ' + mode + ' ' + name)
 }
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const [device] = (await _android.devices({ omitDriverInstall: true })).filter((d) => d.serial() === serial)
 assert.ok(device)
 const prevAirplane = shell('settings', 'get', 'global', 'airplane_mode_on')
-async function start() {
+let activePage
+async function start(settings = true) {
   shell('am', 'start', '-W', '-n', pkg + '/com.yjwwuwei.healthwater.MainActivity')
   const pid = shell('pidof', pkg)
   const page = await (
     await device.webView({ socketName: 'webview_devtools_remote_' + pid }, { timeout: 30000 })
   ).page()
   page.setDefaultTimeout(20000)
-  await expect(page.locator('.daily-overview')).toHaveAttribute('aria-busy', 'false')
+  activePage = page
+  await expect(page.locator('.daily-overview')).toHaveAttribute('aria-busy', 'false', { timeout: 20000 })
   await expect(page.getByText('离线 · 本地记录')).toBeVisible()
-  await page.getByRole('button', { name: '设置', exact: true }).click()
+  if (settings) await page.getByRole('button', { name: '设置', exact: true }).click()
   return page
 }
 function nodes() {
@@ -45,13 +54,13 @@ function nodes() {
     Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]])),
   )
 }
-async function systemNode(match) {
+async function systemNode(match, packagePart = 'documentsui') {
   let result
   await expect
     .poll(
       () => {
         const tree = nodes()
-        result = tree.find((n) => n.package?.includes('documentsui') && match(n))
+        result = tree.find((n) => n.package?.includes(packagePart) && match(n))
         if (!result)
           report.lastPicker = tree
             .filter((n) => n.package?.includes('documentsui'))
@@ -103,7 +112,7 @@ async function save(page, ext, cancel = false) {
   }
   await downloads()
   await writeFile(
-    path.join(directory, 'core08-' + mode + '-system-save-' + ext + '.png'),
+    path.join(directory, prefix + '-' + mode + '-system-save-' + ext + '.png'),
     adb('exec-out', 'screencap', '-p'),
   )
   tap(await systemNode((n) => /^(SAVE|Save)$/i.test(n.text) && n.enabled === 'true'))
@@ -123,6 +132,32 @@ async function save(page, ext, cancel = false) {
   })
   return bytes
 }
+async function openFile(page, name) {
+  assert.ok(['core08-ledger.json', 'core07-plans.json'].includes(name))
+  adb('push', path.join(transfer, name), '/sdcard/Download/' + name)
+  const received = adb('exec-out', 'cat', '/sdcard/Download/' + name)
+  assert.deepEqual(received, await readFile(path.join(transfer, name)))
+  report.input = { name: name, bytes: received.length, sha256: sha(received) }
+  shell(
+    'am',
+    'broadcast',
+    '-a',
+    'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
+    '-d',
+    'file:///sdcard/Download/' + name,
+  )
+  await page.getByRole('button', { name: '导入 JSON 备份', exact: true }).click()
+  await systemNode((n) => n.package.includes('documentsui'))
+  await downloads()
+  await writeFile(
+    path.join(directory, prefix + '-target-system-open.png'),
+    adb('exec-out', 'screencap', '-p'),
+  )
+  tap(await systemNode((n) => n.text === name))
+  const dialog = page.getByRole('dialog', { name: '确认导入备份' })
+  await expect(dialog).toContainText('SHA-256 完整性校验通过')
+  return dialog
+}
 function ledger(json) {
   const { format, version, profile, scope, schemaVersion, entities, details, cups, restorations } = json
   assert.equal(version, 4)
@@ -139,7 +174,25 @@ try {
   stage('cold-launch-dedicated-guest')
   shell('am', 'force-stop', pkg)
   let page = await start()
-  if (mode === 'source') {
+  if (mode.endsWith('-plans')) {
+    await androidPlans({
+      mode,
+      page,
+      start,
+      save,
+      openFile,
+      systemNode,
+      tap,
+      shell,
+      adb,
+      pkg,
+      directory,
+      transfer,
+      report,
+      stage,
+      sha,
+    })
+  } else if (mode === 'source') {
     stage('cancel-create-document')
     await save(page, 'json', true)
     stage('save-json-and-read-external-file')
@@ -157,25 +210,7 @@ try {
     await expect(page.getByRole('dialog')).toContainText('共 0 笔')
     await page.getByRole('button', { name: '取消', exact: true }).click()
     stage('pick-system-document')
-    adb('push', path.join(transfer, 'core08-ledger.json'), '/sdcard/Download/core08-ledger.json')
-    const received = adb('exec-out', 'cat', '/sdcard/Download/core08-ledger.json')
-    assert.deepEqual(received, await readFile(path.join(transfer, 'core08-ledger.json')))
-    report.input = { name: 'core08-ledger.json', bytes: received.length, sha256: sha(received) }
-    shell(
-      'am',
-      'broadcast',
-      '-a',
-      'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
-      '-d',
-      'file:///sdcard/Download/core08-ledger.json',
-    )
-    await page.getByRole('button', { name: '导入 JSON 备份', exact: true }).click()
-    await systemNode((n) => n.package.includes('documentsui'))
-    await downloads()
-    await writeFile(path.join(directory, 'core08-target-system-open.png'), adb('exec-out', 'screencap', '-p'))
-    tap(await systemNode((n) => n.text === 'core08-ledger.json'))
-    const dialog = page.getByRole('dialog', { name: '确认导入备份' })
-    await expect(dialog).toContainText('SHA-256 完整性校验通过')
+    const dialog = await openFile(page, 'core08-ledger.json')
     await writeFile(path.join(directory, 'core08-android-preview.png'), adb('exec-out', 'screencap', '-p'))
     await dialog.getByRole('button', { name: '确认导入', exact: true }).click()
     await expect(page.locator('.backup-center [role=status]')).toContainText('已保存本机恢复点')
@@ -198,6 +233,20 @@ try {
   report.status = 'PASS'
 } catch (error) {
   report.status = 'FAIL'
+  // Synthetic CI only. Capture the foreground package/activity and application error independently of UIAutomator.
+  report.focus = shell('dumpsys', 'window', 'windows')
+    .split('\n')
+    .filter((l) => l.includes('mCurrentFocus'))
+    .map((l) => l.match(/[a-z][a-z0-9._]+\/[.A-Za-z0-9_$]+/)?.[0] ?? 'unavailable')
+  if (activePage && !activePage.isClosed())
+    report.appStatus = await activePage
+      .locator('.backup-center [role=alert], .backup-center [role=status]')
+      .allTextContents()
+      .catch(() => [])
+  await writeFile(
+    path.join(directory, prefix + '-' + mode + '-failure.png'),
+    adb('exec-out', 'screencap', '-p'),
+  )
   report.error = String(error).slice(0, 500)
   throw error
 } finally {
@@ -206,7 +255,7 @@ try {
   } finally {
     await device.close()
     await writeFile(
-      path.join(directory, 'core08-android-' + mode + '.json'),
+      path.join(directory, prefix + '-android-' + mode + '.json'),
       JSON.stringify(report, null, 2) + '\n',
     )
   }
