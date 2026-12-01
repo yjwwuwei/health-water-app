@@ -318,6 +318,7 @@ export default function App() {
     })
   }
   function openEditor(draft: Editor) {
+    setNow(Date.now())
     editorRetry.current = undefined
     setEditPreview(undefined)
     setEditorError('')

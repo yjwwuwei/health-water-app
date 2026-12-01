@@ -40,7 +40,14 @@ test('seven-day rhythm preview cancels without writes and saves editable weekday
   await expect(dialog).toContainText(
     await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone),
   )
-  expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true)
+  const widths = await dialog.evaluate((d) => ({
+    content: d.scrollWidth,
+    viewport: d.clientWidth,
+    overflowing: [...d.querySelectorAll('*')]
+      .filter((el) => el.getBoundingClientRect().right > d.getBoundingClientRect().right)
+      .map((el) => [el.tagName, el.getAttribute('class'), Math.round(el.getBoundingClientRect().width)]),
+  }))
+  expect(widths.content, JSON.stringify(widths)).toBeLessThanOrEqual(widths.viewport)
   await heading.evaluate((element) => element.scrollIntoView({ block: 'start' }))
   await dialog.screenshot({ path: info.outputPath('rhythm-week-200.png') })
   const other = await context.newPage()

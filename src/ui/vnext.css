@@ -531,11 +531,26 @@
   white-space: normal;
 }
 
-.rhythm-settings button, .rhythm-window button { min-height: 2.75rem; }
+.rhythm-settings button {
+  min-height: 2.75rem;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.rhythm-settings .modal-content {
+  min-inline-size: 0;
+  padding-inline: clamp(12px, 4vw, 23px);
+}
 .rhythm-presets, .rhythm-days, .rhythm-times { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-.rhythm-window { margin: .7rem 0; min-width: 0; padding: .7rem; border: 1px solid var(--line, #9baaa8); border-radius: .75rem; }
+.rhythm-window { margin: .7rem 0; min-width: 0; padding: min(.7rem, 12px); border: 1px solid var(--line, #9baaa8); border-radius: .75rem; }
 .rhythm-days label { display: inline-flex; gap: .25rem; align-items: center; min-height: 2.75rem; }
 .rhythm-days input { width: 1.1rem; height: 1.1rem; }
-.rhythm-times label { display: grid; min-width: 0; }
+.rhythm-times label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 11rem;
+  min-inline-size: 0;
+}
+.rhythm-times input { min-inline-size: 0; max-inline-size: 100%; }
 .rhythm-preview { padding-inline-start: 1.6rem; overflow-wrap: anywhere; }
 .rhythm-preview li { margin-block: .5rem; }
