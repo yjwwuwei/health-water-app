@@ -86,6 +86,13 @@ wait_for_device_stage() {
   return 124
 }
 
+prepare_kvm() {
+  # A hosted runner can reset the device ACL when the last emulator exits.
+  sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+  test -r /dev/kvm && test -w /dev/kvm
+  "$emulator" -accel-check
+}
+
 mark install-system-image
 # A separate push runner received an invalid SDK ZIP before creating any AVD.
 # Keep the first failure and retry only SDK provisioning, never device assertions.
@@ -115,13 +122,12 @@ mark verify-avd
 test -s "$ANDROID_AVD_HOME/water-ci.ini"
 test -s "$ANDROID_AVD_HOME/water-ci.avd/config.ini"
 grep -Fxq water-ci "$evidence/avd-discovery.log"
-sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+prepare_kvm
 {
   echo "checkout=$(git rev-parse HEAD) image=$image serial=$ANDROID_SERIAL"
   printf 'emulator_revision='; sed -n 's/^Pkg.Revision *= *//p' "$ANDROID_HOME/emulator/source.properties"
   printf 'image_revision='; sed -n 's/^Pkg.Revision *= *//p' "$ANDROID_HOME/system-images/android-36/google_apis/x86_64/source.properties"
   adb version
-  "$emulator" -accel-check
   df -Pm "$HOME" | awk 'NR==2{print "available_MiB=" $4}'
   echo "launch=-avd water-ci -port 5582 -no-window -no-snapshot -no-audio -gpu swiftshader_indirect"
 } 2>&1 | sanitize | tee "$evidence/environment.log"
@@ -162,6 +168,8 @@ sanitize < "$raw" > "$evidence/source-emulator.log"
 raw="$RUNNER_TEMP/water-core08-target.log"
 avdmanager create avd -n water-core08-target -k "$image" --device pixel_5 --path "$ANDROID_AVD_HOME/water-core08-target.avd" </dev/null
 export ANDROID_SERIAL=emulator-5584
+mark core08-target-acceleration
+prepare_kvm > "$evidence/target-acceleration.log"
 "$emulator" -avd water-core08-target -port 5584 -no-window -no-snapshot -no-audio -gpu swiftshader_indirect >"$raw" 2>&1 &
 emu_pid=$!
 wait_for_device_stage adb-transport
