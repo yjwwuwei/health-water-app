@@ -16,6 +16,7 @@ import { Modal } from '../../ui/Modal'
 type SelectedFile = { name: string; raw: string; binding: ProfileBinding; preview: CheckedImport }
 export function BackupCenter({ today }: { today: string }) {
   const input = useRef<HTMLInputElement>(null)
+  const opener = useRef<HTMLElement | null>(null)
   const selectedOwner = useRef<Promise<ProfileBinding> | null>(null)
   const request = useRef(0)
   const [busy, setBusy] = useState(false),
@@ -79,6 +80,8 @@ export function BackupCenter({ today }: { today: string }) {
     setError('')
   }
   function choose() {
+    setError('')
+    setStatus('')
     selectedOwner.current = ledger.currentBinding('guest')
     void selectedOwner.current.catch(() => {})
     input.current?.click()
@@ -102,7 +105,14 @@ export function BackupCenter({ today }: { today: string }) {
   }
   const problem = error && <p role="alert">{error}</p>
   return (
-    <section className="card backup-center" aria-label="备份中心">
+    <section
+      className="card backup-center"
+      aria-label="备份中心"
+      onClickCapture={(e) => {
+        const el = e.target as HTMLElement
+        if (!el.closest('dialog') && el.closest('button')) opener.current = el.closest('button')
+      }}
+    >
       <h2>备份中心</h2>
       <h3>游客账本 JSON</h3>
       <p>
@@ -217,7 +227,7 @@ export function BackupCenter({ today }: { today: string }) {
       <p role="status">{status}</p>
       {!selected && !csv && !restore && problem}
       {selected && (
-        <Modal title="确认导入备份" onClose={dismiss}>
+        <Modal title="确认导入备份" onClose={dismiss} returnFocus={opener}>
           <p>
             {selected.name} · v{selected.preview.version} · 当前游客资料
             <br />
@@ -285,14 +295,15 @@ export function BackupCenter({ today }: { today: string }) {
         </Modal>
       )}
       {csv && (
-        <Modal title="确认导出 CSV" onClose={dismiss}>
+        <Modal title="确认导出 CSV" onClose={dismiss} returnFocus={opener}>
           <p>
             {range ? start + ' 至 ' + end : '全部有效记录'} · 共 {csv.count} 笔
             {csv.count ? ' · 实际日期 ' + csv.first + ' 至 ' + csv.last : ''}
           </p>
           <p>
             字段含记录 ID、类型、归属日期、UTC 发生时间、保存时区、容量
-            mL、饮品与杯型历史名称和来源。可疑公式前缀以单引号保护。
+            mL、饮品与杯型历史名称、来源和旧汇总原始 UTC 日期。内含旧云账号或邮箱的 ID
+            显示散列别名，可疑公式前缀以单引号保护。
           </p>
           {problem}
           <button disabled={busy} onClick={dismiss}>
@@ -316,7 +327,7 @@ export function BackupCenter({ today }: { today: string }) {
         </Modal>
       )}
       {restore && (
-        <Modal title="撤回这次导入" onClose={dismiss}>
+        <Modal title="撤回这次导入" onClose={dismiss} returnFocus={opener}>
           <p>
             将为 {restore.tombstone} 个导入新增项保留删除标记，恢复 {restore.previous} 项原值。本次涉及杯型{' '}
             {restore.point.cups} 只、关联 {restore.point.links} 个。

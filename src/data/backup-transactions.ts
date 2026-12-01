@@ -73,12 +73,10 @@ async function writeCups(tx: Writing, delta: Delta, undo = false) {
     if (cup) cups.set(cup.id, cup)
     else cups.delete(change.after.id)
   }
-  await tx
-    .objectStore('meta')
-    .put({
-      key: cupKey(owner),
-      value: [...cups.values()].sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id)),
-    })
+  await tx.objectStore('meta').put({
+    key: cupKey(owner),
+    value: [...cups.values()].sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id)),
+  })
 }
 export async function applyImport(
   tx: Writing,
@@ -89,6 +87,8 @@ export async function applyImport(
   const { command } = checked
   checkId(command.id)
   await checkBackupOwner(tx, command.binding)
+  if (((await tx.objectStore('meta').get('vnext:identity'))?.value ?? null) !== command.ledgerId)
+    throw new Error('账本标识已变化，请重新预览')
   const meta = tx.objectStore('meta'),
     key = importReceipt(command.id),
     signature = canonical(command)
@@ -151,8 +151,9 @@ async function readPoint(tx: Reading, binding: ProfileBinding, id: string) {
     )
     const byId = new Map(delta.rows.map((r) => [r.after.entity.id, r]))
     const occupied = new Set(state.links.flatMap((l) => [l.originalId, l.entityId]))
+    const existingOriginals = new Set(state.links.map((l) => l.originalId))
     for (const copy of copies) {
-      if (state.links.some((l) => l.originalId === copy.originalId) && !removingLinks.has(copy.originalId))
+      if (existingOriginals.has(copy.originalId) && !removingLinks.has(copy.originalId))
         throw new Error('原记录已有恢复关联，无法撤回整批')
       if (
         occupied.has(copy.entityId) ||

@@ -220,6 +220,7 @@ export function parseLocalBackup(raw: string): LocalBackup {
     if (
       snapshot &&
       (snapshot.version !== 1 ||
+        typeof snapshot.label !== 'string' ||
         snapshot.id !== detail.beverage ||
         snapshot.caffeineMg !== null ||
         snapshot.sugarG !== null ||

@@ -10,6 +10,7 @@ export interface ImportCommand {
   binding: ProfileBinding
   policy: ImportPolicy
   digest: string
+  ledgerId: string | null
 }
 export interface CheckedImport extends ImportPreview {
   command: ImportCommand

@@ -7,10 +7,12 @@ import type { CheckedImport } from '../../core/backup'
 export function RecoveryPanel({ retry }: { retry: () => void }) {
   const [backup, setBackup] = useState<{ raw: string; preview: CheckedImport }>()
   const [error, setError] = useState(''),
+    [status, setStatus] = useState(''),
     [busy, setBusy] = useState(false)
   async function run(action: () => Promise<unknown>) {
     setBusy(true)
     setError('')
+    setStatus('')
     try {
       await action()
     } catch (e) {
@@ -25,7 +27,9 @@ export function RecoveryPanel({ retry }: { retry: () => void }) {
       <button
         disabled={busy}
         onClick={() =>
-          void run(async () => saveJson('喝水-待核对账本.json', await ledger.exportFile('guest')))
+          void run(async () =>
+            setStatus(await saveJson('喝水-待核对账本.json', await ledger.exportFile('guest'))),
+          )
         }
       >
         导出当前可读账本
@@ -70,6 +74,7 @@ export function RecoveryPanel({ retry }: { retry: () => void }) {
         </>
       )}
       {error && <p role="alert">{error}</p>}
+      {status && <p role="status">{status}</p>}
     </section>
   )
 }

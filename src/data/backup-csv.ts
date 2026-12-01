@@ -1,4 +1,4 @@
-import { backupRows, dateSpan, type CsvFile } from '../core/backup'
+import { backupRows, dateSpan, sha256, type CsvFile } from '../core/backup'
 import { positiveMl, validDate } from '../core/dates'
 import { beverageNames } from '../core/drink-contract'
 import { readDetails } from './local-details'
@@ -14,6 +14,7 @@ export const csvHeader = [
   '饮品历史名称',
   '杯型历史名称',
   '来源',
+  '旧汇总原始 UTC 日期',
 ] as const
 function textCell(text: string) {
   // Neutralize formula introducers even after Unicode whitespace, and leading control characters.
@@ -40,8 +41,10 @@ export async function buildCsv(tx: Reading, range?: { start: string; end: string
   for (const e of rows) {
     const entry = e.kind === 'entry' ? e : null,
       d = details.get(e.id)
+    const privateId = e.id.startsWith('legacy-cloud-') || /[^\s@]+@[^\s@]+\.[^\s@]+/.test(e.id)
+    const legacySource = e.kind === 'legacy' ? e.origin.split(':', 1)[0] : ''
     const cells = [
-      e.id,
+      privateId ? 'sha256-' + (await sha256(e.id)) : e.id,
       entry ? '逐笔' : '旧 UTC 日汇总',
       e.date,
       entry ? new Date(entry.occurredAt).toISOString() : '',
@@ -49,7 +52,9 @@ export async function buildCsv(tx: Reading, range?: { start: string; end: string
       positiveMl(e.amountMl),
       d?.beverageSnapshot?.label ?? (d ? beverageNames[d.beverage] : ''),
       d?.cup?.label ?? '',
-      entry?.source ?? (e.kind === 'legacy' ? e.origin : ''),
+      entry?.source ??
+        (['v1-local-utc', 'v2-local-utc', 'v2-cloud-utc'].includes(legacySource) ? legacySource : ''),
+      e.kind === 'legacy' ? e.originalDate : '',
     ]
     lines.push(cells.map((v) => (typeof v === 'number' ? String(v) : textCell(v))).join(','))
   }

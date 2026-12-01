@@ -123,12 +123,12 @@ export class Repository implements RepositoryPort {
       /* Storage policies can independently disable this diagnostic. */
     }
   }
+  private async backupBinding(profile: Profile) {
+    if (profile !== 'guest') throw new Error('本地备份仅支持当前游客资料')
+    return this.setting<ProfileBinding>(this.bindingKey, { ownerProfileId: profile, profileGeneration: 0 })
+  }
   async previewRecoveryFile(raw: string) {
-    const binding = await this.setting<ProfileBinding>(this.bindingKey, {
-      ownerProfileId: 'guest',
-      profileGeneration: 0,
-    })
-    const preview = await this.prepareBackup(binding, raw, 'keep')
+    const preview = await this.prepareBackup(await this.backupBinding('guest'), raw, 'keep')
     if (preview.version !== 4) throw new Error('请选择完整 v4 备份')
     return preview
   }
@@ -225,7 +225,7 @@ export class Repository implements RepositoryPort {
         status: 'pending',
       })
     }
-    if (changedDates && e.kind !== 'goal') {
+    if (changedDates) {
       changedDates.add(e.date)
       if (before) changedDates.add(before.date)
       return
@@ -662,10 +662,13 @@ export class Repository implements RepositoryPort {
   async prepareBackup(binding: ProfileBinding, raw: string, policy: ImportPolicy): Promise<CheckedImport> {
     if (!this.localEdition || !['keep', 'replace'].includes(policy)) throw new Error('不支持此导入策略')
     const backup = await this.importSource(binding.ownerProfileId, raw)
-    const command = { id: crypto.randomUUID(), binding, policy, digest: await sha256(raw) }
+    const digest = await sha256(raw)
     const tx = (await this.db).transaction(stores, 'readonly')
     await checkBackupOwner(tx, binding)
-    return (await planImport(tx, backup, command)).preview
+    const ledgerId = (await tx.objectStore('meta').get('vnext:identity'))?.value ?? null
+    if (ledgerId !== null && typeof ledgerId !== 'string') throw new Error('账本标识异常')
+    return (await planImport(tx, backup, { id: crypto.randomUUID(), binding, policy, digest, ledgerId }))
+      .preview
   }
   async commitBackup(checked: CheckedImport, raw: string) {
     const { command } = checked
@@ -673,11 +676,25 @@ export class Repository implements RepositoryPort {
       throw new Error('不支持此导入策略')
     const backup = await this.importSource(command.binding.ownerProfileId, raw)
     if ((await sha256(raw)) !== command.digest) throw new Error('文件已变化，请重新预览')
+    return this.writeBackup((tx, put) => applyImport(tx, backup, checked, put))
+  }
+  private writeBackup<T>(action: (tx: Tx, put: (e: Entity) => Promise<void>) => Promise<T>) {
     return this.write(async (tx) => {
       const dates = new Set<string>()
-      const id = await applyImport(tx, backup, checked, (e) => this.put(tx, e, true, dates))
+      let firstGoal: string | undefined
+      const result = await action(tx, async (e) => {
+        if (e.kind === 'goal' && (!firstGoal || e.date < firstGoal)) firstGoal = e.date
+        await this.put(tx, e, true, dates)
+      })
+      if (firstGoal) {
+        const days = await tx
+          .objectStore('days')
+          .index('profile-date')
+          .getAll(IDBKeyRange.bound(['guest', firstGoal], ['guest', '\uffff']))
+        for (const day of days) dates.add(day.date)
+      }
       for (const date of dates) await this.recalculate(tx, 'guest', date)
-      return id
+      return result
     })
   }
   async importPoints(binding: ProfileBinding) {
@@ -692,11 +709,7 @@ export class Repository implements RepositoryPort {
   }
   async restoreImport(preview: RestoreImpact) {
     if (!this.localEdition) throw new Error('导入恢复点仅供本地版使用')
-    await this.write(async (tx) => {
-      const dates = new Set<string>()
-      await restorePoint(tx, preview, (e) => this.put(tx, e, true, dates))
-      for (const date of dates) await this.recalculate(tx, 'guest', date)
-    })
+    await this.writeBackup((tx, put) => restorePoint(tx, preview, put))
   }
   async exportCsv(binding: ProfileBinding, range?: { start: string; end: string }) {
     if (!this.localEdition) throw new Error('CSV 仅供本地版使用')
@@ -758,53 +771,35 @@ export class Repository implements RepositoryPort {
     this.emit()
   }
   async previewImport(profile: Profile, raw: string) {
+    if (this.localEdition) return this.prepareBackup(await this.backupBinding(profile), raw, 'keep')
     const backup = await this.importSource(profile, raw)
     const current = await this.all(profile)
     const byId = new Map(current.map((e) => [e.id, e]))
     const legacy = new Map(current.filter((e) => e.kind === 'legacy' && !e.deleted).map((e) => [e.date, e]))
     let added = 0,
       identical = 0,
-      enriched = 0,
       conflicts = 0
-    const savedCups = backup.version === 4 ? await this.cups(profile) : []
-    const cupConflicts =
-      backup.version === 4
-        ? backup.cups.filter((c) =>
-            savedCups.some(
-              (old) => old.id === c.id && JSON.stringify(validateCup(old)) !== JSON.stringify(c),
-            ),
-          ).length
-        : 0
-    const tx = (await this.db).transaction(stores, 'readonly')
-    const oldDetails = new Map(
-      (backup.version === 4 ? await readDetails(tx, current) : []).map((d) => [d.entityId, d]),
-    )
-    const importedDetails = new Map((backup.version === 4 ? backup.details : []).map((d) => [d.entityId, d]))
     for (const incoming of backup.entities) {
       const e = { ...incoming, profile }
       const existing = byId.get(e.id) ?? (e.kind === 'legacy' && !e.deleted ? legacy.get(e.date) : undefined)
       if (!existing) added++
-      else if (sameContent(existing, e)) {
-        const detail = importedDetails.get(e.id)
-        if (detail && !oldDetails.has(e.id)) enriched++
-        else if (!detail || JSON.stringify(oldDetails.get(e.id)) === JSON.stringify(detail)) identical++
-        else conflicts++
-      } else conflicts++
+      else if (sameContent(existing, e)) identical++
+      else conflicts++
     }
     return {
       added,
       identical,
-      enriched,
       conflicts,
       total: backup.entities.length,
-      cupCount: backup.version === 4 ? backup.cups.length : 0,
-      cupConflicts,
+      enriched: 0,
+      cupCount: 0,
+      cupConflicts: 0,
     }
   }
   async importBackup(profile: Profile, raw: string, conflict: 'keep' | 'replace', freezeLegacyUid?: string) {
     if (freezeLegacyUid && profile !== `user:${freezeLegacyUid}`) throw new Error('旧云迁移必须导入原账号')
     if (this.localEdition) {
-      const checked = await this.prepareBackup(await this.bindProfile(profile), raw, conflict)
+      const checked = await this.prepareBackup(await this.backupBinding(profile), raw, conflict)
       await this.commitBackup(checked, raw)
       return
     }

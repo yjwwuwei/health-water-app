@@ -170,7 +170,7 @@ export async function planImport(tx: Reading, backup: Backup | LocalBackup, comm
       : current
         ? {
             ...e,
-            version: current.entity.version + 1,
+          version: Math.max(current.entity.version + 1, e.version),
             updatedAt: Math.max(current.entity.updatedAt, e.updatedAt),
           }
         : e
