@@ -14,6 +14,8 @@ import { canonical, equal, importReceipt, type Reading } from './backup-plan'
 import { checkId } from './backup-transactions'
 import { cupKey, readCups } from './local-details'
 import { type WaterDB, stores } from './database'
+import { readPlans, dayAmounts } from './goal-plans'
+import { medicalHold } from '../core/plans'
 
 type Writer = IDBPTransaction<WaterDB, typeof stores, 'readwrite'>
 // Optional eligibility reads share the migration transaction to see concurrent writers in order.
@@ -87,6 +89,7 @@ export async function habitView(tx: Reading, binding: ProfileBinding): Promise<H
     goals(tx, date),
     tx.objectStore('meta').get('reminders'),
   ])
+  const [timeline, amounts] = await Promise.all([readPlans(tx, 'guest'), dayAmounts(tx, 'guest', date)])
   return {
     binding,
     ledgerId: s.ledgerId,
@@ -97,6 +100,10 @@ export async function habitView(tx: Reading, binding: ProfileBinding): Promise<H
     date,
     cups,
     ...plan,
+    planManaged: timeline.journal.length > 0,
+    medicalHold: medicalHold(timeline.plans, date),
+    goalRecordedMl: amounts.totalRecordedMl,
+    goalZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     remindersStored: Boolean(reminders),
     reminders: (reminders?.value as ReminderConfig | undefined) ?? DEFAULT_REMINDER,
   }
@@ -159,9 +166,18 @@ export async function saveHabit(
   if (expected !== 'finish' && expected !== step) throw new Error('入门步骤已变化，请重新查看')
   if (choice.kind === 'cup' || choice.kind === 'custom') await saveCup(tx, view, id, choice)
   if (choice.kind === 'goal') {
-    if (choice.date !== view.date || choice.date !== localDate())
+    if (
+      choice.date !== view.date ||
+      choice.date !== localDate() ||
+      view.goalZone !== Intl.DateTimeFormat().resolvedOptions().timeZone
+    )
       throw new Error('本地日期已变化，请重新确认生效日期')
     const plan = await goals(tx, choice.date)
+    if (
+      (await readPlans(tx, 'guest')).journal.length ||
+      (await dayAmounts(tx, 'guest', choice.date)).totalRecordedMl !== view.goalRecordedMl
+    )
+      throw new Error('计划或当天记录已变化，请重新确认')
     if (plan.goal || plan.goalTombstone || view.goal || view.goalTombstone)
       throw new Error('已有目标计划或同日删除记录，请到设置查看')
     await put({
@@ -176,6 +192,8 @@ export async function saveHabit(
     })
   }
   if (choice.kind === 'enable') {
+    if (medicalHold((await readPlans(tx, 'guest')).plans, localDate()))
+      throw new Error('医嘱计划已暂停普通提醒')
     const current = (await tx.objectStore('meta').get('reminders'))?.value as ReminderConfig | undefined
     if (!sameReminder(current ?? DEFAULT_REMINDER, view.reminders))
       throw new Error('提醒设置已变化，请重新确认')

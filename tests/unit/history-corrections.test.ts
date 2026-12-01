@@ -57,7 +57,7 @@ it('previews across leap/month boundaries without writes, then keeps ID, snapsho
       timeZone: 'Asia/Kathmandu',
     }),
   )
-  expect(plan.days).toEqual([
+  expect(plan.days.map(({ date, before, after, goal }) => ({ date, before, after, goal }))).toEqual([
     { date: '2024-02-29', before: 250, after: 0, goal: null },
     { date: '2024-03-01', before: 0, after: 250, goal: null },
   ])

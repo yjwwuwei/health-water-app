@@ -1,3 +1,5 @@
+import { PlanCenter } from './features/goals/PlanCenter'
+import { medicalHold, type GoalEvaluation, type TimelineItem, type PlanRevision } from './core/plans'
 import { RecoveryPanel } from './features/backup/RecoveryPanel'
 import { BackupCenter } from './features/backup/BackupCenter'
 import type { EditReceipt } from './application/repository-port'
@@ -73,6 +75,12 @@ export default function App() {
   const [message, setMessage] = useState(''),
     [editor, setEditor] = useState<Editor>(),
     [saving, setSaving] = useState(false)
+  const [planState, setPlanState] = useState<{ plans: TimelineItem[]; journal: PlanRevision[] }>({
+    plans: [],
+    journal: [],
+  })
+  const [currentEvaluation, setCurrentEvaluation] = useState<GoalEvaluation>()
+  const [selectedEvaluation, setSelectedEvaluation] = useState<GoalEvaluation>()
   const [poseEnabled, setPoseEnabled] = useState(false),
     [poseOpen, setPoseOpen] = useState(false)
   const [storedReminders, setReminders] = useState<ReminderConfig>(DEFAULT_REMINDER)
@@ -102,7 +110,7 @@ export default function App() {
   const { undo, setUndo, add, makeCommand, commitDrink } = useRecording(
     profile,
     today,
-    total,
+    currentEvaluation?.eligibleMl ?? total,
     binding,
     scope,
     setMessage,
@@ -153,24 +161,44 @@ export default function App() {
     const serial = ++request.current
     const p = profile
     const [start, end] = monthRange(`${month}-01`)
-    const [range, list, current, currentGoal, futureGoal, cfg, pose, boardCfg, cs, ds, templates] =
-      await Promise.all([
-        repo.days(p, start, end),
-        repo.entries(p, __VNEXT_ENABLED__ ? today : selectedDate),
-        repo.days(p, today, today),
-        repo.goal(p, today),
-        repo.goal(p, shiftDate(today, 1)),
-        repo.setting('reminders', DEFAULT_REMINDER),
-        repo.setting('poseEnabled', false),
-        repo.setting(`board:${p}`, { enabled: false, nickname: '' }),
-        repo.conflicts(p),
-        p === 'guest' ? repo.legacyDifferences() : [],
-        __VNEXT_ENABLED__ ? repo.cups(p) : [],
-      ])
+    const [
+      range,
+      list,
+      current,
+      currentGoal,
+      futureGoal,
+      cfg,
+      pose,
+      boardCfg,
+      cs,
+      ds,
+      templates,
+      policies,
+      currentEval,
+      selectedEval,
+    ] = await Promise.all([
+      repo.days(p, start, end),
+      repo.entries(p, __VNEXT_ENABLED__ ? today : selectedDate),
+      repo.days(p, today, today),
+      repo.goal(p, today),
+      repo.goal(p, shiftDate(today, 1)),
+      repo.setting('reminders', DEFAULT_REMINDER),
+      repo.setting('poseEnabled', false),
+      repo.setting(`board:${p}`, { enabled: false, nickname: '' }),
+      repo.conflicts(p),
+      p === 'guest' ? repo.legacyDifferences() : [],
+      __VNEXT_ENABLED__ ? repo.cups(p) : [],
+      __VNEXT_ENABLED__ ? repo.plans(p) : undefined,
+      __VNEXT_ENABLED__ ? repo.evaluateDay(p, today) : undefined,
+      __VNEXT_ENABLED__ ? repo.evaluateDay(p, selectedDate) : undefined,
+    ])
     if (serial !== request.current || p !== activeProfile.current) return
     setLoadedDay(p + today)
     setTodayRows(list)
     setCups(templates)
+    if (policies) setPlanState(policies)
+    setCurrentEvaluation(currentEval)
+    setSelectedEvaluation(selectedEval)
     setDays(range)
     if (!__VNEXT_ENABLED__) setEntries(list)
     setTotal(current[0]?.totalMl ?? 0)
@@ -244,7 +272,7 @@ export default function App() {
     storedReminders,
     profile,
     goal,
-    total,
+    currentEvaluation?.eligibleMl ?? total,
     today,
     resumeRevision,
   )
@@ -544,6 +572,8 @@ export default function App() {
             loaded={loadedDay === profile + today}
             total={total}
             goal={goal}
+            evaluation={currentEvaluation}
+            next={planState.plans.find((p) => p.date > today)}
             rows={todayRows}
             cups={cups}
             makeCommand={(cup, amount) => makeCommand(amount, { cup })}
@@ -688,6 +718,7 @@ export default function App() {
         )}
         {tab === 'history' && (
           <History
+            evaluation={selectedEvaluation}
             key={profile}
             profile={profile}
             {...{
@@ -705,44 +736,49 @@ export default function App() {
         )}
         {tab === 'settings' && (
           <>
-            <section className="card">
-              <p className="eyebrow">YOUR RHYTHM</p>
-              <h2 id="goal-settings" tabIndex={-1}>
-                每天的饮水目标
-              </h2>
-              <p className="muted">这是个人记录目标，可以按自己的情况调整。</p>
-              <form
-                className="inline-form"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void perform(
-                    () => repo.setGoal(profile, parseMl(goalInput), goal === null && !features.localEdition),
-                    goal === null && !features.localEdition ? '已设置目标' : '新目标将于明天生效',
-                  )
-                }}
-              >
-                <label>
-                  目标（ml）
-                  <input
-                    type="number"
-                    min="1"
-                    max="100000"
-                    step="1"
-                    required
-                    value={goalInput}
-                    onChange={(e) => setGoalInput(e.target.value)}
-                  />
-                </label>
-                <button className="primary">保存目标</button>
-              </form>
-              <p className="caption">
-                今天 {goal === null ? '未设置' : goal + ' mL'}
-                {nextGoal !== goal && nextGoal !== null
-                  ? ` · 明天起 ${nextGoal} ml`
-                  : ' · 修改从次日生效，历史保持原目标'}
-                {features.localEdition && ' · 新设置生效日期 ' + shiftDate(today, 1)}
-              </p>
-            </section>
+            {features.localEdition ? (
+              <PlanCenter today={today} evaluation={currentEvaluation} {...planState} />
+            ) : (
+              <section className="card">
+                <p className="eyebrow">YOUR RHYTHM</p>
+                <h2 id="goal-settings" tabIndex={-1}>
+                  每天的饮水目标
+                </h2>
+                <p className="muted">这是个人记录目标，可以按自己的情况调整。</p>
+                <form
+                  className="inline-form"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    void perform(
+                      () =>
+                        repo.setGoal(profile, parseMl(goalInput), goal === null && !features.localEdition),
+                      goal === null && !features.localEdition ? '已设置目标' : '新目标将于明天生效',
+                    )
+                  }}
+                >
+                  <label>
+                    目标（ml）
+                    <input
+                      type="number"
+                      min="1"
+                      max="100000"
+                      step="1"
+                      required
+                      value={goalInput}
+                      onChange={(e) => setGoalInput(e.target.value)}
+                    />
+                  </label>
+                  <button className="primary">保存目标</button>
+                </form>
+                <p className="caption">
+                  今天 {goal === null ? '未设置' : goal + ' mL'}
+                  {nextGoal !== goal && nextGoal !== null
+                    ? ` · 明天起 ${nextGoal} ml`
+                    : ' · 修改从次日生效，历史保持原目标'}
+                  {features.localEdition && ' · 新设置生效日期 ' + shiftDate(today, 1)}
+                </p>
+              </section>
+            )}
             <section className="card">
               <div className="section-heading">
                 <h2>温和的提醒</h2>
@@ -750,7 +786,7 @@ export default function App() {
                   <input
                     type="checkbox"
                     aria-label="开启饮水提醒"
-                    disabled={!features.reminders}
+                    disabled={!features.reminders || medicalHold(planState.plans, today)}
                     checked={reminders.enabled}
                     onChange={(e) =>
                       void perform(() => updateReminders({ ...reminders, enabled: e.target.checked }))
@@ -760,9 +796,11 @@ export default function App() {
                 </label>
               </div>
               <p className="muted">
-                {features.reminders
-                  ? '达标后今天不再提醒，明天自动恢复。系统节电可能使通知延迟。'
-                  : '后台提醒在 Android 安装版中提供。网页版可以继续记录和查看历史。'}
+                {medicalHold(planState.plans, today)
+                  ? '医嘱计划已暂停普通提醒，退出后需手动开启。'
+                  : features.reminders
+                    ? '达标后今天不再提醒，明天自动恢复。系统节电可能使通知延迟。'
+                    : '后台提醒在 Android 安装版中提供。网页版可以继续记录和查看历史。'}
               </p>
               <div className="reminder-fields">
                 <label>

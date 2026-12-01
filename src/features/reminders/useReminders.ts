@@ -15,12 +15,11 @@ async function authoritative() {
   if (!owner) throw new Error('尚未读取当前资料')
   const profile = owner.ownerProfileId,
     today = localDate()
-  const [config, goal, rows] = await Promise.all([
+  const [config, evaluation] = await Promise.all([
     repo.setting<ReminderConfig | null>('reminders', null),
-    repo.goal(profile, today),
-    repo.days(profile, today, today),
+    repo.evaluateDay(profile, today),
   ])
-  return { profile, config, day: goal !== null && (rows[0]?.totalMl ?? 0) >= goal ? today : '' }
+  return { profile, config, day: evaluation.reached ? today : '' }
 }
 export function useReminders(
   ready: boolean,
@@ -73,6 +72,7 @@ export function useReminders(
     await lockReminders(async () => {
       const current = await authoritative()
       const verify = async () => {
+        if (next.enabled && (await repo.medicalHold())) throw new Error('医嘱计划已暂停普通提醒')
         const b = await repo.currentBinding(profile)
         const stored = await repo.setting<ReminderConfig | null>('reminders', null)
         const previous = stored ?? (await reminderStatus()).config

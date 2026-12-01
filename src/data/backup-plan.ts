@@ -1,5 +1,13 @@
 import type { IDBPTransaction } from 'idb'
-import { dateSpan, type CheckedImport, type ImportCommand, type ImportPoint } from '../core/backup'
+import {
+  canonical,
+  equal,
+  dateSpan,
+  type CheckedImport,
+  type ImportCommand,
+  type ImportPoint,
+} from '../core/backup'
+export { canonical, equal } from '../core/backup'
 import {
   beverageNames,
   offsetMinutes,
@@ -8,6 +16,8 @@ import {
   type LocalBackup,
 } from '../core/drink-contract'
 import type { Backup, Entity } from '../core/types'
+import type { PlanBackup } from '../core/plan-backup'
+import { importPlans, type PlanChange } from './plan-import'
 import type { stores, WaterDB } from './database'
 import { cupKey, readCups, readDetails, readRecoveries, receiptKey } from './local-details'
 
@@ -15,7 +25,7 @@ export type Reading = IDBPTransaction<WaterDB, typeof stores, 'readonly' | 'read
 export type Link = { originalId: string; entityId: string }
 export type Fact = { entity: Entity; detail: EntryDetails | null }
 export type Pair<T> = { before: T | null; after: T }
-export type Delta = { rows: Pair<Fact>[]; cups: Pair<CupTemplate>[]; links: Link[] }
+export type Delta = { rows: Pair<Fact>[]; cups: Pair<CupTemplate>[]; links: Link[]; plans?: PlanChange[] }
 export type Watch = { ids: string[]; days: string[]; cups: string[]; commands: string[] }
 export interface ImportSnapshot {
   point: ImportPoint
@@ -26,18 +36,6 @@ export interface ImportSnapshot {
 export const pointKey = (id: string) => 'backup-import:guest:' + id
 export const pointPrefix = 'backup-index:guest:'
 export const importReceipt = (id: string) => 'backup-command:guest:' + id
-export function canonical(value: unknown): string {
-  return JSON.stringify(value, (_, v) =>
-    v && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(
-          Object.keys(v)
-            .sort()
-            .map((k) => [k, v[k]]),
-        )
-      : v,
-  )
-}
-export const equal = (a: unknown, b: unknown) => canonical(a) === canonical(b)
 const unique = (values: string[]) => [...new Set(values)].sort()
 
 export async function observe(tx: Reading, watch: Watch) {
@@ -103,8 +101,12 @@ function describeCup(c: CupTemplate) {
   ].join(' · ')
 }
 
-export async function planImport(tx: Reading, backup: Backup | LocalBackup, command: ImportCommand) {
-  const full = backup.version === 4 ? backup : undefined
+export async function planImport(
+  tx: Reading,
+  backup: Backup | LocalBackup | PlanBackup,
+  command: ImportCommand,
+) {
+  const full = backup.version !== 3 ? backup : undefined
   const detailById = new Map(full?.details.map((d) => [d.entityId, d]))
   const watch: Watch = {
     ids: backup.entities.map((e) => e.id),
@@ -262,5 +264,19 @@ export async function planImport(tx: Reading, backup: Backup | LocalBackup, comm
   }
   preview.links = delta.links.length
   preview.changed = delta.rows.length + delta.cups.length + delta.links.length
+  const policies = await importPlans(tx, backup.version === 5 ? backup.planRevisions : [], delta.rows)
+  preview.guard += canonical(policies.guard)
+  if (policies.hold) preview.hold = true
+  if (policies.changes.length) {
+    delta.plans = policies.changes
+    preview.planCount = policies.changes.length
+    preview.changed += policies.changes.length
+    for (const change of policies.changes) {
+      const p = change.after.at(-1)!
+      difference(
+        p.date + ' · 计划 ' + p.id + ' · 修订 ' + p.revision + (p.deleted ? ' · 已取消' : ' · ' + p.mode),
+      )
+    }
+  }
   return { preview, delta }
 }

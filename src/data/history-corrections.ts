@@ -1,3 +1,5 @@
+import { countAmount, emptyAmounts, evaluate, type Amounts } from '../core/plans'
+import { dayAmounts, readPlans } from './goal-plans'
 import type { IDBPTransaction } from 'idb'
 import { offsetMinutes, type EntryDetails } from '../core/drink-contract'
 import {
@@ -80,11 +82,7 @@ export async function updateDetailOffset(tx: Writing, entry: DrinkEntry, details
     value: { ...details, utcOffsetMinutes: offsetMinutes(entry.occurredAt, entry.timeZone) },
   })
 }
-export async function prepareHistory(
-  tx: Reading,
-  command: HistoryCommand,
-  goalOn: (day: string) => Promise<number | null>,
-): Promise<HistoryPreview> {
+export async function prepareHistory(tx: Reading, command: HistoryCommand): Promise<HistoryPreview> {
   const { action, binding } = command,
     profile = binding.ownerProfileId
   const plan: HistoryPreview = { command, changes: [], days: [], problems: [] }
@@ -152,15 +150,33 @@ export async function prepareHistory(
       plan.problems.push(label + '：' + (error instanceof Error ? error.message : '时间无效'))
     }
   }
-  const deltas = new Map<string, number>()
-  for (const { before, after } of plan.changes) {
-    deltas.set(before.date, (deltas.get(before.date) ?? 0) - before.amountMl)
-    deltas.set(after.date, (deltas.get(after.date) ?? 0) + after.amountMl)
+  const deltas = new Map<string, Amounts>()
+  for (const { before, after, details } of plan.changes) {
+    for (const [date, ml] of [
+      [before.date, -before.amountMl],
+      [after.date, after.amountMl],
+    ] as const) {
+      const sum = deltas.get(date) ?? emptyAmounts()
+      countAmount(sum, ml, details?.beverage)
+      deltas.set(date, sum)
+    }
   }
+  const { plans } = await readPlans(tx, profile)
   for (const [date, delta] of [...deltas].sort(([a], [b]) => a.localeCompare(b))) {
-    const day = await tx.objectStore('days').get(profile + '|' + date)
-    const before = day?.totalMl ?? 0
-    plan.days.push({ date, before, after: before + delta, goal: await goalOn(date) })
+    const past = await dayAmounts(tx, profile, date)
+    const before = evaluate(plans, date, past),
+      after = evaluate(plans, date, {
+        totalRecordedMl: past.totalRecordedMl + delta.totalRecordedMl,
+        waterMl: past.waterMl + delta.waterMl,
+        unknownMl: past.unknownMl + delta.unknownMl,
+      })
+    plan.days.push({
+      date,
+      before: before.totalRecordedMl,
+      after: after.totalRecordedMl,
+      goal: before.goalMl,
+      evaluations: { before, after },
+    })
   }
   return plan
 }

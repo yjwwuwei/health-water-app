@@ -31,7 +31,7 @@ export function useRecording(
       if (
         day?.goalMl &&
         total < day.goalMl &&
-        day.totalMl >= day.goalMl &&
+        (day.evaluation ? day.evaluation.reached : day.totalMl >= day.goalMl) &&
         epoch === scope.current &&
         (await repo.claimCelebration(profile, today)) &&
         epoch === scope.current

@@ -506,3 +506,27 @@
   align-items: center;
   gap: 0.6rem;
 }
+.plan-center form,
+.plan-center form label {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.plan-center form {
+  gap: 0.85rem;
+}
+.plan-center input,
+.plan-center select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font: inherit;
+}
+.plan-center li {
+  margin-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.plan-center button {
+  white-space: normal;
+}

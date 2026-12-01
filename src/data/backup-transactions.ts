@@ -2,6 +2,9 @@ import type { IDBPTransaction } from 'idb'
 import type { CheckedImport, ImportPoint, RestoreImpact } from '../core/backup'
 import type { LocalBackup, ProfileBinding } from '../core/drink-contract'
 import type { Backup, Entity } from '../core/types'
+import type { PlanBackup } from '../core/plan-backup'
+import { appendImportPlans, restorePlans } from './plan-import'
+import { readJournal, writeJournal } from './goal-plans'
 import type { WaterDB, stores } from './database'
 import {
   canonical,
@@ -79,7 +82,7 @@ async function writeCups(tx: Writing, delta: Delta, undo = false) {
 }
 export async function applyImport(
   tx: Writing,
-  backup: Backup | LocalBackup,
+  backup: Backup | LocalBackup | PlanBackup,
   checked: CheckedImport,
   put: Put,
 ) {
@@ -108,6 +111,7 @@ export async function applyImport(
       cups: delta.cups.length,
       links: delta.links.length,
       restored: false,
+      ...(delta.plans?.length ? { plans: delta.plans.length } : {}),
     }
     const watch = affected(delta)
     const copies = delta.rows
@@ -121,6 +125,7 @@ export async function applyImport(
     await tx
       .objectStore('backups')
       .add({ id: pointKey(pointId), createdAt: point.createdAt, payload: snapshot })
+    await appendImportPlans(tx, delta.plans ?? [])
     for (const row of delta.rows) await writeFact(tx, put, row.before, row.after)
     await writeCups(tx, delta)
     for (const link of delta.links) await meta.put({ key: recoveryKey(owner, link.originalId), value: link })
@@ -176,6 +181,7 @@ async function readPoint(tx: Reading, binding: ProfileBinding, id: string) {
     previous: delta.rows.filter((r) => r.before && !(r.after.entity.deleted && !r.before.entity.deleted))
       .length,
   }
+  if (!point.restored && (await restorePlans(tx, delta.plans ?? [])).hold) impact.hold = true
   return { snapshot, impact }
 }
 export async function previewRestore(tx: Reading, binding: ProfileBinding, id: string) {
@@ -206,6 +212,10 @@ export async function restorePoint(tx: Writing, preview: RestoreImpact, put: Put
     } else if (!e.deleted) await put({ ...e, deleted: true, version: e.version + 1, updatedAt: now })
   }
   await writeCups(tx, delta, true)
+  if (delta.plans?.length) {
+    const { revisions } = await restorePlans(tx, delta.plans)
+    if (revisions.length) await writeJournal(tx, [...(await readJournal(tx)), ...revisions])
+  }
   return {
     value: undefined,
     finish: () =>
