@@ -216,22 +216,50 @@ it.each(['snapshot', 'second entity', 'receipt'])(
     }
   },
 )
-it.each(['edit', 'delete', 'detail'])('refuses whole-snapshot restoration after a later %s', async (kind) => {
+it('aborts the strict transaction on an asynchronously rejected IDB request after the snapshot and first entity', async () => {
   const one = await record(),
     two = await record()
-  const plan = await a.previewHistory(cmd({ kind: 'shift', targets: [target(one), target(two)], days: -1 }))
-  await a.commitHistory(plan)
-  const restore = await a.previewHistory(cmd({ kind: 'restore', snapshotId: plan.command.id }))
-  if (kind === 'edit') await b.edit('guest', one, 270)
-  else if (kind === 'delete') await b.remove('guest', one)
-  else {
-    const db = await b.db
-    await db.delete('meta', detailKey('guest', one))
-  }
-  const old = await state()
-  await expect(a.commitHistory(restore)).rejects.toThrow()
+  const plan = await a.previewHistory(cmd({ kind: 'shift', targets: [target(one), target(two)], days: 1 }))
+  const old = await state(),
+    put = IDBObjectStore.prototype.put
+  let entities = 0
+  const fault = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+    this: IDBObjectStore,
+    value,
+    key,
+  ) {
+    if (this.name === 'entities' && ++entities === 2) return this.add(value)
+    return key === undefined ? put.call(this, value) : put.call(this, value, key)
+  })
+  await expect(a.commitHistory(plan)).rejects.toMatchObject({ name: 'ConstraintError' })
+  fault.mockRestore()
   expect(await state()).toEqual(old)
+  await b.commitHistory(plan)
+  expect(await a.entries('guest', '2024-03-01')).toHaveLength(2)
 })
+it.each(['edit', 'delete', 'detail', 'source'])(
+  'refuses whole-snapshot restoration after a later %s',
+  async (kind) => {
+    const one = await record(),
+      two = await record()
+    const plan = await a.previewHistory(cmd({ kind: 'shift', targets: [target(one), target(two)], days: -1 }))
+    await a.commitHistory(plan)
+    const restore = await a.previewHistory(cmd({ kind: 'restore', snapshotId: plan.command.id }))
+    if (kind === 'edit') await b.edit('guest', one, 270)
+    else if (kind === 'delete') await b.remove('guest', one)
+    else if (kind === 'source') {
+      const db = await b.db
+      const latest = (await db.get('entities', ['guest', one])) as DrinkEntry
+      await db.put('entities', { ...latest, source: 'pose' })
+    } else {
+      const db = await b.db
+      await db.delete('meta', detailKey('guest', one))
+    }
+    const old = await state()
+    await expect(a.commitHistory(restore)).rejects.toThrow()
+    expect(await state()).toEqual(old)
+  },
+)
 it('pages by profile/date without dropping equal-date keys; frozen labels, unknown fields and literal search do not write', async () => {
   const id = await record()
   const db = await a.db

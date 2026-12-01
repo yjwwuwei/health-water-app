@@ -75,12 +75,10 @@ export async function writeHistorySnapshot(tx: Writing, plan: HistoryPreview, no
 }
 export async function updateDetailOffset(tx: Writing, entry: DrinkEntry, details?: EntryDetails) {
   if (!details) return
-  await tx
-    .objectStore('meta')
-    .put({
-      key: detailKey(entry.profile, entry.id),
-      value: { ...details, utcOffsetMinutes: offsetMinutes(entry.occurredAt, entry.timeZone) },
-    })
+  await tx.objectStore('meta').put({
+    key: detailKey(entry.profile, entry.id),
+    value: { ...details, utcOffsetMinutes: offsetMinutes(entry.occurredAt, entry.timeZone) },
+  })
 }
 export async function prepareHistory(
   tx: Reading,
@@ -137,6 +135,8 @@ export async function prepareHistory(
         }
         if (
           JSON.stringify(expected) !== JSON.stringify(details) ||
+          before.source !== previous.before.source ||
+          before.updatedAt !== original!.info.createdAt ||
           before.date !== previous.after.date ||
           before.timeZone !== previous.after.timeZone ||
           before.occurredAt !== previous.after.occurredAt ||

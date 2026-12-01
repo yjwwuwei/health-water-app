@@ -43,7 +43,18 @@ export async function historyDeviceJourney(
     const e = (await activeEntries(p)).find((row) => row.id === original.id)
     return e && { id: e.id, amountMl: e.amountMl, date: e.date, version: e.version }
   }
-  const want = (date: string, version: number) => ({ id: original.id, amountMl: 100, date, version })
+  const checkpoints: { id: string; amountMl: number; date: string; version: number }[] = []
+  async function verify(date: string, version: number) {
+    const expected = { id: original.id, amountMl: 100, date, version }
+    let observed: Awaited<ReturnType<typeof relevant>>
+    await expect
+      .poll(async () => {
+        observed = await relevant(page)
+        return observed
+      })
+      .toEqual(expected)
+    checkpoints.push(observed!)
+  }
   await page.getByRole('button', { name: '查看历史 →' }).click()
   await page.getByLabel('查询范围').selectOption('month')
   await page.getByLabel('筛选饮品').selectOption('water')
@@ -64,22 +75,22 @@ export async function historyDeviceJourney(
   await expect(impact).toContainText('-100 mL')
   await expect(impact).toContainText('+100 mL')
   await expect(page.getByRole('heading', { name: '逐笔变化' })).toBeFocused()
-  expect(await relevant(page)).toEqual(want(original.date, 1))
+  await verify(original.date, 1)
   await capture('cross-day', page)
   await page.getByRole('button', { name: '确认保存' }).click()
-  await expect.poll(() => relevant(page)).toEqual(want(yesterday, 2))
+  await verify(yesterday, 2)
   await page.getByRole('button', { name: '撤销本次编辑' }).click()
-  await expect.poll(() => relevant(page)).toEqual(want(original.date, 3))
+  await verify(original.date, 3)
   await page.getByLabel('查询范围').selectOption('day')
   await page.getByRole('checkbox', { name: new RegExp(original.date + ' 100 毫升') }).check()
   await page.getByRole('button', { name: '批量日期纠错（1）' }).click()
   await page.getByRole('button', { name: '查看影响' }).click()
   await expect(page.locator('.history-preview')).toContainText(yesterday)
   await page.getByRole('button', { name: '确认纠错' }).click()
-  await expect.poll(() => relevant(page)).toEqual(want(yesterday, 4))
+  await verify(yesterday, 4)
   page = await restart()
   await expect(page.getByText('离线 · 本地记录')).toBeVisible()
-  expect(await relevant(page)).toEqual(want(yesterday, 4))
+  await verify(yesterday, 4)
   await page.getByRole('button', { name: '查看历史 →' }).click()
   await page.getByLabel('查看日期').fill(yesterday)
   await expect(page.getByRole('checkbox', { name: new RegExp(yesterday + ' 100 毫升') })).toBeVisible()
@@ -89,20 +100,14 @@ export async function historyDeviceJourney(
   await expect(page.locator('.history-preview')).toContainText(original.date)
   await capture('restore', page)
   await page.getByRole('button', { name: '确认恢复' }).click()
-  await expect.poll(() => relevant(page)).toEqual(want(original.date, 5))
+  await verify(original.date, 5)
   await page.getByRole('button', { name: '回到今天' }).click()
   await page.getByLabel('查看日期').fill(original.date)
   await expect(page.getByRole('checkbox', { name: new RegExp(original.date + ' 100 毫升') })).toBeVisible()
   return {
     synthetic: true,
     sourceTimeZone: original.timeZone,
-    checkpoints: [
-      want(original.date, 1),
-      want(yesterday, 2),
-      want(original.date, 3),
-      want(yesterday, 4),
-      want(yesterday, 4),
-      want(original.date, 5),
-    ],
+    restartTimeZone: await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone),
+    checkpoints,
   }
 }

@@ -4,6 +4,12 @@ import os from 'node:os'
 import path from 'node:path'
 import { historyDeviceJourney } from '../../scripts/core06-device-journey'
 
+declare global {
+  interface Window {
+    historyReadProbe?: { count: number; restore(): void }
+  }
+}
+
 test('offline production history search, cross-day edit, undo, shift and cold snapshot restore', async ({
   baseURL,
 }, info) => {
@@ -69,6 +75,37 @@ test('visible failure and retry, empty versus filtered, accessible 200% keyboard
   await expect(page.getByText('这一天还没有记录')).toHaveCount(0)
   await page.getByRole('button', { name: '重试查询' }).click()
   await expect(page.locator('.query-summary')).toContainText('匹配 2 笔 · 筛选小计 350 mL')
+  // Once a page has loaded, typing, combining conditions and resetting must not touch IndexedDB.
+  await page.evaluate(() => {
+    const tx = IDBDatabase.prototype.transaction
+    const probe = {
+      count: 0,
+      restore: () => {
+        IDBDatabase.prototype.transaction = tx
+      },
+    }
+    window.historyReadProbe = probe
+    IDBDatabase.prototype.transaction = function (...args) {
+      probe.count++
+      return tx.apply(this, args)
+    }
+  })
+  await page.getByLabel('搜索历史名称').fill('日常马克杯')
+  await page.getByLabel('筛选来源').selectOption('manual')
+  await expect(page.locator('.query-summary')).toContainText('匹配 1 笔 · 筛选小计 250 mL')
+  await expect(page.getByText(/合计 350 ml/)).toBeVisible()
+  await page
+    .locator('section.card')
+    .filter({ has: page.locator('.history-search') })
+    .screenshot({ path: info.outputPath('core06-matches.png') })
+  await page.getByRole('button', { name: '重置筛选' }).click()
+  const reads = await page.evaluate(() => {
+    const probe = window.historyReadProbe!
+    probe.restore()
+    delete window.historyReadProbe
+    return probe.count
+  })
+  expect(reads).toBe(0)
   const box = page.getByRole('checkbox', { name: /100 毫升记录/ })
   await box.check()
   await page.getByLabel('搜索历史名称').fill('.*')
