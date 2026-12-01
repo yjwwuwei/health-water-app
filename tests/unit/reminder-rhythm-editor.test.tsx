@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ledger } from '../../src/app/services'
@@ -137,17 +137,42 @@ it.each(['reminderView', 'reminderStatus'] as const)(
   },
 )
 
+it('discards a late result when an edit was accepted before the busy state painted', async () => {
+  const { user, view, read, write } = await openEditor()
+  const gate = pending<ReminderView>()
+  read.mockReturnValueOnce(gate.promise)
+  const interval = screen.getByLabelText<HTMLSelectElement>('提醒间隔')
+  act(() => {
+    button('预览未来 7 天').click()
+    expect(interval.matches(':disabled')).toBe(false)
+    fireEvent.change(interval, { target: { value: '30' } })
+  })
+  await act(async () => {
+    gate.resolve(view)
+  })
+  expect(interval.value).toBe('30')
+  expect(confirm()).toBeNull()
+  expect(write).not.toHaveBeenCalled()
+  await user.click(button('预览未来 7 天'))
+  expect(firstDay()).toContain('09:00、09:30、10:00、10:30')
+})
+
 it('keeps the confirmed draft intact while its save is pending', async () => {
   const { user, write } = await openEditor()
   const gate = pending<void>()
   write.mockReturnValueOnce(gate.promise)
   await user.click(button('预览未来 7 天'))
-  await user.click(button('保存本机作息'))
-  expect(write).toHaveBeenCalledTimes(1)
+  const intervalField = screen.getByLabelText<HTMLSelectElement>('提醒间隔')
+  act(() => {
+    button('保存本机作息').click()
+    expect(intervalField.matches(':disabled')).toBe(false)
+    fireEvent.change(intervalField, { target: { value: '120' } })
+  })
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1))
   const editable = editableDuringWait()
   await attemptEdits(user)
   const start = group('清醒 1').getByLabelText<HTMLInputElement>('开始').value
-  const interval = screen.getByLabelText<HTMLSelectElement>('提醒间隔').value
+  const interval = intervalField.value
   await act(async () => {
     gate.resolve()
   })

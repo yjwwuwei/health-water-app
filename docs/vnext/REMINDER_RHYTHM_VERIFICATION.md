@@ -8,6 +8,18 @@
 | REM-02 | `bf1eb6c6b092dee7b3271bbbf0ee163e80ebe44f` | [作息编辑与预览](../../src/features/reminders/RhythmEditor.tsx) · [偏好、修订及七日摘要](../../src/data/reminder-rhythm.ts) |
 | REM-03 | `dd314b53124e4d95ed30ee5cb9f11ebb58c0e0e0` | [协调与回读](../../src/application/reminder-execution.ts) · [Android 执行](../../android/app/src/main/java/com/yjwwuwei/healthwater/RhythmAlarms.java) · [配置与失败恢复 ADR](../adr/0004-reminder-rhythm.md) |
 
+## RHY-R1
+
+Chat 在 `55a52c11101d60165f248accb76400091f027a24` 提出七日预览与保存草稿错配。Cloud 通过 Testing Library 挂载实际 RhythmEditor，用可控 Promise 分别暂停账本读取、原生状态读取和保存。账本及桥接在组件测试中受控，生产页面另行验证实际持久化。[主评审 6141762479](https://github.com/yjwwuwei/health-water-app/pull/17#pullrequestreview-6141762479) · [行内 RHY-R1](https://github.com/yjwwuwei/health-water-app/pull/17#discussion_r4762257558)
+
+| 检查 | 观察结果 |
+| --- | --- |
+| 旧实现 | 首个纯测试提交 `a2aee9d9ee4a2ebe065f0639c42a328590962c44` 在原源码上复现。用最终相同的六条测试再测评审 SHA，4 失败、2 通过。两个读取分别延迟时，屏幕都列出 09:00、10:00、11:00、12:00，保存实参却为 22:00 起、30 分钟。禁用绘制前的编辑可使旧确认重新出现，保存等待时的编辑会随对话框关闭而丢失。 |
+| 修正后组件 | `./node_modules/.bin/vitest run tests/unit/reminder-rhythm-editor.test.tsx --reporter=verbose`，6/6 通过。预览携带生成它的草稿对象，渲染确认和提交使用同一对象。测试覆盖预设、星期、起止、区间增删和间隔在读取及保存期间的禁用，另覆盖同批次编辑、重新预览、取消零写入和资料切换。[组件回归](../../tests/unit/reminder-rhythm-editor.test.tsx) |
+| 生产页面 | 离线编辑夜班和跨午夜静音，间隔改为 60 分钟。断言周一候选 22:00、23:00，周二从 01:00 起。保存后离线重开，逐项核对配置，并比较七行完整预览。新截图为 `rhythm-r1-reopened.png`。原跨窗口冲突、草稿保留、大字与焦点断言继续执行。[生产页面测试](../../tests/vnext/reminder-rhythm.spec.ts) |
+
+修正 HEAD、独立 push 和 PR 检出的 CI、设备及截图产物记在[本 PR 回交记录](https://github.com/yjwwuwei/health-water-app/pull/17)。以下八组保留首轮证据。
+
 ## 八组验收
 
 | 场景 | 已实现与可核查的证据 |

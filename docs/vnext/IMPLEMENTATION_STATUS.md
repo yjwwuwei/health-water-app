@@ -4,6 +4,8 @@
 
 从 `main@cf96a55492d7c61966016ba695f839412ac74d22` 按派工顺序实施。REM-01 提交了确定性决策和 TS/JVM 共享向量，REM-02 提交了工作日、休息日、夜班和多静音区间的本机编辑及七日预览，REM-03 将已提交的作息与 CORE-07 求值接入 Android 闹钟、通知动作和系统恢复。三项均交 Chat 评审。当前 16 项 done、3 项 review、45 项 planned。[派工 #16](https://github.com/yjwwuwei/health-water-app/issues/16) · [八组验收与证据](REMINDER_RHYTHM_VERIFICATION.md) · [配置与执行 ADR](../adr/0004-reminder-rhythm.md)
 
+RHY-R1 已在原 PR 追加组件修正和回归。旧版预览与保存错配已在实际挂载的组件上复现，修正后提交与确认使用同一份草稿。三项保持 review，等待 Chat 复评。[RHY-R1 红绿证据](REMINDER_RHYTHM_VERIFICATION.md#rhy-r1) · [行内意见](https://github.com/yjwwuwei/health-water-app/pull/17#discussion_r4762257558)
+
 ## CORE-07 · done
 
 PR #15 经 Chat 复评后以普通 merge 合入 main，真实提交为 `cf96a55492d7c61966016ba695f839412ac74d22`，评审 HEAD 为 `5128ad90bc2ffcb071978ee86f275da2c5787dfb`。合并后 main CI 的 Android、Web/Rules 及八个变体最终 10/10 成功。以下为合并前的回交记录。[复评 6134614030](https://github.com/yjwwuwei/health-water-app/pull/15#pullrequestreview-6134614030) · [main CI 46682722777](https://github.com/yjwwuwei/health-water-app/actions/runs/46682722777)

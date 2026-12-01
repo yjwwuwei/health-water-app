@@ -88,14 +88,17 @@ export function RhythmEditor({
   native: boolean
 }) {
   const trigger = useRef<HTMLButtonElement>(null)
+  const saving = useRef(false)
   const [base, setBase] = useState<{ view: ReminderView; config: ReminderConfig }>()
-  const [draft, setDraft] = useState<Rhythm>(() => scheduleOf(config)),
-    [interval, setInterval] = useState(config.intervalMinutes)
-  const [preview, setPreview] = useState<{
+  const [draft, setDraft] = useState(() => ({ rhythm: scheduleOf(config), interval: config.intervalMinutes }))
+  const { rhythm, interval } = draft
+  const [lastPreview, setLastPreview] = useState<{
     view: ReminderView
     id: string
+    draft: typeof draft
     week: ReturnType<typeof weekPreview>
   }>()
+  const preview = lastPreview?.draft === draft ? lastPreview : undefined
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -105,7 +108,7 @@ export function RhythmEditor({
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
       if (zone !== preview.view.zone || localDate(Date.now(), zone) !== preview.view.date) {
         setMessage('日期或时区已变化，请重新预览')
-        setPreview(undefined)
+        setLastPreview(undefined)
       }
     }
     const timer = window.setInterval(check, 15000)
@@ -121,9 +124,8 @@ export function RhythmEditor({
       const view = await ledger.reminderView(profile)
       const baseline = view.saved ?? (native ? (await reminderStatus()).config : config) ?? config
       validateRhythm(scheduleOf(baseline), baseline.intervalMinutes)
-      setDraft(structuredClone(scheduleOf(baseline)))
-      setInterval(baseline.intervalMinutes)
-      setPreview(undefined)
+      setDraft({ rhythm: structuredClone(scheduleOf(baseline)), interval: baseline.intervalMinutes })
+      setLastPreview(undefined)
       setMessage('')
       setNotice('')
       setBase({ view, config: baseline })
@@ -133,9 +135,9 @@ export function RhythmEditor({
       setBusy(false)
     }
   }
-  function change(next: Rhythm) {
-    setDraft(next)
-    setPreview(undefined)
+  function change(next: Rhythm, minutes = interval) {
+    if (saving.current) return
+    setDraft({ rhythm: next, interval: minutes })
     setMessage('')
   }
   async function inspect() {
@@ -147,18 +149,20 @@ export function RhythmEditor({
       if (view.facts.scope !== base.view.facts.scope || !equal(view.saved, base.view.saved))
         throw new Error('已保存的作息或资料有变化，请关闭后重新编辑')
       const history = native ? ((await reminderStatus()).history ?? emptyHistory) : emptyHistory
-      const week = weekPreview(view, draft, interval, now, history)
-      setPreview({ view, id: crypto.randomUUID(), week })
+      const week = weekPreview(view, rhythm, interval, now, history)
+      setLastPreview({ view, id: crypto.randomUUID(), draft, week })
       setMessage('')
     } catch (e) {
-      setPreview(undefined)
+      setLastPreview(undefined)
       setMessage(errorMessage(e))
     } finally {
       setBusy(false)
     }
   }
   async function save() {
-    if (!base || !preview) return
+    if (!base || !preview || saving.current) return
+    // Claim this draft before React paints the disabled controls.
+    saving.current = true
     setBusy(true)
     try {
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -167,19 +171,26 @@ export function RhythmEditor({
       await lockReminders(async () => {
         if (native && !preview.view.saved && !equal((await reminderStatus()).config, base.config))
           throw new Error('系统作息已变化，请重新打开设置')
-        await ledger.saveRhythm(preview.view, base.config, draft, interval, preview.id)
+        await ledger.saveRhythm(
+          preview.view,
+          base.config,
+          preview.draft.rhythm,
+          preview.draft.interval,
+          preview.id,
+        )
       })
       setNotice(native ? '本机作息已保存，执行状态见系统回读。' : '本机作息已保存。网页版仅提供预览。')
       setBase(undefined)
     } catch (e) {
       setMessage(errorMessage(e))
-      setPreview(undefined)
+      setLastPreview(undefined)
     } finally {
+      saving.current = false
       setBusy(false)
     }
   }
   const update = (kind: 'awake' | 'quiet', index: number, value: RhythmWindow) =>
-    change({ ...draft, [kind]: draft[kind].map((w, n) => (index === n ? value : w)) })
+    change({ ...rhythm, [kind]: rhythm[kind].map((w, n) => (index === n ? value : w)) })
   return (
     <div className="rhythm-settings">
       <p>
@@ -207,8 +218,11 @@ export function RhythmEditor({
             执行。跨午夜区间归开始的星期，饮水记录仍归原日期。
           </p>
           <div className="rhythm-presets">
-            <button onClick={() => change(dailyRhythm('09:00', '21:00'))}>每天一致</button>
+            <button disabled={busy} onClick={() => change(dailyRhythm('09:00', '21:00'))}>
+              每天一致
+            </button>
             <button
+              disabled={busy}
               onClick={() =>
                 change({
                   version: 1,
@@ -220,6 +234,7 @@ export function RhythmEditor({
               工作日与休息日
             </button>
             <button
+              disabled={busy}
               onClick={() =>
                 change({
                   version: 1,
@@ -236,8 +251,8 @@ export function RhythmEditor({
             return (
               <section key={kind}>
                 <h3>{label}区间</h3>
-                {draft[kind].map((w, index) => (
-                  <fieldset key={index} className="rhythm-window">
+                {rhythm[kind].map((w, index) => (
+                  <fieldset key={index} className="rhythm-window" disabled={busy}>
                     <legend>
                       {label} {index + 1}
                     </legend>
@@ -273,7 +288,7 @@ export function RhythmEditor({
                       ))}
                       <button
                         onClick={() =>
-                          change({ ...draft, [kind]: draft[kind].filter((_, n) => n !== index) })
+                          change({ ...rhythm, [kind]: rhythm[kind].filter((_, n) => n !== index) })
                         }
                       >
                         移除{label} {index + 1}
@@ -282,12 +297,12 @@ export function RhythmEditor({
                   </fieldset>
                 ))}
                 <button
-                  disabled={draft[kind].length >= 8}
+                  disabled={busy || rhythm[kind].length >= 8}
                   onClick={() =>
                     change({
-                      ...draft,
+                      ...rhythm,
                       [kind]: [
-                        ...draft[kind],
+                        ...rhythm[kind],
                         row(
                           weekdays,
                           kind === 'awake' ? '09:00' : '12:00',
@@ -304,13 +319,7 @@ export function RhythmEditor({
           })}
           <label>
             提醒间隔
-            <select
-              value={interval}
-              onChange={(e) => {
-                setInterval(Number(e.target.value))
-                setPreview(undefined)
-              }}
-            >
+            <select disabled={busy} value={interval} onChange={(e) => change(rhythm, Number(e.target.value))}>
               {[30, 60, 90, 120].map((n) => (
                 <option key={n} value={n}>
                   {n} 分钟
