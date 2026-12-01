@@ -97,6 +97,14 @@ export async function deviceRhythm({ page, launch, serial, directory, pkg, shell
         .toBe(true)
       info.osDelivery = 'PASS'
       info.deliveredAt = sent
+      const previousGeneration = number('generation')
+      setTime(slot - 60000)
+      await expect
+        .poll(() => number('generation') > previousGeneration && number('nextAt') > sent, { timeout: 15000 })
+        .toBe(true)
+      assert.equal(number('lastSentAt'), sent)
+      info.rollback = { generation: number('generation'), nextAt: number('nextAt'), lastSentAt: sent }
+      info.stages.push('wall clock rolled behind a real delivery and native rescheduled beyond it')
     } else info.osDelivery = 'NOT_OBSERVED_WITHIN_85_SECONDS'
     info.expectedAt = slot
     const generation = number('generation')

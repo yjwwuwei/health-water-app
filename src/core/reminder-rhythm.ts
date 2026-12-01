@@ -188,11 +188,12 @@ export function decideRhythm(i: RhythmInput): Decision {
   } catch {
     return result('suppress', 'VERSION')
   }
-  if (i.history.lastSentAt > i.now) return result('suppress', 'CLOCK')
+  const rolledBack = i.history.lastSentAt > i.now
   const today = localDate(i.now, i.zone),
-    current = slotReason(i, i.now, c)
+    current = rolledBack ? 'CLOCK' : slotReason(i, i.now, c)
   const e = i.event
   if (e) {
+    if (rolledBack) return result('suppress', 'CLOCK')
     if (e.id !== eventIdentity(i, e.at)) return result('suppress', 'OLD_EVENT')
     if (i.history.lastId === e.id || e.at <= i.history.lastSentAt) return result('suppress', 'DUPLICATE')
     if (i.now - e.at > 10 * 60000) return result('suppress', 'EXPIRED')
@@ -206,7 +207,7 @@ export function decideRhythm(i: RhythmInput): Decision {
   }
   for (let d = 0; d < 7; d++) {
     for (const at of candidates(i, c, shiftDate(today, d))) {
-      if (at > i.now && at >= i.history.snoozeAt && !slotReason(i, at, c))
+      if (at > Math.max(i.now, i.history.lastSentAt) && at >= i.history.snoozeAt && !slotReason(i, at, c))
         return result('defer', current ?? 'WAIT', at)
     }
   }

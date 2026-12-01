@@ -137,11 +137,13 @@ final class RhythmRule {
     } catch (IllegalArgumentException | JSONException invalid) {
       return stop("VERSION");
     }
-    if (history.getLong("lastSentAt") > now) return stop("CLOCK");
+    long lastSentAt = history.getLong("lastSentAt");
+    boolean rolledBack = lastSentAt > now;
     LocalDate today = local(now).toLocalDate();
-    String current = gate(now);
+    String current = rolledBack ? "CLOCK" : gate(now);
     JSONObject event = input.optJSONObject("event");
     if (event != null) {
+      if (rolledBack) return stop("CLOCK");
       long at = event.getLong("at");
       if (!event.getString("id").equals(id(at))) return stop("OLD_EVENT");
       if (history.getString("lastId").equals(id(at)) || at <= history.getLong("lastSentAt"))
@@ -156,7 +158,7 @@ final class RhythmRule {
     }
     for (int d = 0; d < 7; d++) {
       for (long at : candidates(today.plusDays(d))) {
-        if (at > now && at >= history.getLong("snoozeAt") && gate(at) == null)
+        if (at > Math.max(now, lastSentAt) && at >= history.getLong("snoozeAt") && gate(at) == null)
           return result("defer", current == null ? "WAIT" : current, at);
       }
     }

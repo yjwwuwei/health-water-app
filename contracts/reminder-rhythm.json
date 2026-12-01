@@ -210,6 +210,20 @@
         }
       },
       "expected": {
+        "action": "defer",
+        "reason": "CLOCK",
+        "nextAt": 1796036400000,
+        "eventId": "guest@1|7|UTC|1796036400000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "in-flight alarm after clock rollback",
+      "override": {
+        "history": { "lastSentAt": 1796032800000 },
+        "event": { "at": 1796029200000, "id": "guest@1|7|UTC|1796029200000" }
+      },
+      "expected": {
         "action": "suppress",
         "reason": "CLOCK",
         "nextAt": null,

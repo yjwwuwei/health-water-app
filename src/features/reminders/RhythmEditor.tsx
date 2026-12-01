@@ -64,7 +64,11 @@ function weekPreview(
     const remaining = Math.max(0, 4 - (history.countDay === date ? history.count : 0))
     for (const at of candidates(i, calendar, date)) {
       if (at <= now) continue
-      const reason = view.facts.hold ? 'MEDICAL' : slotReason(i, at, calendar)
+      const reason = view.facts.hold
+        ? 'MEDICAL'
+        : at <= history.lastSentAt
+          ? 'CLOCK'
+          : slotReason(i, at, calendar)
       if (reason) omitted.add(reasons[reason])
       else if (at < history.snoozeAt) omitted.add('等待稍后提醒')
       else if (visible.length >= remaining) omitted.add('预计超过当日四次上限')

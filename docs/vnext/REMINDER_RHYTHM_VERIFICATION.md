@@ -12,9 +12,9 @@
 
 | 场景 | 已实现与可核查的证据 |
 | --- | --- |
-| RHY-01 · A19/A20/A24 | 27 组固定输入同时比较操作、原因、代际、事件身份和完整下一时刻。覆盖医嘱、授权、渠道、已达标、未知、冷却、每日上限、无计划、未知版本、重复及过期。[TS 测试](../../tests/unit/reminder-rhythm.test.ts) · [JVM 测试](../../android/app/src/test/java/com/yjwwuwei/healthwater/RhythmContractTest.java) |
+| RHY-01 · A19/A20/A24 | 28 组固定输入同时比较操作、原因、代际、事件身份和完整下一时刻。覆盖医嘱、授权、渠道、已达标、未知、冷却、每日上限、无计划、未知版本、重复及过期。[TS 测试](../../tests/unit/reminder-rhythm.test.ts) · [JVM 测试](../../android/app/src/test/java/com/yjwwuwei/healthwater/RhythmContractTest.java) |
 | RHY-02 · A14/A20 | 生产页面实测工作日/休息日、午休、多窗口、跨午夜静音、取消预览、冲突时保留草稿和断网保存后重开。清醒和静音均以开始星期归属，每类最多八段。[生产页面场景](../../tests/vnext/reminder-rhythm.spec.ts) · [修订与幂等](../../tests/unit/reminder-preferences.test.ts) |
-| RHY-03 · A14/A22 | 共享向量覆盖纽约缺时与重时、Lord Howe 半小时缺时、加德满都年末、闰日、回拨及跨午夜重叠。以当地自然日求解，账目仍按记录日期查询。设备自动化单独观察时区广播和重启前后代际及下一时刻。[时间契约](../../contracts/reminder-rhythm.json) · [设备观察脚本](../../scripts/reminder-rhythm-device.mjs) |
+| RHY-03 · A14/A22 | 共享向量覆盖纽约缺时与重时、Lord Howe 半小时缺时、加德满都年末、闰日、回拨及跨午夜重叠。回拨期间拒绝在途旧事件，原生可独立安排超过既有投递时钟的下一次有效提醒。以当地自然日求解，账目仍按记录日期查询。设备自动化单独观察时区广播和重启前后代际及下一时刻。[时间契约](../../contracts/reminder-rhythm.json) · [设备观察脚本](../../scripts/reminder-rhythm-device.mjs) |
 | RHY-04 · A19/A20/A21/A24 | 设备 instrumentation 调用真实 Receiver，检查陈旧代际、旧稍后动作、重复、过期、静音、未知版本、原生写入屏障及实际通知对象。每次 OS 回调读取当前权限、渠道、作息与资料。注入回调和自然投递分别出证。[Receiver 测试](../../android/app/src/androidTest/java/com/yjwwuwei/healthwater/RhythmReceiverTest.java) |
 | RHY-05 · A19/A20 | 实际 Repository 写入 250 mL 白水和 200 mL 茶。白水口径触发冷却，已知饮品口径达到目标并顺延到次日。定向撤销后重算，详情导入、替换及撤回与 CORE-07 同一日期统计一致。原设备场景继续验证医嘱导入实际撤销 alarm 和离线重开。[目标与摘要测试](../../tests/unit/goal-plans.test.ts) · [Android 文件与医嘱场景](../../scripts/core08-android-files.mjs) |
 | RHY-06 · A19/A24 | 两个窗口用相同基线竞争，过期草稿被拒，命令重放幂等。故障注入涵盖 IDB、原生持久化、回读不一致、补偿失败及重开恢复。引导用例覆盖迟到授权。写账前使旧执行摘要静默，提交后才从账本重建。[协调故障](../../tests/unit/reminder-execution.test.ts) · [引导授权](../../tests/unit/onboarding-permission.test.tsx) |
@@ -34,7 +34,7 @@ Cloud 使用仓库 `.nvmrc` 的 Node 24 和现有 npm 锁文件。本轮为 Node
 | Firestore Rules | Cloud **BLOCKED_EXTERNAL**。固定版本模拟器 JAR 下载返回 HTTP 403，配置端口 8085 已被 Cloud 服务占用。独立 Actions 作业在隔离的 demo 模拟器中执行六项规则断言。 |
 | Android 完整设备矩阵 | Cloud **NOT_RUN**。由同一提交的 GitHub Actions 专用模拟器运行。人工 TalkBack、厂商真机、强停期间自然投递与正式签名覆盖升级均为 **NOT_RUN**。 |
 
-代码与设备用例冻结于 `49fdaf6269ea67a79d9a028506c536f8a5d3613e`。最终 PR 正文记录交接 HEAD、PR 合成检出、直接 push 与 PR 的 run/job、开发 APK 摘要及自然投递观察值。检查入口为 [分支 Actions](https://github.com/yjwwuwei/health-water-app/actions?query=branch%3Acodex%2Freminder-rhythm)。
+`de442175a54290fa5f55b9a93be6192db7392e59` 的 Cloud 和 Actions Web 回归均通过。后续补入回拨后的自动重排及第 28 组向量。最终 PR 正文记录此修正的完整交接及被测 HEAD、Cloud 实测数量、PR 合成检出、直接 push 与 PR 的 run/job、开发 APK 摘要及自然投递观察值。检查入口为 [分支 Actions](https://github.com/yjwwuwei/health-water-app/actions?query=branch%3Acodex%2Freminder-rhythm)。
 
 ## 合成截图
 

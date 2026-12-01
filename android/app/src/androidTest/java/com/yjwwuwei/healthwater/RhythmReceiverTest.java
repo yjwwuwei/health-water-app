@@ -121,6 +121,12 @@ public class RhythmReceiverTest {
     assertEquals(0, prefs.getInt("count", 0));
     assertEquals(0, prefs.getLong("lastSentAt", 0));
     assertEquals(0, notifications().getActiveNotifications().length);
+    long lastSend = System.currentTimeMillis() + 3600000L;
+    prefs.edit().putLong("lastSentAt", lastSend).commit();
+    new ReminderReceiver().onReceive(context, new Intent(Intent.ACTION_TIME_CHANGED));
+    assertEquals("CLOCK", prefs.getString("reason", ""));
+    assertTrue(prefs.getLong("nextAt", 0) > lastSend);
+    assertTrue(RhythmAlarms.armed(context));
   }
 
   // Model the already handed-off alarm. The receiver must consult its current snapshot.
