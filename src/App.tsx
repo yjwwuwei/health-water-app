@@ -3,6 +3,7 @@ import { BackupCenter } from './features/backup/BackupCenter'
 import type { EditReceipt } from './application/repository-port'
 import { CupManager } from './features/cups/CupManager'
 import { LocalToday } from './features/today/LocalToday'
+import { Onboarding } from './features/onboarding/Onboarding'
 import { useOnline } from './app/useOnline'
 import { resolveWallTime, wallTimeChoices, offsetLabel } from './core/wall-time'
 import {
@@ -50,6 +51,7 @@ export default function App() {
     [bootError, setBootError] = useState(''),
     [bootAttempt, setBootAttempt] = useState(0)
   const [needsRecovery, setNeedsRecovery] = useState(false)
+  const settingsFocus = useRef<'backup-import' | 'goal-settings' | undefined>(undefined)
   const [profile, setProfile] = useState<Profile>('guest'),
     [tab, setTab] = useState<Tab>('today'),
     [now, setNow] = useState(Date.now)
@@ -233,7 +235,7 @@ export default function App() {
   }, [])
   useAccount(ready, switchProfile, setMessage)
   const { reminderMessage, updateReminders } = useReminders(
-    ready,
+    ready && loadedDay === profile + today,
     reminders,
     profile,
     goal,
@@ -241,6 +243,32 @@ export default function App() {
     today,
     resumeRevision,
   )
+  useEffect(() => {
+    if (tab === 'settings' && settingsFocus.current) {
+      document.getElementById(settingsFocus.current)?.focus()
+      settingsFocus.current = undefined
+    }
+  }, [tab])
+  function showSetting(id: 'backup-import' | 'goal-settings') {
+    if (tab === 'settings') requestAnimationFrame(() => document.getElementById(id)?.focus())
+    else {
+      settingsFocus.current = id
+      setTab('settings')
+    }
+  }
+  function habits(location: 'today' | 'settings') {
+    return (
+      <Onboarding
+        location={location}
+        native={features.reminders}
+        backup={() => showSetting('backup-import')}
+        goalSettings={() => showSetting('goal-settings')}
+        enable={(view, id, active) =>
+          updateReminders({ ...view.reminders, enabled: true }, { view, id, active })
+        }
+      />
+    )
+  }
   async function perform(action: (isCurrent: () => boolean) => Promise<unknown>, success?: string) {
     const epoch = scope.current
     const isCurrent = () => epoch === scope.current
@@ -505,6 +533,7 @@ export default function App() {
         )}
         {tab === 'today' && features.localEdition && (
           <LocalToday
+            habits={habits('today')}
             notice={notice}
             loaded={loadedDay === profile + today}
             total={total}
@@ -672,7 +701,9 @@ export default function App() {
           <>
             <section className="card">
               <p className="eyebrow">YOUR RHYTHM</p>
-              <h2>每天的饮水目标</h2>
+              <h2 id="goal-settings" tabIndex={-1}>
+                每天的饮水目标
+              </h2>
               <p className="muted">这是个人记录目标，可以按自己的情况调整。</p>
               <form
                 className="inline-form"
@@ -805,7 +836,10 @@ export default function App() {
               <p className="muted">抬手做个小互动。手动记录一直可用，识别不验证真实饮水，画面不会上传。</p>
             </section>
             {features.localEdition ? (
-              <BackupCenter today={today} />
+              <>
+                <BackupCenter today={today} />
+                {habits('settings')}
+              </>
             ) : (
               <section className="card">
                 <h2>数据与备份</h2>

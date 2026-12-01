@@ -10,6 +10,7 @@ import { Drop } from '../../ui/Drop'
 
 type Row = Entity & { details?: EntryDetails }
 interface Props {
+  habits: React.ReactNode
   notice: React.ReactNode
   loaded: boolean
   total: number
@@ -26,6 +27,7 @@ interface Props {
   pose?: () => void
 }
 export function LocalToday({
+  habits,
   notice,
   loaded,
   total,
@@ -91,6 +93,7 @@ export function LocalToday({
       </section>
       <CupShelf {...{ cups, makeCommand, commit, manage, custom }} />
       {notice}
+      {habits}
       <section className="card timeline" aria-labelledby="timeline-title">
         <div className="section-heading">
           <h2 id="timeline-title">今天的时间线</h2>

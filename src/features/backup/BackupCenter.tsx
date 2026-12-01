@@ -133,7 +133,7 @@ export function BackupCenter({ today }: { today: string }) {
         >
           导出 JSON 备份
         </button>
-        <button disabled={busy} onClick={choose}>
+        <button id="backup-import" disabled={busy} onClick={choose}>
           导入 JSON 备份
         </button>
       </div>

@@ -73,7 +73,7 @@ export function CupShelf({ cups, makeCommand, commit, manage, custom }: Props) {
   return (
     <section className="card shelf" aria-labelledby="shelf-heading">
       <div className="section-heading">
-        <h2 id="shelf-heading">常用杯</h2>
+        <h2 id="shelf-heading" tabIndex={-1}>常用杯</h2>
         <button className="text-button" onClick={manage}>
           管理杯子
         </button>
