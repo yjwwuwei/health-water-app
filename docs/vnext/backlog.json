@@ -450,7 +450,7 @@
       "title": "目标政策与医嘱记录模式",
       "phase": "M1",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "review",
       "owner": "Codex",
       "depends_on": [
         "FND-03",
