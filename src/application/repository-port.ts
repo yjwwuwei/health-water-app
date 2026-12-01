@@ -1,0 +1,79 @@
+import type {
+  ProfileBinding,
+  RecordDrinkCommand,
+  CupTemplate,
+  EntryDetails,
+  LocalBackup,
+} from '../core/drink-contract'
+import type { Backup, Conflict, DaySummary, DrinkEntry, Entity, Profile, SyncOperation } from '../core/types'
+
+export interface SyncPort {
+  setting<T>(key: string, fallback: T): Promise<T>
+  pending(profile: Profile): Promise<SyncOperation[]>
+  receive(profile: Profile, page: Entity[], cursor: number): Promise<void>
+  markConflict(operation: SyncOperation, remote: Entity): Promise<void>
+  acknowledge(operation: SyncOperation, remote: Entity): Promise<void>
+}
+export interface ImportPreview {
+  added: number
+  identical: number
+  enriched?: number
+  conflicts: number
+  total: number
+  cupCount?: number
+  cupConflicts?: number
+}
+export interface EditReceipt {
+  before: Entity
+  afterVersion: number
+}
+export interface RepositoryPort extends SyncPort {
+  initialize(): Promise<void>
+  subscribe(listener: () => void): () => void
+  drainWrites(): Promise<void>
+  currentBinding(profile: Profile): Promise<ProfileBinding>
+  bindProfile(profile: Profile): Promise<ProfileBinding>
+  record(command: RecordDrinkCommand): Promise<string>
+  add(
+    profile: Profile,
+    amount: number,
+    time?: number,
+    source?: DrinkEntry['source'],
+    id?: string,
+  ): Promise<string>
+  edit(
+    profile: Profile,
+    id: string,
+    amount: number,
+    time?: number,
+    zone?: string,
+    expectedVersion?: number,
+  ): Promise<EditReceipt>
+  undoEdit(profile: Profile, receipt: EditReceipt): Promise<void>
+  remove(profile: Profile, id: string, expectedVersion?: number): Promise<number | null>
+  restoreDeleted(profile: Profile, id: string, deletedVersion: number): Promise<string>
+  goal(profile: Profile, date?: string): Promise<number | null>
+  setGoal(profile: Profile, amount: number, first?: boolean): Promise<void>
+  days(profile: Profile, start: string, end: string): Promise<DaySummary[]>
+  entries(profile: Profile, date: string): Promise<(Entity & { details?: EntryDetails })[]>
+  cups(profile: Profile): Promise<CupTemplate[]>
+  saveCup(profile: Profile, cup: CupTemplate): Promise<void>
+  exportFile(profile: Profile): Promise<Backup | (LocalBackup & { sha256: string })>
+  setSetting(key: string, value: unknown): Promise<void>
+  export(profile: Profile): Promise<Backup>
+  recoverLocalBackup(raw: string): Promise<void>
+  originalBackup(): Promise<unknown>
+  legacyDifferences(): Promise<string[]>
+  resolveLegacy(date: string, useLocalStorage: boolean): Promise<void>
+  previewImport(profile: Profile, raw: string): Promise<ImportPreview>
+  importBackup(
+    profile: Profile,
+    raw: string,
+    conflict: 'keep' | 'replace',
+    freezeLegacyUid?: string,
+  ): Promise<void>
+  conflicts(profile: Profile): Promise<Conflict[]>
+  resolveConflict(conflict: Conflict, keepLocal: boolean): Promise<void>
+  claimGuest(profile: Profile): Promise<void>
+  claimCelebration(profile: Profile, date: string): Promise<boolean>
+}

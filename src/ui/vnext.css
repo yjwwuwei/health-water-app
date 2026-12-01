@@ -1,0 +1,408 @@
+:root:has(.vnext) {
+  --surface: #ffffff;
+  --canvas: #f4f7f5;
+  --ink: #173c40;
+  --muted: #47666a;
+  --blue: #126a7d;
+  --soft: #e8f2ef;
+  --line: #cbdcd8;
+  --success: #286649;
+  --danger: #963d37;
+  --warning: #81511c;
+  --focus: #0a648f;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.vnext {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+.vnext :where(button, input:not([type='checkbox']), select) {
+  min-height: 48px;
+}
+.vnext :where(button, input, select):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.vnext button,
+.vnext input,
+.vnext select {
+  font-size: 1rem;
+}
+.vnext .section-heading {
+  flex-wrap: wrap;
+}
+.vnext .section-heading h2,
+.vnext h2 {
+  font-size: 1.12rem;
+}
+.vnext .muted,
+.vnext .caption,
+.vnext .record-detail span,
+.vnext .modal-content p {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.vnext .action-grid,
+.vnext .reminder-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.vnext .inline-form,
+.vnext .record-list li {
+  flex-wrap: wrap;
+}
+.vnext .inline-form label {
+  min-width: min(100%, 8rem);
+}
+.vnext .record-detail {
+  min-width: 5rem;
+}
+.vnext .danger,
+.vnext .error {
+  color: var(--danger);
+}
+.vnext .icon-button,
+.vnext .notice button {
+  min-width: 48px;
+}
+.vnext .switch {
+  min-width: 48px;
+  min-height: 48px;
+}
+.vnext .switch input {
+  width: 100%;
+  height: 100%;
+}
+.vnext .calendar,
+.vnext .calendar-labels {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.vnext .calendar button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vnext dialog {
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+.vnext .bottom-nav {
+  bottom: 0;
+  width: 100%;
+  border-radius: 0;
+  padding: 0.35rem max(8px, env(safe-area-inset-right)) max(0.35rem, env(safe-area-inset-bottom));
+  background: var(--surface);
+  backdrop-filter: none;
+}
+.vnext .bottom-nav button {
+  font-size: 0.875rem;
+  min-width: 0;
+  flex: 1;
+}
+.vnext .bottom-nav button[aria-current] {
+  background: var(--soft);
+}
+@media (min-width: 900px) {
+  .vnext {
+    max-width: 78rem;
+    padding-left: 13rem;
+    padding-right: 3rem;
+  }
+  .vnext .bottom-nav {
+    position: fixed;
+    top: 8rem;
+    bottom: auto;
+    left: max(1rem, calc((100vw - 76rem) / 2));
+    transform: none;
+    flex-direction: column;
+    width: 10rem;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    gap: 0.5rem;
+  }
+  .vnext .bottom-nav button {
+    flex-direction: row;
+    gap: 1rem;
+    padding: 0.8rem 1rem;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root:has(.vnext) {
+    --surface: #193236;
+    --canvas: #10272b;
+    --ink: #e7f4f0;
+    --muted: #b1ceca;
+    --blue: #8ed8e0;
+    --soft: #23464b;
+    --line: #406166;
+    --success: #a2dfbb;
+    --danger: #ffafa5;
+    --warning: #f1c48a;
+    --focus: #83dce6;
+  }
+}
+
+.cups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+  gap: 0.65rem;
+}
+.cup-tile {
+  padding: 0.85rem 0.55rem;
+  text-align: left;
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  background: var(--surface);
+  border-color: var(--line);
+}
+.cup-tile:hover {
+  background: var(--soft);
+  border-color: var(--blue);
+}
+.cup-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--blue);
+  margin-bottom: 0.35rem;
+}
+.cup-tile strong {
+  font-size: 1rem;
+}
+.cup-tile span,
+.cup-library p {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.cup-tile b {
+  color: var(--blue);
+  font-size: 0.95rem;
+  margin-top: 0.4rem;
+}
+.portion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0 0 0.75rem;
+}
+.portion button {
+  font-size: 0.82rem;
+  padding: 0 0.75rem;
+  border: 0;
+}
+.portion button[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--blue);
+  font-weight: 650;
+}
+.cup-library {
+  list-style: none;
+  padding: 0;
+}
+.cup-library li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding: 0.6rem 0;
+}
+.cup-library li > div {
+  flex: 1;
+  min-width: 5rem;
+}
+.cup-library button {
+  font-size: 0.8rem;
+  padding: 0.4rem 0.7rem;
+}
+.write-failure {
+  padding: 0.75rem;
+  border: 1px solid var(--warning);
+  border-radius: 0.7rem;
+  margin-top: 0.5rem;
+}
+
+.vnext .app-header {
+  height: 4.5rem;
+}
+.vnext .brand-mark {
+  background: var(--soft);
+  color: var(--blue);
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.vnext .page-heading {
+  padding: 1.4rem 0 0.85rem;
+}
+.vnext .page-heading .eyebrow {
+  font-size: 0.8rem;
+  margin-bottom: 0.18rem;
+}
+.vnext .page-heading h1 {
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+  letter-spacing: 0.01em;
+}
+.vnext .local-badge {
+  font-size: 0.8rem;
+  color: var(--success);
+  background: var(--soft);
+  border-color: var(--line);
+}
+.vnext .daily-overview {
+  --ring-fill: #b6e9da;
+  --ring-track: #497675;
+  background: linear-gradient(115deg, #164e53, #236366);
+  color: #f3fbf7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: 1.35rem;
+  padding: clamp(1.2rem, 4vw, 2.4rem);
+  margin-bottom: 1rem;
+  min-height: 12.5rem;
+}
+.vnext .daily-overview h2 {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #d6eae5;
+}
+.vnext .daily-overview .water-total {
+  margin: 0.8rem 0;
+  flex-wrap: wrap;
+}
+.vnext .daily-overview .water-total strong {
+  font-size: clamp(2.6rem, 7vw, 4.6rem);
+  letter-spacing: -0.045em;
+}
+.vnext .daily-overview .water-total span {
+  color: #dfefe9;
+  font-size: 1rem;
+}
+.vnext .daily-figures > p,
+.goal-link {
+  font-size: 0.85rem;
+  color: #e3f2ed;
+}
+.vnext .daily-figures .white-water {
+  font-size: 0.8rem;
+  color: #cee7dd;
+}
+.vnext .goal-link {
+  background: transparent;
+  color: #f3fbf7;
+  padding: 0;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+.daily-ring {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ring-track);
+  width: clamp(4.5rem, 20vw, 8rem);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  padding: 0.45rem;
+}
+.daily-ring > div {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.3rem;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #205b5d;
+  color: #daf4e9;
+}
+.vnext .card {
+  margin-bottom: 1rem;
+  padding: clamp(1rem, 3vw, 1.65rem);
+}
+.vnext .shelf .section-heading,
+.vnext .timeline .section-heading {
+  margin: 0;
+}
+.vnext .shelf .custom-add {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--blue);
+  font-weight: 600;
+}
+.timeline ol {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+.timeline li {
+  display: grid;
+  grid-template-columns: auto 0.6rem minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  align-items: center;
+  position: relative;
+  padding: 0.65rem 0;
+}
+.timeline .time {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.timeline-dot {
+  height: 0.5rem;
+  width: 0.5rem;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.timeline li > div small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.timeline li > b {
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+.timeline-empty {
+  font-size: 0.9rem;
+  color: var(--muted);
+  padding-top: 0.8rem;
+}
+.reminder-summary {
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem 0.2rem;
+  flex-wrap: wrap;
+}
+.vnext .reminder-summary h2 {
+  font-size: 1rem;
+}
+.reminder-summary p {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.vnext .notice {
+  flex-wrap: wrap;
+  color: var(--ink);
+}
+.vnext .notice .undo {
+  font-size: 0.9rem;
+  color: var(--blue);
+  text-decoration: underline;
+  margin-left: auto;
+}
+@media (max-width: 480px) {
+  .vnext .app-header {
+    height: 3.75rem;
+  }
+  .vnext .daily-overview {
+    min-height: 10rem;
+  }
+  .daily-ring {
+    width: 4.4rem;
+  }
+}

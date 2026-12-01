@@ -1,5 +1,28 @@
+import { RecoveryPanel } from './features/backup/RecoveryPanel'
+import type { EditReceipt } from './application/repository-port'
+import { CupManager } from './features/cups/CupManager'
+import { LocalToday } from './features/today/LocalToday'
+import { useOnline } from './app/useOnline'
+import { resolveWallTime, wallTimeChoices, offsetLabel } from './core/wall-time'
+import {
+  parseMl,
+  beverageNames,
+  type KnownBeverage,
+  type RecordDrinkCommand,
+  type EntryDetails,
+} from './core/drink-contract'
+import { Drop } from './ui/Drop'
+import { errorMessage, LedgerIdentityError } from './core/error'
+import { Navigation, type Tab } from './app/Navigation'
+import { useAccount } from './app/useAccount'
+import { History } from './features/history/History'
+import { inputTime, type Editor } from './features/record/editor'
+import { useRecording } from './features/record/useRecording'
+import { useReminders } from './features/reminders/useReminders'
+import { useBackupImport, type ImportTarget } from './features/backup/useBackupImport'
+import type { ProfileBinding, CupTemplate } from './core/drink-contract'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { dateRange, localDate, monthRange, shiftDate } from './core/dates'
+import { localDate, monthRange, shiftDate } from './core/dates'
 import {
   DEFAULT_REMINDER,
   type Conflict,
@@ -8,47 +31,31 @@ import {
   type Profile,
   type ReminderConfig,
 } from './core/types'
-import { repository as repo } from './data/repository'
+import { ledger as repo } from './app/services'
 import { readLegacy } from './data/migration'
-import { configureReminders, nativeAndroid, reminderStatus, requestNotifications } from './platform/reminders'
+import { capabilities } from './app/capabilities'
 import { saveJson } from './platform/files'
 import { Modal } from './ui/Modal'
 import { useSync } from './ui/useSync'
 import './styles.css'
+import './ui/vnext.css'
 const PoseCheckin = lazy(() => import('./ui/PoseCheckin'))
 const CloudPanel = lazy(() => import('./ui/CloudPanel'))
 const Leaderboard = lazy(() => import('./ui/Leaderboard'))
-type Tab = 'today' | 'history' | 'settings'
-type ImportTarget = { profile: Profile; epoch: number }
-type Editor = {
-  entity?: Entity
-  amount: string
-  time: string
-  originalTime?: string
-  source: 'manual' | 'pose'
-}
-function inputTime(time = Date.now()) {
-  const d = new Date(time)
-  return `${localDate(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
-function errorMessage(e: unknown) {
-  return e instanceof Error ? e.message : '操作未完成，请重试；已保存的数据仍保留'
-}
-function Drop({ small = false }: { small?: boolean }) {
-  return (
-    <svg aria-hidden="true" width={small ? 22 : 36} height={small ? 28 : 44} viewBox="0 0 32 40" fill="none">
-      <path d="M16 2C12 10 3 18 3 25a13 13 0 0026 0C29 18 20 10 16 2Z" fill="currentColor" />
-      <path d="M9 25a7 7 0 007 7" stroke="white" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  )
-}
 export default function App() {
   const [ready, setReady] = useState(false),
     [bootError, setBootError] = useState(''),
     [bootAttempt, setBootAttempt] = useState(0)
+  const [needsRecovery, setNeedsRecovery] = useState(false)
   const [profile, setProfile] = useState<Profile>('guest'),
     [tab, setTab] = useState<Tab>('today'),
-    [today, setToday] = useState(localDate())
+    [now, setNow] = useState(Date.now)
+  const today = localDate(now)
+  const online = useOnline()
+  const [todayRows, setTodayRows] = useState<(Entity & { details?: EntryDetails })[]>([])
+  const [loadedDay, setLoadedDay] = useState('')
+  const [editorError, setEditorError] = useState('')
+  const editorRetry = useRef<{ draft: Editor; command: RecordDrinkCommand } | undefined>(undefined)
   const [selectedDate, setSelectedDate] = useState(localDate()),
     [month, setMonth] = useState(localDate().slice(0, 7))
   const [days, setDays] = useState<DaySummary[]>([]),
@@ -58,66 +65,101 @@ export default function App() {
   const [goalInput, setGoalInput] = useState('2000'),
     [nextGoal, setNextGoal] = useState<number | null>(null)
   const [message, setMessage] = useState(''),
-    [undo, setUndo] = useState<string>(),
     [editor, setEditor] = useState<Editor>(),
     [saving, setSaving] = useState(false)
   const [poseEnabled, setPoseEnabled] = useState(false),
     [poseOpen, setPoseOpen] = useState(false)
-  const [reminders, setReminders] = useState<ReminderConfig>(DEFAULT_REMINDER),
-    [reminderMessage, setReminderMessage] = useState('')
+  const [reminders, setReminders] = useState<ReminderConfig>(DEFAULT_REMINDER)
   const [resumeRevision, setResumeRevision] = useState(0)
   const [cloudDialog, setCloudDialog] = useState<{ kind: 'login' | 'legacy'; target: ImportTarget }>(),
     [boardOpen, setBoardOpen] = useState(false)
   const [board, setBoard] = useState({ enabled: false, nickname: '' }),
     [boardSaving, setBoardSaving] = useState(false)
-  const [importData, setImportData] = useState<{
-    raw: string
-    target: ImportTarget
-    freezeLegacyUid?: string
-    preview: { added: number; identical: number; conflicts: number; total: number }
-  }>()
   const [conflicts, setConflicts] = useState<Conflict[]>([]),
     [differences, setDifferences] = useState<string[]>([])
+  const [recovery, setRecovery] = useState<
+    { kind: 'edit'; receipt: EditReceipt } | { kind: 'delete'; id: string; version: number }
+  >()
   const [deleteTarget, setDeleteTarget] = useState<Entity>(),
     [claimOpen, setClaimOpen] = useState(false)
+  const [cups, setCups] = useState<CupTemplate[]>([]),
+    [cupsOpen, setCupsOpen] = useState(false)
   const activeProfile = useRef(profile)
   const scope = useRef(0)
+  const { importData, setImportData, preview, applyImport, importAccountLegacy } = useBackupImport(
+    profile,
+    scope,
+    current,
+    () => setCloudDialog(undefined),
+  )
+  const binding = useRef<Promise<ProfileBinding> | null>(null)
+  const { undo, setUndo, add, makeCommand, commitDrink } = useRecording(
+    profile,
+    today,
+    total,
+    binding,
+    scope,
+    setMessage,
+  )
   const request = useRef(0)
   const fileRef = useRef<HTMLInputElement>(null)
   const fileTarget = useRef<ImportTarget | null>(null)
-  const sync = useSync(profile, __CLOUD_ENABLED__ && ready)
-  const switchProfile = useCallback((next: Profile) => {
-    if (activeProfile.current === next) return
-    activeProfile.current = next
-    scope.current++
-    request.current++
-    fileTarget.current = null
-    setProfile(next)
-    setDays([])
-    setEntries([])
-    setTotal(0)
-    setGoal(null)
-    setNextGoal(null)
-    setGoalInput('2000')
-    setUndo(undefined)
-    setEditor(undefined)
-    setSaving(false)
-    setImportData(undefined)
-    setDeleteTarget(undefined)
-    setClaimOpen(false)
-    setPoseOpen(false)
-    setBoardOpen(false)
-    setCloudDialog(undefined)
-    setConflicts([])
-    setBoard({ enabled: false, nickname: '' })
-    setBoardSaving(false)
-    setMessage('')
-  }, [])
+  const features = capabilities(poseEnabled)
+  const sync = useSync(profile, features.cloud && ready)
+  const switchProfile = useCallback(
+    (next: Profile) => {
+      if (activeProfile.current === next) return
+      activeProfile.current = next
+      scope.current++
+      const nextBinding = repo.bindProfile(next)
+      binding.current = nextBinding
+      void nextBinding.catch((e) => {
+        if (binding.current === nextBinding) setMessage(errorMessage(e))
+      })
+      request.current++
+      fileTarget.current = null
+      setProfile(next)
+      setDays([])
+      setEntries([])
+      setTotal(0)
+      setGoal(null)
+      setNextGoal(null)
+      setGoalInput('2000')
+      setUndo(undefined)
+      setRecovery(undefined)
+      setEditor(undefined)
+      setSaving(false)
+      setImportData(undefined)
+      setDeleteTarget(undefined)
+      setClaimOpen(false)
+      setPoseOpen(false)
+      setBoardOpen(false)
+      setCloudDialog(undefined)
+      setConflicts([])
+      setBoard({ enabled: false, nickname: '' })
+      setBoardSaving(false)
+      setMessage('')
+    },
+    [setImportData, setUndo],
+  )
   const reload = useCallback(async () => {
     const serial = ++request.current
     const p = profile
     const [start, end] = monthRange(`${month}-01`)
-    const [range, list, current, currentGoal, futureGoal, cfg, pose, boardCfg, cs, ds] = await Promise.all([
+    const [
+      range,
+      list,
+      current,
+      currentGoal,
+      futureGoal,
+      cfg,
+      pose,
+      boardCfg,
+      cs,
+      ds,
+      templates,
+      todaysList,
+    ] = await Promise.all([
       repo.days(p, start, end),
       repo.entries(p, selectedDate),
       repo.days(p, today, today),
@@ -127,9 +169,14 @@ export default function App() {
       repo.setting('poseEnabled', false),
       repo.setting(`board:${p}`, { enabled: false, nickname: '' }),
       repo.conflicts(p),
-      repo.legacyDifferences(),
+      p === 'guest' ? repo.legacyDifferences() : [],
+      __VNEXT_ENABLED__ ? repo.cups(p) : [],
+      __VNEXT_ENABLED__ && selectedDate !== today ? repo.entries(p, today) : null,
     ])
     if (serial !== request.current || p !== activeProfile.current) return
+    setLoadedDay(p + today)
+    setTodayRows(todaysList ?? list)
+    setCups(templates)
     setDays(range)
     setEntries(list)
     setTotal(current[0]?.totalMl ?? 0)
@@ -145,14 +192,20 @@ export default function App() {
     let active = true
     void repo
       .initialize()
-      .then(() => {
+      .then(async () => {
         if (active) {
+          binding.current = repo.bindProfile(activeProfile.current)
+          await binding.current
+          if (!active) return
           setReady(true)
           setBootError('')
         }
       })
       .catch((e) => {
-        if (active) setBootError(errorMessage(e))
+        if (active) {
+          setBootError(errorMessage(e))
+          setNeedsRecovery(e instanceof LedgerIdentityError)
+        }
       })
     return () => {
       active = false
@@ -161,13 +214,16 @@ export default function App() {
   useEffect(() => {
     if (!ready) return
     const refresh = () => {
-      void reload().catch((e) => setMessage(errorMessage(e)))
+      const epoch = scope.current
+      void reload().catch((e) => {
+        if (scope.current === epoch) setMessage(errorMessage(e))
+      })
     }
     refresh()
     return repo.subscribe(refresh)
   }, [ready, reload])
   useEffect(() => {
-    const tick = () => setToday(localDate())
+    const tick = () => setNow(Date.now())
     const resume = () => {
       if (document.visibilityState === 'visible') {
         tick()
@@ -183,47 +239,16 @@ export default function App() {
       document.removeEventListener('visibilitychange', resume)
     }
   }, [])
-  useEffect(() => {
-    if (!ready || !__CLOUD_ENABLED__) return
-    let active = true
-    let unsubscribe: (() => void) | undefined
-    void import('./cloud/firebase')
-      .then((cloud) => {
-        if (active && cloud.configured)
-          unsubscribe = cloud.watchAuth((user) => {
-            if (active) switchProfile(user ? `user:${user.uid}` : 'guest')
-          })
-      })
-      .catch((e) => {
-        if (active) setMessage(errorMessage(e))
-      })
-    return () => {
-      active = false
-      unsubscribe?.()
-    }
-  }, [ready, switchProfile])
-  useEffect(() => {
-    if (!ready || !nativeAndroid) return
-    let active = true
-    void configureReminders(reminders, profile, goal !== null && total >= goal ? today : '')
-      .then(() => reminderStatus())
-      .then((s) => {
-        if (active)
-          setReminderMessage(
-            s.permission !== 'granted' && reminders.enabled
-              ? '系统通知未开启，请到系统设置允许通知'
-              : s.enabled && s.nextAt
-                ? `下次预计：${new Date(s.nextAt).toLocaleString('zh-CN')}`
-                : '提醒已关闭',
-          )
-      })
-      .catch((e) => {
-        if (active) setReminderMessage(errorMessage(e))
-      })
-    return () => {
-      active = false
-    }
-  }, [ready, reminders, profile, total, goal, today, resumeRevision])
+  useAccount(ready, switchProfile, setMessage)
+  const { reminderMessage, updateReminders } = useReminders(
+    ready,
+    reminders,
+    profile,
+    goal,
+    total,
+    today,
+    resumeRevision,
+  )
   async function perform(action: (isCurrent: () => boolean) => Promise<unknown>, success?: string) {
     const epoch = scope.current
     const isCurrent = () => epoch === scope.current
@@ -234,23 +259,15 @@ export default function App() {
       if (isCurrent()) setMessage(errorMessage(e))
     }
   }
-  async function add(amount: number, time?: number, source: 'manual' | 'pose' = 'manual') {
-    const p = profile
-    const epoch = scope.current
-    const before = total
-    const id = await repo.add(p, amount, time, source)
-    if (p !== activeProfile.current || epoch !== scope.current) return
-    setUndo(id)
-    setMessage(`已记录 ${amount} ml`)
-    const day = (await repo.days(p, today, today))[0]
-    if (
-      day?.goalMl &&
-      before < day.goalMl &&
-      day.totalMl >= day.goalMl &&
-      (await repo.claimCelebration(p, today)) &&
-      epoch === scope.current
-    )
-      setMessage('今天的目标完成了。按照自己的节奏就好。')
+  function openEditor(draft: Editor) {
+    editorRetry.current = undefined
+    setEditorError('')
+    setEditor(draft)
+  }
+  function showHistory() {
+    setSelectedDate(today)
+    setMonth(today.slice(0, 7))
+    setTab('history')
   }
   function current(target: ImportTarget) {
     return target.profile === activeProfile.current && target.epoch === scope.current
@@ -258,53 +275,50 @@ export default function App() {
   function openCloud(kind: 'login' | 'legacy') {
     setCloudDialog({ kind, target: { profile, epoch: scope.current } })
   }
-  async function preview(raw: string, target: ImportTarget, freezeLegacyUid?: string) {
-    if (!current(target)) return
-    const result = await repo.previewImport(target.profile, raw)
-    if (current(target)) {
-      setImportData({ raw, target, freezeLegacyUid, preview: result })
-      setCloudDialog(undefined)
-    }
-  }
-  async function applyImport(choice: 'keep' | 'replace') {
-    if (!importData || !current(importData.target)) return
-    const target = importData.target
-    await repo.importBackup(target.profile, importData.raw, choice, importData.freezeLegacyUid)
-    if (current(target)) setImportData(undefined)
-  }
-  async function importAccountLegacy() {
-    const target = { profile, epoch: scope.current }
-    const cloud = await import('./cloud/firebase')
-    if (!current(target)) return
-    const uid = target.profile.slice(5)
-    const backup = await cloud.readLegacyCloud(uid)
-    await preview(JSON.stringify(backup), target, uid)
-  }
-  async function updateReminders(next: ReminderConfig) {
-    if (next.start >= next.end) throw new Error('清醒时段的结束时间需要晚于开始时间')
-    if (next.enabled && !reminders.enabled) await requestNotifications()
-    await configureReminders(next, profile, goal !== null && total >= goal ? today : '')
-    await repo.setSetting('reminders', next)
-  }
+  const editorZone = editor?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+  const editorChoices =
+    editor && editor.time !== editor.originalTime ? wallTimeChoices(editor.time, editorZone) : []
   async function saveEditor(e: React.FormEvent) {
     e.preventDefault()
     if (!editor || saving) return
     setSaving(true)
     const epoch = scope.current
     try {
-      const amount = Number(editor.amount)
-      const occurredAt = new Date(editor.time).getTime()
-      if (editor.entity)
-        await repo.edit(
+      const amount = parseMl(editor.amount)
+      const occurredAt =
+        editor.entity?.kind === 'legacy' || editor.originalTime === editor.time
+          ? undefined
+          : resolveWallTime(editor.time, editorZone, editor.offsetChoice)
+      if (editor.entity) {
+        const receipt = await repo.edit(
           profile,
           editor.entity.id,
           amount,
-          editor.entity.kind === 'entry' && editor.time !== editor.originalTime ? occurredAt : undefined,
+          occurredAt,
+          editorZone,
+          editor.entity.version,
         )
-      else await add(amount, occurredAt, editor.source)
+        if (epoch === scope.current && features.localEdition) {
+          setUndo(undefined)
+          setRecovery({ kind: 'edit', receipt })
+          setMessage('已保存修改')
+        }
+      } else {
+        if (editorRetry.current?.draft !== editor) {
+          const command = await makeCommand(amount, {
+            occurredAt,
+            timeZone: editorZone,
+            source: editor.source,
+            beverage: editor.beverage,
+          })
+          editorRetry.current = { draft: editor, command }
+        }
+        await commitDrink(editorRetry.current.command)
+        if (epoch === scope.current) setRecovery(undefined)
+      }
       if (epoch === scope.current) setEditor(undefined)
     } catch (error) {
-      if (epoch === scope.current) setMessage(errorMessage(error))
+      if (epoch === scope.current) setEditorError(errorMessage(error))
     } finally {
       if (epoch === scope.current) setSaving(false)
     }
@@ -335,7 +349,11 @@ export default function App() {
         {bootError ? (
           <>
             <p role="alert">{bootError}</p>
-            <p>迁移尚未完成，旧数据没有删除。</p>
+            {needsRecovery ? (
+              <RecoveryPanel retry={() => setBootAttempt((n) => n + 1)} />
+            ) : (
+              <p>尚未完成读取，可重试或导出旧版原始资料。</p>
+            )}
             <button onClick={() => setBootAttempt((n) => n + 1)}>重试读取</button>
             <button
               onClick={() => void perform(async () => saveJson('喝水-原始数据.json', await readLegacy()))}
@@ -348,22 +366,70 @@ export default function App() {
         )}
       </main>
     )
+  const notice = (message || (features.localEdition && (undo || recovery))) && (
+    <div className="notice" role="status">
+      <span>{message}</span>
+      {features.localEdition && undo && (
+        <button
+          className="undo"
+          onClick={() => {
+            const id = undo
+            void perform(async (active) => {
+              await repo.remove(profile, id)
+              if (active()) setUndo((previous) => (previous === id ? undefined : previous))
+            }, '已撤销刚才的记录')
+          }}
+        >
+          撤销刚才那一笔
+        </button>
+      )}
+      {features.localEdition && recovery && (
+        <button
+          className="undo"
+          onClick={() =>
+            void perform(
+              async (active) => {
+                if (recovery.kind === 'edit') await repo.undoEdit(profile, recovery.receipt)
+                else await repo.restoreDeleted(profile, recovery.id, recovery.version)
+                if (active()) setRecovery((previous) => (previous === recovery ? undefined : previous))
+              },
+              recovery.kind === 'edit' ? '已恢复修改前的内容' : '已另建记录，原删除标记仍保留',
+            )
+          }
+        >
+          {recovery.kind === 'edit' ? '撤销本次编辑' : '恢复为新记录'}
+        </button>
+      )}
+      <button
+        onClick={() => {
+          setMessage('')
+          if (features.localEdition) {
+            setUndo(undefined)
+            setRecovery(undefined)
+          }
+        }}
+        aria-label="关闭提示"
+      >
+        ×
+      </button>
+    </div>
+  )
   const percent = goal ? Math.min((total / goal) * 100, 100) : 0
-  const selected = days.find((d) => d.date === selectedDate)
-  const completedDays = days.filter((d) => d.goalMl && d.totalMl >= d.goalMl && d.entryCount > 0).length
   return (
-    <div className="app-shell">
+    <div className={features.localEdition ? 'app-shell vnext' : 'app-shell'}>
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark">
             <Drop small />
           </span>
           <div>
-            <span className="eyebrow">A LITTLE, OFTEN</span>
-            <strong>健康喝水</strong>
+            {!features.localEdition && <span className="eyebrow">A LITTLE, OFTEN</span>}
+            <strong>{features.localEdition ? '水滴生活' : '健康喝水'}</strong>
           </div>
         </div>
-        <span className="local-badge">{profile === 'guest' ? '本地记录' : '我的云账户'}</span>
+        <span className="local-badge">
+          {profile === 'guest' ? (!online ? '离线 · 本地记录' : '本地记录') : '我的云账户'}
+        </span>
       </header>
       <main>
         <div className="page-heading">
@@ -377,22 +443,21 @@ export default function App() {
             </p>
             <h1>
               {tab === 'today'
-                ? '给自己一点水分。'
+                ? features.localEdition
+                  ? '今天'
+                  : '给自己一点水分。'
                 : tab === 'history'
-                  ? '每一小步，都算数。'
-                  : '找到舒服的节奏。'}
+                  ? features.localEdition
+                    ? '记录历史'
+                    : '每一小步，都算数。'
+                  : features.localEdition
+                    ? '我的设置'
+                    : '找到舒服的节奏。'}
             </h1>
           </div>
-          <span className="edition">v{__CLOUD_ENABLED__ ? '3.1' : '3.0'}</span>
+          {!features.localEdition && <span className="edition">v{__CLOUD_ENABLED__ ? '3.1' : '3.0'}</span>}
         </div>
-        {message && (
-          <div className="notice" role="status">
-            <span>{message}</span>
-            <button onClick={() => setMessage('')} aria-label="关闭提示">
-              ×
-            </button>
-          </div>
-        )}
+        {(!features.localEdition || tab !== 'today') && notice}
         {differences.length > 0 && (
           <section className="card warning">
             <h2>旧数据有 {differences.length} 个日期需要核对</h2>
@@ -406,7 +471,32 @@ export default function App() {
             ))}
           </section>
         )}
-        {tab === 'today' && (
+        {tab === 'today' && features.localEdition && (
+          <LocalToday
+            notice={notice}
+            loaded={loadedDay === profile + today}
+            total={total}
+            goal={goal}
+            rows={todayRows}
+            cups={cups}
+            makeCommand={(cup, amount) => makeCommand(amount, { cup })}
+            commit={async (command) => {
+              await commitDrink(command)
+              setRecovery(undefined)
+            }}
+            manage={() => setCupsOpen(true)}
+            custom={() => openEditor({ amount: '', time: inputTime(), source: 'manual' })}
+            history={showHistory}
+            settings={() => setTab('settings')}
+            reminder={
+              features.reminders
+                ? reminderMessage || '正在读取系统提醒状态…'
+                : '后台提醒可在 Android 安装版开启。'
+            }
+            pose={features.pose ? () => setPoseOpen(true) : undefined}
+          />
+        )}
+        {tab === 'today' && !features.localEdition && (
           <>
             <section className="hero card">
               <div className="hero-copy">
@@ -473,24 +563,25 @@ export default function App() {
               </div>
               <button
                 className="custom-add"
-                onClick={() => setEditor({ amount: '', time: inputTime(), source: 'manual' })}
+                onClick={() => openEditor({ amount: '', time: inputTime(), source: 'manual' })}
               >
                 ＋ 自定义记录
               </button>
-              {undo && (
-                <button
-                  className="text-button"
-                  onClick={() =>
-                    void perform(async (isCurrent) => {
-                      await repo.remove(profile, undo)
-                      if (isCurrent()) setUndo(undefined)
-                    }, '已撤销刚才的记录')
-                  }
-                >
-                  撤销刚才那一笔
-                </button>
-              )}
             </section>
+            {undo && (
+              <button
+                className="text-button"
+                onClick={() =>
+                  void perform(async (isCurrent) => {
+                    await repo.remove(profile, undo)
+                    if (isCurrent()) setUndo(undefined)
+                  }, '已撤销刚才的记录')
+                }
+              >
+                撤销刚才那一笔
+              </button>
+            )}
+
             <div className="two-columns">
               <section className="card mini-card">
                 <span className="small-icon">◷</span>
@@ -520,7 +611,7 @@ export default function App() {
                 </button>
               </section>
             </div>
-            {poseEnabled && (
+            {features.pose && (
               <button className="card feature-link" onClick={() => setPoseOpen(true)}>
                 <span>✧ 趣味姿势打卡</span>
                 <span>试一试 →</span>
@@ -529,133 +620,19 @@ export default function App() {
           </>
         )}
         {tab === 'history' && (
-          <>
-            <section className="card">
-              <div className="section-heading">
-                <button
-                  aria-label="上个月"
-                  onClick={() => {
-                    const d = shiftDate(`${month}-01`, -1)
-                    setMonth(d.slice(0, 7))
-                    setSelectedDate(d)
-                  }}
-                >
-                  ‹
-                </button>
-                <h2>{month.replace('-', ' 年 ')} 月</h2>
-                <button
-                  aria-label="下个月"
-                  disabled={month >= today.slice(0, 7)}
-                  onClick={() => {
-                    const d = shiftDate(monthRange(`${month}-01`)[1], 1)
-                    setMonth(d.slice(0, 7))
-                    setSelectedDate(d)
-                  }}
-                >
-                  ›
-                </button>
-              </div>
-              <p className="muted">
-                已记录 {days.filter((d) => d.totalMl > 0).length} 天 · 达标 {completedDays} 天
-              </p>
-              <div className="calendar-labels">
-                {['一', '二', '三', '四', '五', '六', '日'].map((d) => (
-                  <span key={d}>{d}</span>
-                ))}
-              </div>
-              <div className="calendar">
-                {Array.from({ length: (new Date(`${month}-01T12:00:00`).getDay() + 6) % 7 }, (_, i) => (
-                  <span key={`blank${i}`} />
-                ))}
-                {dateRange(...monthRange(`${month}-01`)).map((date) => {
-                  const day = days.find((d) => d.date === date)
-                  return (
-                    <button
-                      key={date}
-                      disabled={date > today}
-                      className={`${selectedDate === date ? 'selected' : ''} ${day?.totalMl ? 'has-record' : ''}`}
-                      aria-label={`${date}，${day?.totalMl ?? 0} 毫升`}
-                      aria-pressed={selectedDate === date}
-                      onClick={() => setSelectedDate(date)}
-                    >
-                      <span>{Number(date.slice(-2))}</span>
-                      <small>{day?.totalMl ? day.totalMl : '·'}</small>
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
-            <section className="card">
-              <div className="section-heading">
-                <div>
-                  <h2>{selectedDate} 的记录</h2>
-                  <p className="caption">
-                    合计 {selected?.totalMl ?? 0} ml ·{' '}
-                    {selected?.goalMl ? `当日目标 ${selected.goalMl} ml` : '当日目标未知'}
-                  </p>
-                </div>
-                <button
-                  onClick={() =>
-                    setEditor({
-                      amount: '',
-                      time: selectedDate === today ? inputTime() : `${selectedDate}T12:00`,
-                      source: 'manual',
-                    })
-                  }
-                >
-                  ＋ 补记
-                </button>
-              </div>
-              {!entries.length && (
-                <div className="empty-state">
-                  <Drop small />
-                  <p>这一天还没有记录</p>
-                  <span>想起喝过的一杯水？可以补记下来。</span>
-                </div>
-              )}
-              <ul className="record-list">
-                {entries
-                  .sort(
-                    (a, b) =>
-                      (a.kind === 'entry' ? a.occurredAt : 0) - (b.kind === 'entry' ? b.occurredAt : 0),
-                  )
-                  .map((e) => (
-                    <li key={e.id}>
-                      <span className="record-dot" />
-                      <div className="record-detail">
-                        <strong>{e.amountMl} ml</strong>
-                        <span>
-                          {e.kind === 'entry'
-                            ? `${new Date(e.occurredAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} · ${e.source === 'pose' ? '趣味打卡' : '手动记录'}`
-                            : '旧版汇总 · 原 UTC 日期，无逐笔时间'}
-                        </span>
-                      </div>
-                      <button
-                        aria-label={`编辑 ${e.amountMl} 毫升记录`}
-                        onClick={() =>
-                          setEditor({
-                            entity: e,
-                            amount: String(e.amountMl),
-                            time: e.kind === 'entry' ? inputTime(e.occurredAt) : `${e.date}T12:00`,
-                            originalTime: e.kind === 'entry' ? inputTime(e.occurredAt) : undefined,
-                            source: 'manual',
-                          })
-                        }
-                      >
-                        编辑
-                      </button>
-                      <button
-                        className="danger text-button"
-                        aria-label={`删除 ${e.amountMl} 毫升记录`}
-                        onClick={() => setDeleteTarget(e)}
-                      >
-                        删除
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            </section>
-          </>
+          <History
+            {...{
+              month,
+              today,
+              selectedDate,
+              days,
+              entries,
+              setMonth,
+              setSelectedDate,
+              setEditor: openEditor,
+              setDeleteTarget,
+            }}
+          />
         )}
         {tab === 'settings' && (
           <>
@@ -668,8 +645,8 @@ export default function App() {
                 onSubmit={(e) => {
                   e.preventDefault()
                   void perform(
-                    () => repo.setGoal(profile, Number(goalInput), goal === null),
-                    goal === null ? '已设置目标' : '新目标将于明天生效',
+                    () => repo.setGoal(profile, parseMl(goalInput), goal === null && !features.localEdition),
+                    goal === null && !features.localEdition ? '已设置目标' : '新目标将于明天生效',
                   )
                 }}
               >
@@ -701,7 +678,7 @@ export default function App() {
                   <input
                     type="checkbox"
                     aria-label="开启饮水提醒"
-                    disabled={!nativeAndroid}
+                    disabled={!features.reminders}
                     checked={reminders.enabled}
                     onChange={(e) =>
                       void perform(() => updateReminders({ ...reminders, enabled: e.target.checked }))
@@ -711,7 +688,7 @@ export default function App() {
                 </label>
               </div>
               <p className="muted">
-                {nativeAndroid
+                {features.reminders
                   ? '达标后今天不再提醒，明天自动恢复。系统节电可能使通知延迟。'
                   : '后台提醒在 Android 安装版中提供。网页版可以继续记录和查看历史。'}
               </p>
@@ -720,7 +697,7 @@ export default function App() {
                   开始时间
                   <input
                     type="time"
-                    disabled={!nativeAndroid}
+                    disabled={!features.reminders}
                     value={reminders.start}
                     onChange={(e) =>
                       void perform(() => updateReminders({ ...reminders, start: e.target.value }))
@@ -731,7 +708,7 @@ export default function App() {
                   结束时间
                   <input
                     type="time"
-                    disabled={!nativeAndroid}
+                    disabled={!features.reminders}
                     value={reminders.end}
                     onChange={(e) =>
                       void perform(() => updateReminders({ ...reminders, end: e.target.value }))
@@ -741,7 +718,7 @@ export default function App() {
                 <label>
                   提醒间隔
                   <select
-                    disabled={!nativeAndroid}
+                    disabled={!features.reminders}
                     value={reminders.intervalMinutes}
                     onChange={(e) =>
                       void perform(() =>
@@ -770,7 +747,8 @@ export default function App() {
                   <input
                     type="checkbox"
                     aria-label="显示趣味姿势打卡"
-                    checked={poseEnabled}
+                    disabled={!features.canEnablePose}
+                    checked={features.pose}
                     onChange={(e) => {
                       const enabled = e.target.checked
                       setPoseEnabled(enabled)
@@ -787,6 +765,9 @@ export default function App() {
                   <span />
                 </label>
               </div>
+              {!features.canEnablePose && (
+                <p className="caption">当前设备缺少相机接口或本地模型。可以手动记录。</p>
+              )}
               <p className="muted">抬手做个小互动。手动记录一直可用，识别不验证真实饮水，画面不会上传。</p>
             </section>
             <section className="card">
@@ -795,7 +776,9 @@ export default function App() {
               <div className="action-grid">
                 <button
                   onClick={() =>
-                    void perform(async () => saveJson(`健康喝水-${today}.json`, await repo.export(profile)))
+                    void perform(async () =>
+                      saveJson(`健康喝水-${today}.json`, await repo.exportFile(profile)),
+                    )
                   }
                 >
                   导出 JSON 备份
@@ -808,16 +791,20 @@ export default function App() {
                 >
                   导入 JSON 备份
                 </button>
-                <button
-                  onClick={() =>
-                    void perform(async () =>
-                      saveJson('健康喝水-迁移前原始数据.json', await repo.originalBackup()),
-                    )
-                  }
-                >
-                  导出迁移前原文
-                </button>
-                <button onClick={() => openCloud('legacy')}>导入旧云数据</button>
+                {profile === 'guest' && (
+                  <button
+                    onClick={() =>
+                      void perform(async () =>
+                        saveJson('健康喝水-迁移前原始数据.json', await repo.originalBackup()),
+                      )
+                    }
+                  >
+                    导出迁移前原文
+                  </button>
+                )}
+                {features.legacyCloudImport && (
+                  <button onClick={() => openCloud('legacy')}>导入旧云数据</button>
+                )}
               </div>
               <input
                 ref={fileRef}
@@ -828,14 +815,21 @@ export default function App() {
                   const file = e.target.files?.[0]
                   const target = fileTarget.current
                   e.target.value = ''
-                  if (file && target) void perform(async () => preview(await file.text(), target))
+                  if (file && target)
+                    void perform(async () => {
+                      if (file.size > 32 * 1024 * 1024) throw new Error('备份超过 32 MiB')
+                      await preview(await file.text(), target)
+                    })
                 }}
               />
               <p className="caption">
                 备份包含个人饮水记录，请保存在你信任的位置。旧数据迁移不会删除原数据库。
               </p>
             </section>
-            {__CLOUD_ENABLED__ && (
+            {__CLOUD_ENABLED__ && !features.cloud && (
+              <p className="card">此构建未配置云服务，记录和备份保存在本机。</p>
+            )}
+            {features.cloud && (
               <section className="card">
                 <div className="section-heading">
                   <h2>账号与同步</h2>
@@ -875,7 +869,7 @@ export default function App() {
                 )}
               </section>
             )}
-            {__CLOUD_ENABLED__ && profile !== 'guest' && (
+            {features.cloud && profile !== 'guest' && (
               <section className="card">
                 <h2>一起保持规律</h2>
                 <p className="muted">
@@ -928,27 +922,26 @@ export default function App() {
               </section>
             )}
             <footer className="settings-footer">
-              健康喝水 · {__CLOUD_ENABLED__ ? '3.1 云功能预览' : '3.0 离线版'}
+              健康喝水 ·{' '}
+              {features.localEdition
+                ? '水滴生活 本地开发版'
+                : __CLOUD_ENABLED__
+                  ? '3.1 云功能预览'
+                  : '3.0 离线版'}
               <br />
               一杯水，一点照顾。
             </footer>
           </>
         )}
       </main>
-      <nav className="bottom-nav" aria-label="主要导航">
-        {(
-          [
-            ['today', '◉', '今天'],
-            ['history', '▦', '历史'],
-            ['settings', '⚙', '设置'],
-          ] as const
-        ).map(([id, icon, label]) => (
-          <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
-            <span aria-hidden="true">{icon}</span>
-            {label}
-          </button>
-        ))}
-      </nav>
+      <Navigation tab={tab} setTab={setTab} />
+      {cupsOpen && (
+        <CupManager
+          cups={cups}
+          onSave={(cup) => repo.saveCup(profile, cup)}
+          onClose={() => setCupsOpen(false)}
+        />
+      )}
       {editor && (
         <Modal
           title={
@@ -959,6 +952,11 @@ export default function App() {
           }}
         >
           <form onSubmit={saveEditor}>
+            {editorError && (
+              <p role="alert" className="error">
+                {editorError}
+              </p>
+            )}
             <label>
               饮水量（ml）
               <input
@@ -971,19 +969,59 @@ export default function App() {
                 onChange={(e) => setEditor({ ...editor, amount: e.target.value })}
               />
             </label>
+            {features.localEdition && !editor.entity && (
+              <label>
+                饮品
+                <select
+                  aria-label="饮品"
+                  value={editor.beverage ?? 'water'}
+                  onChange={(e) => setEditor({ ...editor, beverage: e.target.value as KnownBeverage })}
+                >
+                  {Object.entries(beverageNames)
+                    .filter(([id]) => id !== 'legacy-unspecified')
+                    .map(([id, name]) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
             {editor.entity?.kind !== 'legacy' ? (
               <label>
-                饮水时间（设备当前时区）
+                饮水时间（{editorZone}）
                 <input
                   type="datetime-local"
                   required
-                  max={inputTime()}
+                  max={inputTime(now, editorZone)}
                   value={editor.time}
-                  onChange={(e) => setEditor({ ...editor, time: e.target.value })}
+                  onChange={(e) => setEditor({ ...editor, time: e.target.value, offsetChoice: undefined })}
                 />
               </label>
             ) : (
               <p className="caption">这是旧版每日汇总，只修改总量，不推断饮水时间。</p>
+            )}
+            {editorChoices.length > 1 && (
+              <label>
+                此时刻的时区偏移
+                <select
+                  required
+                  value={editor.offsetChoice ?? ''}
+                  onChange={(e) => setEditor({ ...editor, offsetChoice: e.target.value })}
+                >
+                  <option value="">请选择</option>
+                  {editorChoices.map((c) => (
+                    <option key={c.offset} value={c.offset}>
+                      {offsetLabel(c.offset)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {editor.entity?.kind === 'entry' && editor.entity.date !== editor.time.slice(0, 10) && (
+              <p>
+                将从 {editor.entity.date} 移至 {editor.time.slice(0, 10)}，两天的合计会更新。
+              </p>
             )}
             <button className="primary full" disabled={saving}>
               {saving ? '保存中…' : '确认保存'}
@@ -996,13 +1034,21 @@ export default function App() {
           <p>
             {deleteTarget.date} · {deleteTarget.amountMl} ml
           </p>
-          <p className="muted">删除后当天统计会重新计算，联网后会同步到其他设备。</p>
+          <p className="muted">
+            {features.cloud && profile !== 'guest'
+              ? '删除后当天统计会重新计算，联网后会同步到其他设备。'
+              : '删除后会重新计算当天合计。'}
+          </p>
           <button
             className="danger full"
             onClick={() =>
               void perform(async (isCurrent) => {
-                await repo.remove(profile, deleteTarget.id)
+                const version = await repo.remove(profile, deleteTarget.id, deleteTarget.version)
                 if (isCurrent()) {
+                  if (features.localEdition && version !== null) {
+                    setUndo(undefined)
+                    setRecovery({ kind: 'delete', id: deleteTarget.id, version })
+                  }
                   setDeleteTarget(undefined)
                   if (undo === deleteTarget.id) setUndo(undefined)
                 }
@@ -1018,12 +1064,20 @@ export default function App() {
           <p>
             共 {importData.preview.total} 条：新增 {importData.preview.added} 条，相同{' '}
             {importData.preview.identical} 条，冲突 {importData.preview.conflicts} 条。
+            {Boolean(importData.preview.enriched) && `另有 ${importData.preview.enriched} 条可补全饮品快照。`}
           </p>
           <p className="muted">
             导入到当前{profile === 'guest' ? '游客资料' : '账号'}
             。同日旧汇总不会相加，已删除的记录不会恢复，导入前的数据会留存备份。
           </p>
           <p className="caption">
+            {Boolean(importData.preview.cupCount) && (
+              <span>
+                {' '}
+                备份含 {importData.preview.cupCount} 只杯，{importData.preview.cupConflicts}{' '}
+                只与当前设置不同。
+              </span>
+            )}
             {importData.freezeLegacyUid &&
               '确认导入并保存成功后，此账号旧版本将停止写入。冻结失败时可在同步状态中重试；旧云原始数据继续保留。'}
           </p>
@@ -1033,7 +1087,7 @@ export default function App() {
           >
             导入并保留当前冲突版本
           </button>
-          {importData.preview.conflicts > 0 && (
+          {(importData.preview.conflicts > 0 || Boolean(importData.preview.cupConflicts)) && (
             <button
               className="full"
               onClick={() => void perform(() => applyImport('replace'), '导入完成，原始版本已备份')}
@@ -1071,7 +1125,7 @@ export default function App() {
             onClose={() => setPoseOpen(false)}
             onConfirm={(source) => {
               setPoseOpen(false)
-              setEditor({ amount: '250', time: inputTime(), source })
+              openEditor({ amount: '250', time: inputTime(), source })
             }}
           />
         )}

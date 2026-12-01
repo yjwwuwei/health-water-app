@@ -8,13 +8,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
 vi.mock('../../src/data/repository', () => ({
   repository: {
-    db: Promise.resolve({
-      transaction: () => ({
-        done: Promise.resolve().then(() => {
-          mocks.drained = true
-        }),
-      }),
-    }),
+    drainWrites: async () => {
+      mocks.drained = true
+    },
   },
 }))
 import { registerOffline } from '../../src/platform/offline'

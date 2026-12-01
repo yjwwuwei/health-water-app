@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core'
-import { repository } from '../data/repository'
+import { ledger as repository } from '../app/services'
 export async function registerOffline() {
   if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return
   try {
@@ -17,7 +17,7 @@ export async function registerOffline() {
         )
         // unregister() alone leaves the current WebView controlled until navigation.
         if (navigator.serviceWorker.controller) {
-          await (await repository.db).transaction(['entities', 'days', 'meta', 'outbox'], 'readonly').done
+          await repository.drainWrites()
           location.reload()
         }
       }
@@ -44,7 +44,7 @@ export async function registerOffline() {
       button.textContent = '保存并更新'
       button.onclick = async () => {
         button.disabled = true
-        await (await repository.db).transaction(['entities', 'days', 'meta', 'outbox'], 'readonly').done
+        await repository.drainWrites()
         updating = true
         registration.waiting?.postMessage('ACTIVATE_UPDATE')
       }

@@ -1,0 +1,2080 @@
+{
+  "schema_version": 1,
+  "repository": "yjwwuwei/health-water-app",
+  "reviewed_commit": "b866536b3d1fd324b81c2760d6a93d63ea600583",
+  "planned_at": "2026-12-01",
+  "status": "in_progress",
+  "total_tasks": 64,
+  "tasks": [
+    {
+      "id": "FND-01",
+      "title": "复核 HEAD、已有说明与基线",
+      "phase": "M0",
+      "priority": "P0",
+      "status": "done",
+      "owner": "Codex",
+      "depends_on": [],
+      "areas": [
+        "README.md",
+        "package.json",
+        "docs",
+        "tests"
+      ],
+      "deliverable": "记录当前 HEAD、工作树与仓库说明，重跑已有检查；生成基线报告。",
+      "acceptance_criteria": [
+        "保留未提交修改与适用 AGENTS.md",
+        "失败定位为代码或环境；不删除测试绕过"
+      ],
+      "acceptance_refs": [
+        "A63",
+        "A64"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "FND-02",
+      "title": "固化重构 ADR 与发布红线",
+      "phase": "M0",
+      "priority": "P0",
+      "status": "done",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-01"
+      ],
+      "areas": [
+        "docs/vnext",
+        "android/app/build.gradle"
+      ],
+      "deliverable": "形成栈、包名、签名、迁移、云开关 ADR。",
+      "acceptance_criteria": [
+        "列出旧签名当前证据与未知项",
+        "定义独立开发包与正式发布审批"
+      ],
+      "acceptance_refs": [
+        "A60",
+        "A63"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "FND-03",
+      "title": "逻辑 v4 契约与兼容映射",
+      "phase": "M0",
+      "priority": "P0",
+      "status": "done",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-01"
+      ],
+      "areas": [
+        "src/core",
+        "contracts"
+      ],
+      "deliverable": "定义记录、杯型、目标、命令、备份与 unknown 迁移语义。",
+      "acceptance_criteria": [
+        "v3 导入保留 ID/删除标记与日期",
+        "TS schema 有非法值与历史夹具"
+      ],
+      "acceptance_refs": [
+        "A05",
+        "A07",
+        "A12",
+        "A16"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "FND-04",
+      "title": "抽取 RepositoryPort 与用例",
+      "phase": "M0",
+      "priority": "P0",
+      "status": "done",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-03"
+      ],
+      "areas": [
+        "src/data",
+        "src/application",
+        "src/infrastructure"
+      ],
+      "deliverable": "现有 IndexedDB 实现适配统一端口，云同步不依赖具体数据库。",
+      "acceptance_criteria": [
+        "事务、outbox、回执原子性有测试",
+        "行为不回退，失败不写第二套库"
+      ],
+      "acceptance_refs": [
+        "A02",
+        "A08",
+        "A36"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "FND-05",
+      "title": "拆分 App 与隔离异步副作用",
+      "phase": "M0",
+      "priority": "P0",
+      "status": "done",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-04"
+      ],
+      "areas": [
+        "src/App.tsx",
+        "src/app",
+        "src/features"
+      ],
+      "deliverable": "分离导航、账号、历史、提醒、导入与记录流程。",
+      "acceptance_criteria": [
+        "旧旅程不退化",
+        "账号切换取消或隔离旧响应"
+      ],
+      "acceptance_refs": [
+        "A01",
+        "A37",
+        "A41"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "FND-06",
+      "title": "建立时区与故障夹具",
+      "phase": "M0",
+      "priority": "P0",
+      "status": "done",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-03"
+      ],
+      "areas": [
+        "tests/fixtures",
+        "tests/unit",
+        "contracts"
+      ],
+      "deliverable": "加入 DST、旧数据、事务中断、配额和双设备夹具。",
+      "acceptance_criteria": [
+        "夹具不含真实用户信息",
+        "测试可控时间而不是依赖当前日期"
+      ],
+      "acceptance_refs": [
+        "A08",
+        "A09",
+        "A10",
+        "A11",
+        "A15"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "FND-07",
+      "title": "扩展 CI 与证据留存",
+      "phase": "M0",
+      "priority": "P0",
+      "status": "done",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-01",
+        "FND-06"
+      ],
+      "areas": [
+        ".github/workflows",
+        "scripts",
+        "tests"
+      ],
+      "deliverable": "建立单元、生产 E2E、规则、原生与秘密扫描矩阵。",
+      "acceptance_criteria": [
+        "各构建使用独立 demo 配置",
+        "构建通过不冒充真机测试通过"
+      ],
+      "acceptance_refs": [
+        "A63",
+        "A64"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "FND-08",
+      "title": "能力探测与功能开关",
+      "phase": "M0",
+      "priority": "P0",
+      "status": "done",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-05"
+      ],
+      "areas": [
+        "src/app",
+        "src/platform"
+      ],
+      "deliverable": "统一平台支持、授权、配置、实验标记。",
+      "acceptance_criteria": [
+        "无 Firebase/AI 仍启动与记录",
+        "不支持功能给真实降级，不展示假成功"
+      ],
+      "acceptance_refs": [
+        "A17",
+        "A47",
+        "A53"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CORE-01",
+      "title": "设计系统与基础无障碍",
+      "phase": "M1",
+      "priority": "P1",
+      "status": "done",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-05"
+      ],
+      "areas": [
+        "src/ui",
+        "src/styles.css"
+      ],
+      "deliverable": "实现令牌、按钮、弹层、表单、Toast、深色和焦点规范。",
+      "acceptance_criteria": [
+        "关键控件可读屏与键盘使用",
+        "200% 字体/小屏无主操作遮挡"
+      ],
+      "acceptance_refs": [
+        "A59"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CORE-02",
+      "title": "轻量引导与模式选择",
+      "phase": "M1",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CORE-01",
+        "FND-08"
+      ],
+      "areas": [
+        "src/features/onboarding"
+      ],
+      "deliverable": "无需注册，可跳过目标/提醒；保留老用户配置。",
+      "acceptance_criteria": [
+        "权限在触发功能时申请",
+        "不强收集体重/位置/健康资料"
+      ],
+      "acceptance_refs": [
+        "A01",
+        "A17",
+        "A41"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CORE-03",
+      "title": "杯型库与饮品快照",
+      "phase": "M1",
+      "priority": "P1",
+      "status": "done",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-03",
+        "CORE-01"
+      ],
+      "areas": [
+        "src/features/cups",
+        "src/domain"
+      ],
+      "deliverable": "自定义杯、分数杯、饮品、收藏与历史快照。",
+      "acceptance_criteria": [
+        "归档/修改模板不追改历史",
+        "营养估算未知值与来源明确"
+      ],
+      "acceptance_refs": [
+        "A06",
+        "A07",
+        "A16"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CORE-04",
+      "title": "新今天页与统一记录命令",
+      "phase": "M1",
+      "priority": "P1",
+      "status": "done",
+      "owner": "Codex",
+      "depends_on": [
+        "CORE-03",
+        "FND-04"
+      ],
+      "areas": [
+        "src/features/today",
+        "src/application"
+      ],
+      "deliverable": "快捷杯、记录状态、清晰目标口径和今日时间线。",
+      "acceptance_criteria": [
+        "记录成功依赖事务完成",
+        "重复传输幂等而独立点击可记两杯"
+      ],
+      "acceptance_refs": [
+        "A01",
+        "A02",
+        "A03",
+        "A08"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CORE-05",
+      "title": "撤销、编辑与误触恢复",
+      "phase": "M1",
+      "priority": "P0",
+      "status": "done",
+      "owner": "Codex",
+      "depends_on": [
+        "CORE-04"
+      ],
+      "areas": [
+        "src/features/history",
+        "src/application"
+      ],
+      "deliverable": "明确新增撤销/编辑恢复/删除恢复不同语义。",
+      "acceptance_criteria": [
+        "撤销只作用指定记录",
+        "旧 tombstone 不复活；恢复另建 ID"
+      ],
+      "acceptance_refs": [
+        "A04",
+        "A05"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CORE-06",
+      "title": "历史日历、筛选与批量预览",
+      "phase": "M1",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CORE-05"
+      ],
+      "areas": [
+        "src/features/history"
+      ],
+      "deliverable": "按日浏览、来源/饮品过滤、补记、搜索和批量修正。",
+      "acceptance_criteria": [
+        "跨日修正预览影响",
+        "批量修改有快照并保护旧汇总粒度"
+      ],
+      "acceptance_refs": [
+        "A09",
+        "A10",
+        "A11",
+        "A12"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CORE-07",
+      "title": "目标政策与医嘱记录模式",
+      "phase": "M1",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-03",
+        "CORE-02"
+      ],
+      "areas": [
+        "src/domain/goals",
+        "src/features/goals"
+      ],
+      "deliverable": "可跳过目标、未来生效、目标口径、自定义计划与限液记录模式。",
+      "acceptance_criteria": [
+        "不输出通用体重处方",
+        "医嘱模式关闭自动加量与竞赛"
+      ],
+      "acceptance_refs": [
+        "A09",
+        "A13",
+        "A16"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CORE-08",
+      "title": "备份恢复与 CSV 互通",
+      "phase": "M1",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-04",
+        "CORE-06"
+      ],
+      "areas": [
+        "src/features/backup",
+        "src/platform/files"
+      ],
+      "deliverable": "v3/v4 导入预览、JSON 备份、CSV 安全导出、恢复快照。",
+      "acceptance_criteria": [
+        "重复导入不重复写入",
+        "恶意/损坏/越权归属备份拒绝且原库不变"
+      ],
+      "acceptance_refs": [
+        "A05",
+        "A12",
+        "A42",
+        "A44"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CORE-09",
+      "title": "本地化与单位区域设置",
+      "phase": "M1",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CORE-01",
+        "CORE-03"
+      ],
+      "areas": [
+        "src/i18n",
+        "src/domain/units"
+      ],
+      "deliverable": "抽离文案，简中优先，繁中英文与明确单位制式。",
+      "acceptance_criteria": [
+        "无含糊 oz 和静默舍入",
+        "数字/日期格式变化不改变存储事实"
+      ],
+      "acceptance_refs": [
+        "A07",
+        "A10",
+        "A59"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CORE-10",
+      "title": "离线更新与数据恢复体验",
+      "phase": "M1",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CORE-04",
+        "CORE-08",
+        "FND-08"
+      ],
+      "areas": [
+        "src/app",
+        "service-worker",
+        "tests/e2e"
+      ],
+      "deliverable": "确认更新、离线重开、存储失败与恢复指引。",
+      "acceptance_criteria": [
+        "新 SW 不清记录库",
+        "无网络仍完成记录/历史/导出"
+      ],
+      "acceptance_refs": [
+        "A01",
+        "A08",
+        "A62"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "REM-01",
+      "title": "提醒纯规则引擎",
+      "phase": "M2",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-03",
+        "FND-06",
+        "CORE-07"
+      ],
+      "areas": [
+        "src/domain/reminders",
+        "contracts"
+      ],
+      "deliverable": "定义 send/defer/suppress 与可解释原因。",
+      "acceptance_criteria": [
+        "同输入结果确定",
+        "达标/静音/冷却优先于旧计划"
+      ],
+      "acceptance_refs": [
+        "A19",
+        "A20",
+        "A24"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "REM-02",
+      "title": "跨午夜作息与多静音区间",
+      "phase": "M2",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "REM-01"
+      ],
+      "areas": [
+        "src/features/reminders"
+      ],
+      "deliverable": "工作日、周末、午休、会议、夜班计划。",
+      "acceptance_criteria": [
+        "跨午夜不改账目日归属",
+        "重叠区间规范化并测试边界"
+      ],
+      "acceptance_refs": [
+        "A14",
+        "A20"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "REM-03",
+      "title": "原生调度与生命周期恢复",
+      "phase": "M2",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "REM-01",
+        "REM-02"
+      ],
+      "areas": [
+        "android/*/ReminderReceiver.java",
+        "android/*/ReminderSchedule.java"
+      ],
+      "deliverable": "使用非精确调度并重新检查计划代际/状态。",
+      "acceptance_criteria": [
+        "重启/时区/升级重排",
+        "不过期补轰炸，不承诺强停后触达"
+      ],
+      "acceptance_refs": [
+        "A21",
+        "A22",
+        "A23",
+        "A24"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "REM-04",
+      "title": "通知权限诊断与测试通知",
+      "phase": "M2",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-08",
+        "REM-03"
+      ],
+      "areas": [
+        "src/platform",
+        "src/features/reminders",
+        "android"
+      ],
+      "deliverable": "区分系统权限、渠道、计划与平台不可用。",
+      "acceptance_criteria": [
+        "拒绝权限不阻塞核心",
+        "显示真实下一次预计时间与限制"
+      ],
+      "acceptance_refs": [
+        "A17",
+        "A18",
+        "A23"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "REM-05",
+      "title": "暂停、稍后与疲劳控制",
+      "phase": "M2",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "REM-03"
+      ],
+      "areas": [
+        "src/domain/reminders",
+        "android"
+      ],
+      "deliverable": "暂停到时刻/今日暂停/snooze/冷却/日上限。",
+      "acceptance_criteria": [
+        "配置保存后旧 alarm 不绕过",
+        "忽略只影响频率，不提高目标"
+      ],
+      "acceptance_refs": [
+        "A19",
+        "A20",
+        "A21"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "REM-06",
+      "title": "情境模式与主要提醒设备",
+      "phase": "M2",
+      "priority": "P2",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "REM-02",
+        "REM-05"
+      ],
+      "areas": [
+        "src/features/reminders"
+      ],
+      "deliverable": "手动专注/会议/旅行与设备角色；不读日历或定位作为必需。",
+      "acceptance_criteria": [
+        "用户可撤销/关闭",
+        "无分布式协调时不宣称全局去重"
+      ],
+      "acceptance_refs": [
+        "A10",
+        "A20",
+        "A24"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "REM-07",
+      "title": "提醒诊断与解释面板",
+      "phase": "M2",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "REM-04",
+        "REM-05"
+      ],
+      "areas": [
+        "src/features/reminders",
+        "src/domain"
+      ],
+      "deliverable": "本地有限日志、原因码与脱敏导出。",
+      "acceptance_criteria": [
+        "不混入其他资料",
+        "用户可清理，默认不远程上报"
+      ],
+      "acceptance_refs": [
+        "A24",
+        "A47",
+        "A48"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "REM-08",
+      "title": "提醒真机验收矩阵",
+      "phase": "M2",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "REM-03",
+        "REM-04",
+        "REM-05"
+      ],
+      "areas": [
+        "android tests",
+        "docs/verification"
+      ],
+      "deliverable": "测试至少实际可获得的不同系统/厂商策略并记录未覆盖项。",
+      "acceptance_criteria": [
+        "区分模拟器与真机结果",
+        "拒绝/恢复/熄屏/重启/跨日都留证据"
+      ],
+      "acceptance_refs": [
+        "A18",
+        "A22",
+        "A23",
+        "A63"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "JOY-01",
+      "title": "可重建统计投影",
+      "phase": "M2",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-04",
+        "CORE-07"
+      ],
+      "areas": [
+        "src/domain/insights",
+        "src/infrastructure"
+      ],
+      "deliverable": "日周月年、目标版本、缺失与旧汇总质量标识。",
+      "acceptance_criteria": [
+        "全量重建与缓存一致",
+        "未知目标不算未达标，分母可见"
+      ],
+      "acceptance_refs": [
+        "A12",
+        "A13",
+        "A16"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "JOY-02",
+      "title": "趋势图、日历与文本替代",
+      "phase": "M2",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "JOY-01",
+        "CORE-01"
+      ],
+      "areas": [
+        "src/features/insights"
+      ],
+      "deliverable": "热力图、时段分布、饮品构成与无障碍数据表。",
+      "acceptance_criteria": [
+        "样本不足不编趋势",
+        "图表不依赖单一颜色"
+      ],
+      "acceptance_refs": [
+        "A13",
+        "A59",
+        "A61"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "JOY-03",
+      "title": "确定性周报与年终回顾",
+      "phase": "M2",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "JOY-01"
+      ],
+      "areas": [
+        "src/features/reports"
+      ],
+      "deliverable": "模板周报、规律洞察、数据覆盖提示与年终卡。",
+      "acceptance_criteria": [
+        "不产生医学诊断/因果推断",
+        "无模型与网络也可生成"
+      ],
+      "acceptance_refs": [
+        "A13",
+        "A47",
+        "A53"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "JOY-04",
+      "title": "安全奖励账本",
+      "phase": "M2",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-03",
+        "CORE-05"
+      ],
+      "areas": [
+        "src/domain/garden"
+      ],
+      "deliverable": "每日参与封顶、累计坚持、回归欢迎与重放防刷。",
+      "acceptance_criteria": [
+        "超额量不增加奖励",
+        "重复事件/编辑历史不重发，漏记不惩罚"
+      ],
+      "acceptance_refs": [
+        "A05",
+        "A57"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "JOY-05",
+      "title": "水滴伙伴与花园成长",
+      "phase": "M2",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "JOY-04",
+        "CORE-01"
+      ],
+      "areas": [
+        "src/features/garden"
+      ],
+      "deliverable": "种子/幼苗/花园、伙伴反馈与静态降级。",
+      "acceptance_criteria": [
+        "纯工具模式可完全关闭",
+        "不出现救命式催饮或枯萎惩罚"
+      ],
+      "acceptance_refs": [
+        "A57",
+        "A58"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "JOY-06",
+      "title": "轻量主题与声音触感",
+      "phase": "M2",
+      "priority": "P2",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "JOY-05"
+      ],
+      "areas": [
+        "src/ui",
+        "src/platform"
+      ],
+      "deliverable": "季节主题、用户可关闭的短动效、音效与触感。",
+      "acceptance_criteria": [
+        "不持续占用后台",
+        "减少动效/静音设置得到尊重"
+      ],
+      "acceptance_refs": [
+        "A58",
+        "A59",
+        "A61"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "JOY-07",
+      "title": "隐私优先分享卡",
+      "phase": "M2",
+      "priority": "P2",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "JOY-03",
+        "CORE-08"
+      ],
+      "areas": [
+        "src/features/share"
+      ],
+      "deliverable": "本机渲染、分享前内容勾选与脱敏预览。",
+      "acceptance_criteria": [
+        "默认无邮箱/备注/精确时间",
+        "取消分享不上传任何卡片"
+      ],
+      "acceptance_refs": [
+        "A47",
+        "A48"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "JOY-08",
+      "title": "开源知识卡与内容审阅",
+      "phase": "M2",
+      "priority": "P2",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "JOY-03"
+      ],
+      "areas": [
+        "src/content",
+        "docs/content-policy"
+      ],
+      "deliverable": "来源、更新时间、适用范围与禁用夸大健康文案。",
+      "acceptance_criteria": [
+        "不用固定系数作为处方",
+        "特殊人群只记录自定义计划并提示医嘱边界"
+      ],
+      "acceptance_refs": [
+        "A13",
+        "A16",
+        "A57"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "NAT-01",
+      "title": "Android 持久化桥接 PoC",
+      "phase": "M3",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-02",
+        "FND-03",
+        "FND-04"
+      ],
+      "areas": [
+        "android",
+        "src/infrastructure/persistence/native",
+        "contracts"
+      ],
+      "deliverable": "Room 单一账本、类型化命令与平台工厂。",
+      "acceptance_criteria": [
+        "TS/原生共享夹具一致",
+        "插件不暴露任意 SQL/路径执行"
+      ],
+      "acceptance_refs": [
+        "A02",
+        "A07",
+        "A24"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "NAT-02",
+      "title": "可重入 IDB 到 Room 迁移",
+      "phase": "M3",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "NAT-01",
+        "CORE-08"
+      ],
+      "areas": [
+        "src/application/migration",
+        "android"
+      ],
+      "deliverable": "阶段日志、规范化哈希、队列/冲突/墓碑迁移与激活。",
+      "acceptance_criteria": [
+        "各阶段注入崩溃可恢复",
+        "激活后不回写旧 IDB；保留只读快照"
+      ],
+      "acceptance_refs": [
+        "A25",
+        "A26",
+        "A27"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "NAT-03",
+      "title": "后台记杯原子事务与回执",
+      "phase": "M3",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "NAT-02",
+        "REM-03"
+      ],
+      "areas": [
+        "android",
+        "src/application"
+      ],
+      "deliverable": "记录、outbox、回执与汇总原子提交，配置/资料代际检查。",
+      "acceptance_criteria": [
+        "进程不在场仍落盘",
+        "重投递去重且双入口并发不漏"
+      ],
+      "acceptance_refs": [
+        "A28",
+        "A29",
+        "A30",
+        "A31"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "NAT-04",
+      "title": "通知直接记录与撤销入口",
+      "phase": "M3",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "NAT-03",
+        "CORE-05",
+        "REM-05"
+      ],
+      "areas": [
+        "android",
+        "src/platform"
+      ],
+      "deliverable": "常用杯 action、已记录确认和明确撤销流程。",
+      "acceptance_criteria": [
+        "旧通知无法跨账号写入",
+        "保存失败不显示完成，重复 action 一次"
+      ],
+      "acceptance_refs": [
+        "A04",
+        "A24",
+        "A28",
+        "A29"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "NAT-05",
+      "title": "Android 桌面组件",
+      "phase": "M3",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "NAT-03",
+        "JOY-01"
+      ],
+      "areas": [
+        "android/widgets",
+        "src/features/settings"
+      ],
+      "deliverable": "小/中组件、常用杯、更新时间、配置与大字适配。",
+      "acceptance_criteria": [
+        "组件绑定资料且登出失效",
+        "重启/进程结束/离线均有一致行为"
+      ],
+      "acceptance_refs": [
+        "A28",
+        "A30",
+        "A31",
+        "A32"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "NAT-06",
+      "title": "快捷磁贴与应用快捷方式",
+      "phase": "M3",
+      "priority": "P2",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "NAT-03"
+      ],
+      "areas": [
+        "android/shortcuts",
+        "android/tiles"
+      ],
+      "deliverable": "复用统一后台命令或显式打开记录页的入口。",
+      "acceptance_criteria": [
+        "不创建第三套账本",
+        "无权限/未初始化时真实降级"
+      ],
+      "acceptance_refs": [
+        "A24",
+        "A28",
+        "A32"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "NAT-07",
+      "title": "原生文件与敏感诊断通道",
+      "phase": "M3",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "NAT-02",
+        "CORE-08"
+      ],
+      "areas": [
+        "android",
+        "src/platform/files"
+      ],
+      "deliverable": "系统文件选择/导出、用户预览诊断与大备份分块。",
+      "acceptance_criteria": [
+        "不读取任意外部路径",
+        "导出原生权威库而不是旧 IDB"
+      ],
+      "acceptance_refs": [
+        "A27",
+        "A42",
+        "A48"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "NAT-08",
+      "title": "原生并发与性能回归",
+      "phase": "M3",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "NAT-04",
+        "NAT-05",
+        "NAT-06",
+        "NAT-07"
+      ],
+      "areas": [
+        "android tests",
+        "tests/fixtures",
+        "docs/verification"
+      ],
+      "deliverable": "组件/通知/App 并发、迁移压力与设备证据。",
+      "acceptance_criteria": [
+        "1 万/10 万条测试标设备与 p95",
+        "资料/队列/汇总逐项核对"
+      ],
+      "acceptance_refs": [
+        "A26",
+        "A31",
+        "A61",
+        "A63"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CLD-01",
+      "title": "v4 云协议与兼容隔离",
+      "phase": "M4",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-03",
+        "FND-04"
+      ],
+      "areas": [
+        "src/cloud",
+        "firestore.rules",
+        "docs/adr"
+      ],
+      "deliverable": "确定独立 namespace 或严格验证的兼容协议与显式迁移。",
+      "acceptance_criteria": [
+        "旧客户端不抹掉 v4 字段",
+        "不擅自冻结旧账号或部署生产"
+      ],
+      "acceptance_refs": [
+        "A37",
+        "A39",
+        "A40"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CLD-02",
+      "title": "端口化同步队列与重试",
+      "phase": "M4",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CLD-01",
+        "NAT-02"
+      ],
+      "areas": [
+        "src/cloud",
+        "src/application/sync"
+      ],
+      "deliverable": "统一 IDB/Room outbox，回执、退避、租约与恢复。",
+      "acceptance_criteria": [
+        "超时后重复请求不重复写",
+        "无配额时本地可用且队列保留"
+      ],
+      "acceptance_refs": [
+        "A33",
+        "A36",
+        "A38"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CLD-03",
+      "title": "冲突比较与删除一致性",
+      "phase": "M4",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CLD-02",
+        "CORE-05"
+      ],
+      "areas": [
+        "src/features/conflicts",
+        "src/cloud"
+      ],
+      "deliverable": "本地/远端差异、用户选择、tombstone 与目标冲突。",
+      "acceptance_criteria": [
+        "不以设备钟 last-write-wins",
+        "冲突解决基于当前修改而非过期弹窗"
+      ],
+      "acceptance_refs": [
+        "A05",
+        "A34",
+        "A35"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CLD-04",
+      "title": "账号隔离与显式游客认领",
+      "phase": "M4",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CLD-02",
+        "CORE-02"
+      ],
+      "areas": [
+        "src/features/account",
+        "src/application"
+      ],
+      "deliverable": "取消/确认认领、异步作用域、资料切换与原生入口失效。",
+      "acceptance_criteria": [
+        "登录不自动上传游客数据",
+        "退出后组件与在途响应不污染新账号"
+      ],
+      "acceptance_refs": [
+        "A30",
+        "A37",
+        "A41"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CLD-05",
+      "title": "安全规则与双设备证据",
+      "phase": "M4",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CLD-03",
+        "CLD-04"
+      ],
+      "areas": [
+        "tests/rules",
+        "tests/e2e",
+        "firestore.indexes.json"
+      ],
+      "deliverable": "最小字段、UID 隔离、回执与公开摘要验证。",
+      "acceptance_criteria": [
+        "模拟器交叉访问失败",
+        "生产 Rules/索引仅经维护者批准部署"
+      ],
+      "acceptance_refs": [
+        "A33",
+        "A34",
+        "A35",
+        "A40",
+        "A63"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CLD-06",
+      "title": "隐私中心与账号全链路删除",
+      "phase": "M4",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CLD-04",
+        "CLD-05"
+      ],
+      "areas": [
+        "src/features/privacy",
+        "src/cloud"
+      ],
+      "deliverable": "分项授权、撤回、幂等删除及残留核验。",
+      "acceptance_criteria": [
+        "不只删 Auth；失败不报全删",
+        "撤销公开授权不能被旧设备恢复"
+      ],
+      "acceptance_refs": [
+        "A45",
+        "A46",
+        "A47",
+        "A48"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CLD-07",
+      "title": "可选口令加密备份",
+      "phase": "M4",
+      "priority": "P2",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CORE-08",
+        "CLD-06"
+      ],
+      "areas": [
+        "src/features/backup",
+        "src/infrastructure/crypto"
+      ],
+      "deliverable": "审查过的 AEAD/KDF、版本化封装、失败与恢复指引。",
+      "acceptance_criteria": [
+        "错误口令/截断不部分导入",
+        "不自创算法，不宣传未实现 E2EE 同步"
+      ],
+      "acceptance_refs": [
+        "A42",
+        "A43"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "CLD-08",
+      "title": "配额观测与真实同步验收",
+      "phase": "M4",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CLD-05",
+        "CLD-06"
+      ],
+      "areas": [
+        "docs/verification",
+        "src/features/account"
+      ],
+      "deliverable": "真实双设备与配额边界，独立云发布开关。",
+      "acceptance_criteria": [
+        "没有凭证标外部阻塞",
+        "不启用付费服务，不承诺无限免费"
+      ],
+      "acceptance_refs": [
+        "A33",
+        "A38",
+        "A46",
+        "A63"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "EXT-01",
+      "title": "Health Connect 最小闭环",
+      "phase": "M5",
+      "priority": "P2",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "NAT-03",
+        "CLD-06"
+      ],
+      "areas": [
+        "android/health",
+        "src/features/integrations"
+      ],
+      "deliverable": "按需读写权限、饮水记录、external mapping 与撤销。",
+      "acceptance_criteria": [
+        "自有写出不会读回重复",
+        "旧汇总不伪造逐笔；不可用不阻塞"
+      ],
+      "acceptance_refs": [
+        "A49",
+        "A50"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "EXT-02",
+      "title": "本地自然语言记录",
+      "phase": "M5",
+      "priority": "P2",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CORE-03",
+        "CORE-04"
+      ],
+      "areas": [
+        "src/domain/input",
+        "src/features/record"
+      ],
+      "deliverable": "解析杯型/数量/相对时间，生成待确认草稿。",
+      "acceptance_criteria": [
+        "模糊输入要求确认",
+        "确认前无写库；可手工修正"
+      ],
+      "acceptance_refs": [
+        "A07",
+        "A51"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "EXT-03",
+      "title": "可选语音与标签辅助",
+      "phase": "M5",
+      "priority": "P3",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "EXT-02",
+        "CLD-06"
+      ],
+      "areas": [
+        "src/features/input",
+        "src/platform"
+      ],
+      "deliverable": "系统语音能力、标签字段辅助与清晰数据处理说明。",
+      "acceptance_criteria": [
+        "不凭图推断实际喝掉量",
+        "拒绝/退出立即释放采集且有手动替代"
+      ],
+      "acceptance_refs": [
+        "A51",
+        "A52",
+        "A56"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "EXT-04",
+      "title": "可选 AI 周报适配器",
+      "phase": "M5",
+      "priority": "P3",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "JOY-03",
+        "CLD-06",
+        "EXT-02"
+      ],
+      "areas": [
+        "src/infrastructure/ai",
+        "optional-backend"
+      ],
+      "deliverable": "用户选定统计、结构化输出、确认闸门与费用熔断。",
+      "acceptance_criteria": [
+        "不把 API 密钥放入静态包",
+        "模型失败回退模板；不直接写库/改目标"
+      ],
+      "acceptance_refs": [
+        "A47",
+        "A51",
+        "A52",
+        "A53"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "EXT-05",
+      "title": "可选天气与情境提示",
+      "phase": "M5",
+      "priority": "P3",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "REM-06",
+        "CLD-06"
+      ],
+      "areas": [
+        "src/infrastructure/weather",
+        "src/features/reminders"
+      ],
+      "deliverable": "手动城市优先、缓存与失败降级，只给情境提醒。",
+      "acceptance_criteria": [
+        "不强制精确定位",
+        "不依据温度直接开出额外饮水升数"
+      ],
+      "acceptance_refs": [
+        "A47",
+        "A54"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "EXT-06",
+      "title": "邀请制共同坚持小组",
+      "phase": "M5",
+      "priority": "P3",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CLD-06",
+        "CLD-08",
+        "JOY-04"
+      ],
+      "areas": [
+        "src/features/groups",
+        "optional-backend"
+      ],
+      "deliverable": "最小摘要、邀请撤销、限流、退出和屏蔽/举报。",
+      "acceptance_criteria": [
+        "不按毫升竞赛、不默认公开明细",
+        "无可靠服务与维护能力则保持关闭"
+      ],
+      "acceptance_refs": [
+        "A40",
+        "A45",
+        "A46",
+        "A57"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "EXT-07",
+      "title": "姿势互动可选化与隐私回归",
+      "phase": "M5",
+      "priority": "P2",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-08",
+        "CORE-04"
+      ],
+      "areas": [
+        "src/pose",
+        "src/ui/PoseCheckin.tsx",
+        "scripts"
+      ],
+      "deliverable": "保留本机姿势娱乐，按需资源与明确非验证声明。",
+      "acceptance_criteria": [
+        "不自动记账或加竞赛分",
+        "关闭/后台/拒权释放摄像头"
+      ],
+      "acceptance_refs": [
+        "A47",
+        "A56",
+        "A58"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "EXT-08",
+      "title": "扩展功能隐私与攻击回归",
+      "phase": "M5",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "EXT-01",
+        "EXT-02",
+        "EXT-03",
+        "EXT-04",
+        "EXT-05",
+        "EXT-06",
+        "EXT-07"
+      ],
+      "areas": [
+        "tests/security",
+        "tests/e2e",
+        "docs/verification"
+      ],
+      "deliverable": "外部文本注入、越权、费用故障、权限撤销与数据出境事实说明。",
+      "acceptance_criteria": [
+        "所有实验关闭仍无意外网络请求",
+        "无法验证的外部能力不进入默认发行"
+      ],
+      "acceptance_refs": [
+        "A47",
+        "A49",
+        "A50",
+        "A52",
+        "A53",
+        "A63"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "ECO-01",
+      "title": "iOS 与 HealthKit 可行闭环",
+      "phase": "M6",
+      "priority": "P3",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CORE-10",
+        "EXT-01"
+      ],
+      "areas": [
+        "ios (new)",
+        "src/platform",
+        "docs/adr"
+      ],
+      "deliverable": "独立签名/权限/存储 ADR 与真机饮水映射 PoC。",
+      "acceptance_criteria": [
+        "不假定 Android Room 可直接复用",
+        "无 iOS 设备/签名则标 PoC 未验收"
+      ],
+      "acceptance_refs": [
+        "A49",
+        "A50",
+        "A60",
+        "A63"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "ECO-02",
+      "title": "穿戴快捷记录协议 PoC",
+      "phase": "M6",
+      "priority": "P3",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "NAT-03",
+        "EXT-01"
+      ],
+      "areas": [
+        "wear (optional)",
+        "contracts"
+      ],
+      "deliverable": "Wear OS/watchOS 候选最小命令、配对与离线去重协议。",
+      "acceptance_criteria": [
+        "记录来源/确认/重发一致",
+        "只宣称有设备证据的平台"
+      ],
+      "acceptance_refs": [
+        "A02",
+        "A49",
+        "A55",
+        "A63"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "ECO-03",
+      "title": "NFC 与蓝牙杯协议适配 PoC",
+      "phase": "M6",
+      "priority": "P3",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "NAT-03",
+        "EXT-02"
+      ],
+      "areas": [
+        "src/infrastructure/devices",
+        "android"
+      ],
+      "deliverable": "受限 NFC 命令、已知协议适配、模拟器与事件去重。",
+      "acceptance_criteria": [
+        "未知硬件不声称兼容",
+        "设备输入不自动当医学验证数据"
+      ],
+      "acceptance_refs": [
+        "A24",
+        "A55",
+        "A63"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "ECO-04",
+      "title": "开源贡献与资源供应链",
+      "phase": "M7",
+      "priority": "P1",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-07",
+        "JOY-08"
+      ],
+      "areas": [
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "docs",
+        "scripts"
+      ],
+      "deliverable": "贡献/安全披露/行为准则、第三方许可、资源哈希、SBOM。",
+      "acceptance_criteria": [
+        "不提交密钥或未授权素材",
+        "主题包只允许受限资源，不执行远程脚本"
+      ],
+      "acceptance_refs": [
+        "A42",
+        "A52",
+        "A64"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "ECO-05",
+      "title": "体验、隐私、性能发布评审",
+      "phase": "M7",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "CORE-10",
+        "REM-08",
+        "JOY-02",
+        "JOY-05",
+        "NAT-08",
+        "ECO-04"
+      ],
+      "areas": [
+        "tests",
+        "docs/verification"
+      ],
+      "deliverable": "关键旅程、读屏、性能预算、网络与迁移评审；按启用模块加测。",
+      "acceptance_criteria": [
+        "缺陷/未运行/外部阻塞透明",
+        "高级模块默认关闭且不拖慢核心"
+      ],
+      "acceptance_refs": [
+        "A47",
+        "A57",
+        "A58",
+        "A59",
+        "A61",
+        "A62",
+        "A63"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    },
+    {
+      "id": "ECO-06",
+      "title": "签名、旧用户迁移与候选发布",
+      "phase": "M7",
+      "priority": "P0",
+      "status": "planned",
+      "owner": "Codex",
+      "depends_on": [
+        "FND-02",
+        "ECO-05"
+      ],
+      "areas": [
+        "android",
+        ".github/workflows",
+        "docs/releases"
+      ],
+      "deliverable": "维护者批准的包身份/签名或导出迁移路线、校验和和分层发布。",
+      "acceptance_criteria": [
+        "真实旧数据路径有证据且保留旧 App",
+        "云/AI/iOS 未就绪不假装同时支持"
+      ],
+      "acceptance_refs": [
+        "A60",
+        "A63",
+        "A64"
+      ],
+      "evidence_required": [
+        "实际变更文件与提交",
+        "运行命令与实际结果",
+        "未运行/外部阻塞/迁移影响"
+      ],
+      "release_gate": "生产部署、签名、付费和破坏性操作需维护者单独批准"
+    }
+  ]
+}

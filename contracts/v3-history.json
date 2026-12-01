@@ -1,0 +1,42 @@
+{
+  "format": "health-water",
+  "version": 3,
+  "exportedAt": "2024-03-02T00:00:00Z",
+  "entities": [
+    {
+      "id": "old-drink",
+      "profile": "guest",
+      "version": 3,
+      "updatedAt": 1709251201000,
+      "deleted": true,
+      "kind": "entry",
+      "amountMl": 225,
+      "occurredAt": 1709251200000,
+      "date": "2024-02-29",
+      "timeZone": "America/Los_Angeles",
+      "source": "manual"
+    },
+    {
+      "id": "legacy-local-2024-02-29",
+      "profile": "guest",
+      "version": 1,
+      "updatedAt": 1709251201000,
+      "deleted": false,
+      "kind": "legacy",
+      "amountMl": 430,
+      "date": "2024-02-29",
+      "originalDate": "2024-02-29",
+      "origin": "v2-local-utc"
+    },
+    {
+      "id": "goal-2024-03-01",
+      "profile": "guest",
+      "version": 2,
+      "updatedAt": 1709251201000,
+      "deleted": false,
+      "kind": "goal",
+      "amountMl": 1600,
+      "date": "2024-03-01"
+    }
+  ]
+}

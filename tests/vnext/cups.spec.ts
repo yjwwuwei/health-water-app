@@ -1,0 +1,25 @@
+import { test, expect } from '@playwright/test'
+test('custom favourite, half cup and immutable history survive changing the template', async ({
+  page,
+}, testInfo) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: '管理杯子' }).click()
+  await page.getByRole('button', { name: '添加杯子' }).click()
+  await page.getByLabel('杯子名称').fill('午后茶杯')
+  await page.getByLabel('整杯容量（mL）').fill('333')
+  await page.getByLabel('饮品', { exact: true }).selectOption('tea')
+  await page.getByRole('button', { name: '保存杯子' }).click()
+  await expect(page.getByRole('button', { name: '归档 午后茶杯' })).toBeVisible()
+  await page.getByRole('button', { name: '关闭对话框' }).click()
+  await page.getByRole('button', { name: '半杯', exact: true }).click()
+  await page.getByRole('button', { name: /167 mL，午后茶杯/ }).click()
+  await expect(page.locator('.water-total strong')).toHaveText('167')
+  await page.getByRole('button', { name: '管理杯子' }).click()
+  await page.getByRole('button', { name: '归档 午后茶杯' }).click()
+  await expect(page.getByRole('button', { name: '恢复 午后茶杯' })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('cup-library.png') })
+  await page.getByRole('button', { name: '关闭对话框' }).click()
+  await expect(page.getByRole('button', { name: /167 mL，午后茶杯/ })).toHaveCount(0)
+  await page.getByRole('button', { name: '历史', exact: true }).click()
+  await expect(page.locator('.record-detail')).toContainText('午后茶杯 · 茶')
+})

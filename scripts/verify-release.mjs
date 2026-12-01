@@ -20,11 +20,13 @@ if (existsSync('dist/sw.js'))
     'Unresolved service worker placeholders',
   )
 assert(size <= 150 * 1024, `首屏 JS ${size} bytes gzip exceeds 150 KiB`)
-assert(existsSync('dist/models/movenet/model.json'), 'Missing bundled model')
-assert(
-  readdirSync('dist/wasm').some((n) => n.endsWith('.wasm')),
-  'Missing WASM',
-)
+const edition = JSON.parse(readFileSync('dist/.vite/water-edition.json', 'utf8'))
+if (edition.poseBundled) {
+  assert(existsSync('dist/models/movenet/model.json'), 'Missing bundled model')
+  assert(readdirSync('dist/wasm').some((n) => n.endsWith('.wasm')), 'Missing WASM')
+} else {
+  assert(['vnext', 'native-vnext'].includes(edition.mode), 'This edition requires bundled pose assets')
+}
 const installed = JSON.parse(readFileSync('node_modules/@capacitor/android/package.json', 'utf8'))
 assert(Number(installed.version.split('.')[1]) >= 5 && installed.version !== '8.5.0', 'Unpatched Capacitor')
 console.log(`本地资源检查通过；首屏 JS gzip ${size} bytes。签名、覆盖升级和真机验证仍为独立发布门槛。`)

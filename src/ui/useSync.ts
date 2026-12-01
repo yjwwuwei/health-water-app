@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Profile } from '../core/types'
-import { repository } from '../data/repository'
+import { ledger as repository } from '../app/services'
 import { syncOnce, type SyncStatus } from '../cloud/sync'
 export function useSync(profile: Profile, enabled: boolean) {
   const [snapshot, setSnapshot] = useState<{ profile: Profile; status: SyncStatus }>({

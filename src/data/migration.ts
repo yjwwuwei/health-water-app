@@ -29,6 +29,7 @@ export async function readLegacy(): Promise<LegacySnapshot> {
 export function convertLegacy(
   raw: LegacySnapshot,
   now = Date.now(),
+  defaultGoal: number | null = 2000,
 ): { entities: Entity[]; differences: string[]; pose: boolean } {
   const ls = raw.localStorage ? JSON.parse(raw.localStorage) : {}
   if (
@@ -64,15 +65,15 @@ export function convertLegacy(
       amountMl,
       origin: 'v2-local-utc',
     }))
-  const goal = raw.settings.find((s) => s.key === 'goal')?.value ?? ls.goal ?? 2000
-  positiveMl(Number(goal))
-  entities.push({
-    ...base,
-    id: `goal-${localDate(now)}`,
-    kind: 'goal',
-    date: localDate(now),
-    amountMl: Number(goal),
-  })
+  const goal = raw.settings.find((s) => s.key === 'goal')?.value ?? ls.goal ?? defaultGoal
+  if (goal !== null)
+    entities.push({
+      ...base,
+      id: `goal-${localDate(now)}`,
+      kind: 'goal',
+      date: localDate(now),
+      amountMl: positiveMl(Number(goal)),
+    })
   return {
     entities,
     differences,

@@ -7,7 +7,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --mode vnext",
     "build": "npm run typecheck && vite build --mode web",
     "build:native": "npm run typecheck && vite build --mode native",
     "build:cloud": "npm run typecheck && vite build --mode cloud",
@@ -23,7 +23,13 @@
     "sync:android": "npm run build:native && npx cap sync android",
     "build:apk": "npm run sync:android && node scripts/android-build.mjs",
     "build:apk:cloud": "npm run build:native-cloud && npx cap sync android && node scripts/android-build.mjs testDebugUnitTest assembleDebug -PwaterVersionCode=310 -PwaterVersionName=3.1.0",
-    "verify:release": "node scripts/verify-release.mjs"
+    "verify:release": "node scripts/verify-release.mjs",
+    "build:vnext": "npm run typecheck && vite build --mode vnext",
+    "build:native-vnext": "npm run typecheck && vite build --mode native-vnext",
+    "build:apk:vnext": "npm run build:native-vnext && npx cap sync android && node scripts/android-build.mjs testDebugUnitTest assembleDebug -PwaterVersionCode=400 -PwaterVersionName=4.0.0-dev.1",
+    "test:e2e:vnext": "playwright test --config playwright.vnext.config.ts",
+    "build:legacy-import": "npm run typecheck && vite build --mode legacy-import",
+    "build:apk:legacy-import": "npm run typecheck && vite build --mode native-legacy-import && npx cap sync android && node scripts/android-build.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.5.3",

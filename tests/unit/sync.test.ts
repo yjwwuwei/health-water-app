@@ -114,3 +114,28 @@ it('does not apply a late response after the account session ends', async () => 
   await syncOnce(a, 'user:A', server)
   expect(await a.pending('user:A')).toHaveLength(0)
 })
+
+it('rejects an invalid pull page atomically and fences already deleted facts', async () => {
+  const r = await device(),
+    p = 'user:A',
+    id = await r.add(p, 80)
+  const op = (await r.pending(p))[0]
+  await r.acknowledge(op, op.entity)
+  await expect(
+    r.receive(
+      p,
+      [
+        { ...op.entity, id: 'uncommitted' },
+        { ...op.entity, profile: 'user:B' },
+      ],
+      9,
+    ),
+  ).rejects.toThrow()
+  expect(await r.setting('cursor:' + p, 0)).toBe(0)
+  expect((await r.all(p)).some((e) => e.id === 'uncommitted')).toBe(false)
+  await r.remove(p, id)
+  const removed = (await r.pending(p))[0]
+  await r.acknowledge(removed, removed.entity)
+  await r.receive(p, [op.entity], 10)
+  expect((await r.all(p)).find((e) => e.id === id)?.deleted).toBe(true)
+})

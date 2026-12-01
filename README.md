@@ -2,6 +2,29 @@
 
 以 Android 为主的离线饮水记录应用，使用 React、TypeScript、IndexedDB 和 Capacitor。主要页面为「今天」「历史」「设置」。
 
+## 水滴生活 · vNext 本地开发版
+
+本分支的开发入口打开新首页。游客可以选整杯、半杯或四分之一杯，编辑常用杯，撤销指定记录，并在历史中补记、编辑和恢复误删。已安装 Web 缓存后，关闭浏览器再断网重开仍可使用。Android 开发 APK 首次打开即可离线记录。
+
+```sh
+npm ci
+npm run dev
+# 完整构建包含可选的本地姿势资源
+npm run assets:pose
+npm run build:vnext
+npm run preview
+npm run test:e2e:vnext
+npm run build:apk:vnext
+```
+
+开发和预览路径为 /health-water-app/。默认的 npm run build 保留 v3 发布构建，build:cloud 保留原 v3 云协议。vNext 离线构建不读取 Firebase 凭证。若需在 v3 中手动导入旧云资料且保持持续同步关闭，配置自己的 Firebase 后使用 npm run build:legacy-import 或 npm run build:apk:legacy-import。
+
+vNext Android 开发包为 `com.yjwwuwei.healthwater.dev`、`4.0.0-dev.1`（400）。签名相同的 v3 开发包（300/310）可保留数据升级。Android 会拒绝直接覆盖安装较低版本号的 APK；需要回到 v3 界面时，先导出 v4 备份，再用同开发签名、相同或更高版本号构建 v3 界面。
+
+vNext 保留旧账本版本和原始备份。新杯型、快照和回执在同一个本机数据库内提交。请用本地版导出完整 v4 JSON；v3 导出仅保留基础字段。已使用过 vNext 的安装若检测到账本标识缺失，会提示保留可读账本、校验备份并确认合并。系统若同时清除全站数据，需要从外部备份恢复。
+
+本轮开发与发布门槛见[实施状态](docs/vnext/IMPLEMENTATION_STATUS.md)和[基线报告](docs/vnext/BASELINE.md)。
+
 ## 体验 v3 预览版
 
 - [下载 v3.0.0-beta.1](https://github.com/yjwwuwei/health-water-app/releases/tag/v3.0.0-beta.1)：提供 Android 开发 APK、Web 静态包与 SHA-256 校验文件。
