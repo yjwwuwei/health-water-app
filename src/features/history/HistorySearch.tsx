@@ -46,12 +46,14 @@ export function HistorySearch({ profile, date, month, ...actions }: Props) {
   )
 }
 type Data = {
+  generation: number
   rows: HistoryRow[]
   next?: HistoryCursor
   error: string
   ready: boolean
   snapshots: SnapshotInfo[]
 }
+const emptyPage: Data = { generation: 0, rows: [], error: '', ready: false, snapshots: [] }
 function HistoryResults({
   profile,
   start,
@@ -68,55 +70,65 @@ function HistoryResults({
   filters: HistoryFilters
   setFilters: (f: HistoryFilters) => void
 }) {
-  const [data, setData] = useState<Data>({ rows: [], error: '', ready: false, snapshots: [] })
+  const [data, setData] = useState<Data>(emptyPage)
   const [visible, setVisible] = useState(50),
     [selection, setSelection] = useState(new Map<string, number>())
   const [notice, setNotice] = useState(''),
     [loadingMore, setLoadingMore] = useState(false),
     [retry, setRetry] = useState(0)
   const [dialog, setDialog] = useState<{ targets: TargetVersion[]; snapshot?: SnapshotInfo }>()
-  const request = useRef(0)
+  // This component is keyed by profile and range. A ledger refresh starts a new generation within it.
+  const activeQuery = useRef<{ generation: number; next?: HistoryCursor }>({ generation: 0 })
   useEffect(() => {
-    const sequence = request
+    const query = activeQuery.current
     function refresh() {
-      const serial = ++request.current
+      const generation = ++query.generation
+      query.next = undefined
+      setData(emptyPage)
       void Promise.all([ledger.historyPage(profile, start, end), ledger.historySnapshots(profile)])
         .then(([page, snapshots]) => {
-          if (serial === request.current) {
-            setData({ ...page, ready: true, error: '', snapshots })
+          if (generation === query.generation) {
+            query.next = page.next
+            setData({ ...page, generation, ready: true, error: '', snapshots })
             setLoadingMore(false)
           }
         })
         .catch((e) => {
-          if (serial === request.current) {
-            setData({ rows: [], ready: false, snapshots: [], error: errorMessage(e) })
+          if (generation === query.generation) {
+            setData({ ...emptyPage, generation, error: errorMessage(e) })
             setLoadingMore(false)
           }
         })
     }
     const unsubscribe = ledger.subscribe(() => {
+      refresh()
       setSelection(new Map())
       setNotice('账本已更新，已清空勾选。')
-      refresh()
     })
     refresh()
     return () => {
-      sequence.current++
+      query.generation++
+      query.next = undefined
       unsubscribe()
     }
   }, [profile, start, end, retry])
   async function more() {
-    if (!data.next || loadingMore) return
-    const serial = ++request.current
+    const query = activeQuery.current
+    const { next, generation } = data
+    if (!next || generation !== query.generation || next !== query.next) return
+    // Claim the displayed cursor before React can deliver a second click on the same button.
+    query.next = undefined
     setLoadingMore(true)
     try {
-      const page = await ledger.historyPage(profile, start, end, data.next)
-      if (serial === request.current)
-        setData((last) => ({ ...last, rows: [...last.rows, ...page.rows], next: page.next, error: '' }))
+      const page = await ledger.historyPage(profile, start, end, next)
+      if (generation === query.generation) {
+        query.next = page.next
+        setData({ ...data, rows: [...data.rows, ...page.rows], next: page.next })
+      }
     } catch (e) {
-      if (serial === request.current) setData((last) => ({ ...last, error: errorMessage(e) }))
+      if (generation === query.generation) setData({ ...data, error: errorMessage(e) })
     } finally {
-      if (serial === request.current) setLoadingMore(false)
+      if (generation === query.generation) setLoadingMore(false)
     }
   }
   const matches = useMemo(
