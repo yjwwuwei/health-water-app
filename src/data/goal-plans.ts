@@ -131,6 +131,8 @@ export async function previewPlan(
   const snapshots = await Promise.all(
     dates.map(async (day) => {
       const rows = await tx.objectStore('entities').index('profile-date').getAll(['guest', day])
+      if (rows.some((e) => e.kind !== 'goal' && e.updatedAt > now))
+        throw new Error('受影响的记录晚于设备时钟，请核对回拨后再预览')
       const amounts = await dayAmounts(tx, 'guest', day, rows)
       return {
         facts: rows.map((e) => [e.id, e.version, e.deleted]),

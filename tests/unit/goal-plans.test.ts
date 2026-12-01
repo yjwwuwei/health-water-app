@@ -550,3 +550,11 @@ it('a pending controlled permission grant cannot schedule once another connectio
   expect(driver.configure).not.toHaveBeenCalled()
   expect(persist).not.toHaveBeenCalled()
 })
+it('refuses to reclassify a recorded effective day after a clock rollback that is still later than plan creation', async () => {
+  const planned = await create(ordinary(leap))
+  setDay(leap)
+  await sample()
+  vi.setSystemTime(new Date('2024-02-28T11:00:00Z'))
+  await expect(preview({ kind: 'cancel', id: planned.id, revision: 1 })).rejects.toThrow('回拨')
+  expect(await evaluateDay(leap)).toMatchObject({ policyId: planned.id, eligibleMl: 250 })
+})
