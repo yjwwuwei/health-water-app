@@ -1,6 +1,12 @@
 # vNext 实施状态
 
-## CORE-06 · review
+## CORE-08 · in_progress
+
+从最新 `main@ec18c37878391d98cbf81a16aaf7b8b009eaa126` 领取游客账本备份、导入恢复点及 CSV 导出。当前 13 项 done、1 项 in_progress、50 项 planned。[派工 #10](https://github.com/yjwwuwei/health-water-app/issues/10)
+
+## CORE-06 · done
+
+PR #9 已由维护者确认并合并，merge commit 为 `ec18c37878391d98cbf81a16aaf7b8b009eaa126`。复评对象为 `5f6d67cc20a4563570221fa380f3a99b5f7dc4a9`。合并后 push CI 已完成，10/10 个 job 成功。以下两段保留首次回交和修正阶段的记录。[复评 6126191176](https://github.com/yjwwuwei/health-water-app/pull/9#pullrequestreview-6126191176) · [PR CI](https://github.com/yjwwuwei/health-water-app/actions/runs/46588676857) · [合并后 CI](https://github.com/yjwwuwei/health-water-app/actions/runs/46595251859)
 
 从 `main@d6f841cf535968c3ff4daf0b540fd7e6dc12f93c` 实施了游客历史日/月查询、跨日预览与撤销，以及带本机事务快照的批量日期纠错和恢复。实现与测试提交为 `63b01264afa1ea5735b42113826e72e26790b1ae`，已提交 Chat 评审。当前 12 项 `done`、1 项 `review`、51 项 `planned`。[派工 #8](https://github.com/yjwwuwei/health-water-app/issues/8) · [Draft PR #9](https://github.com/yjwwuwei/health-water-app/pull/9) · [验收与剩余风险](CORE06_VERIFICATION.md) · [证据索引](evidence/core06.json)
 
