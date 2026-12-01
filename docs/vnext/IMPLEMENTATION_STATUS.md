@@ -1,8 +1,8 @@
 # vNext 实施状态
 
-## CORE-06 · in_progress
+## CORE-06 · review
 
-已领取 [Issue #8](https://github.com/yjwwuwei/health-water-app/issues/8)，从 main 的 `d6f841cf535968c3ff4daf0b540fd7e6dc12f93c` 开始。该基线 CI 46574819924 已成功。
+从 `main@d6f841cf535968c3ff4daf0b540fd7e6dc12f93c` 实施了游客历史日/月查询、跨日预览与撤销，以及带本机事务快照的批量日期纠错和恢复。实现与测试提交为 `63b01264afa1ea5735b42113826e72e26790b1ae`，已提交 Chat 评审。当前 12 项 `done`、1 项 `review`、51 项 `planned`。[派工 #8](https://github.com/yjwwuwei/health-water-app/issues/8) · [Draft PR #9](https://github.com/yjwwuwei/health-water-app/pull/9) · [验收与剩余风险](CORE06_VERIFICATION.md) · [证据索引](evidence/core06.json)
 
 ## first-slice 合并时的状态
 
