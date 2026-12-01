@@ -16,6 +16,8 @@ import { errorMessage, LedgerIdentityError } from './core/error'
 import { Navigation, type Tab } from './app/Navigation'
 import { useAccount } from './app/useAccount'
 import { History } from './features/history/History'
+import { ChangePreview } from './features/history/HistoryChanges'
+import type { HistoryPreview } from './core/history'
 import { inputTime, type Editor } from './features/record/editor'
 import { useRecording } from './features/record/useRecording'
 import { useReminders } from './features/reminders/useReminders'
@@ -55,6 +57,7 @@ export default function App() {
   const [todayRows, setTodayRows] = useState<(Entity & { details?: EntryDetails })[]>([])
   const [loadedDay, setLoadedDay] = useState('')
   const [editorError, setEditorError] = useState('')
+  const [editPreview, setEditPreview] = useState<HistoryPreview>()
   const editorRetry = useRef<{ draft: Editor; command: RecordDrinkCommand } | undefined>(undefined)
   const [selectedDate, setSelectedDate] = useState(localDate()),
     [month, setMonth] = useState(localDate().slice(0, 7))
@@ -128,6 +131,7 @@ export default function App() {
       setUndo(undefined)
       setRecovery(undefined)
       setEditor(undefined)
+      setEditPreview(undefined)
       setSaving(false)
       setImportData(undefined)
       setDeleteTarget(undefined)
@@ -146,39 +150,26 @@ export default function App() {
     const serial = ++request.current
     const p = profile
     const [start, end] = monthRange(`${month}-01`)
-    const [
-      range,
-      list,
-      current,
-      currentGoal,
-      futureGoal,
-      cfg,
-      pose,
-      boardCfg,
-      cs,
-      ds,
-      templates,
-      todaysList,
-    ] = await Promise.all([
-      repo.days(p, start, end),
-      repo.entries(p, selectedDate),
-      repo.days(p, today, today),
-      repo.goal(p, today),
-      repo.goal(p, shiftDate(today, 1)),
-      repo.setting('reminders', DEFAULT_REMINDER),
-      repo.setting('poseEnabled', false),
-      repo.setting(`board:${p}`, { enabled: false, nickname: '' }),
-      repo.conflicts(p),
-      p === 'guest' ? repo.legacyDifferences() : [],
-      __VNEXT_ENABLED__ ? repo.cups(p) : [],
-      __VNEXT_ENABLED__ && selectedDate !== today ? repo.entries(p, today) : null,
-    ])
+    const [range, list, current, currentGoal, futureGoal, cfg, pose, boardCfg, cs, ds, templates] =
+      await Promise.all([
+        repo.days(p, start, end),
+        repo.entries(p, __VNEXT_ENABLED__ ? today : selectedDate),
+        repo.days(p, today, today),
+        repo.goal(p, today),
+        repo.goal(p, shiftDate(today, 1)),
+        repo.setting('reminders', DEFAULT_REMINDER),
+        repo.setting('poseEnabled', false),
+        repo.setting(`board:${p}`, { enabled: false, nickname: '' }),
+        repo.conflicts(p),
+        p === 'guest' ? repo.legacyDifferences() : [],
+        __VNEXT_ENABLED__ ? repo.cups(p) : [],
+      ])
     if (serial !== request.current || p !== activeProfile.current) return
     setLoadedDay(p + today)
-    setTodayRows(todaysList ?? list)
+    setTodayRows(list)
     setCups(templates)
     setDays(range)
-    setEntries(list)
+    if (!__VNEXT_ENABLED__) setEntries(list)
     setTotal(current[0]?.totalMl ?? 0)
     setGoal(currentGoal)
     setNextGoal(futureGoal)
@@ -261,6 +252,7 @@ export default function App() {
   }
   function openEditor(draft: Editor) {
     editorRetry.current = undefined
+    setEditPreview(undefined)
     setEditorError('')
     setEditor(draft)
   }
@@ -276,28 +268,60 @@ export default function App() {
     setCloudDialog({ kind, target: { profile, epoch: scope.current } })
   }
   const editorZone = editor?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
-  const editorChoices =
-    editor && editor.time !== editor.originalTime ? wallTimeChoices(editor.time, editorZone) : []
+  let validZone = true
+  if (editor) {
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: editorZone })
+    } catch {
+      validZone = false
+    }
+  }
+  const changedTime =
+    editor &&
+    (editor.time !== editor.originalTime ||
+      (editor.entity?.kind === 'entry' && editorZone !== editor.entity.timeZone))
+  const needsPreview =
+    features.localEdition &&
+    editor?.entity?.kind === 'entry' &&
+    (editor.entity.date !== editor.time.slice(0, 10) || editorZone !== editor.entity.timeZone)
+  const editorChoices = editor && changedTime && validZone ? wallTimeChoices(editor.time, editorZone) : []
   async function saveEditor(e: React.FormEvent) {
     e.preventDefault()
     if (!editor || saving) return
+    setEditorError('')
     setSaving(true)
     const epoch = scope.current
     try {
+      if (!validZone) throw new Error('请输入有效的 IANA 时区')
       const amount = parseMl(editor.amount)
       const occurredAt =
-        editor.entity?.kind === 'legacy' || editor.originalTime === editor.time
+        editor.entity?.kind === 'legacy' || !changedTime
           ? undefined
-          : resolveWallTime(editor.time, editorZone, editor.offsetChoice)
+          : resolveWallTime(editor.time, editorZone, editor.offsetChoice) +
+            (needsPreview &&
+            editor.entity?.kind === 'entry' &&
+            editor.time.slice(11) === editor.originalTime?.slice(11)
+              ? editor.entity.occurredAt % 60000
+              : 0)
       if (editor.entity) {
-        const receipt = await repo.edit(
-          profile,
-          editor.entity.id,
-          amount,
-          occurredAt,
-          editorZone,
-          editor.entity.version,
-        )
+        if (needsPreview && !editPreview && editor.entity.kind === 'entry') {
+          const plan = await repo.previewHistory({
+            id: crypto.randomUUID(),
+            binding: await repo.currentBinding(profile),
+            action: {
+              kind: 'edit',
+              target: { id: editor.entity.id, version: editor.entity.version },
+              amountMl: amount,
+              occurredAt: occurredAt ?? editor.entity.occurredAt,
+              timeZone: editorZone,
+            },
+          })
+          if (epoch === scope.current) setEditPreview(plan)
+          return
+        }
+        const receipt = editPreview
+          ? (await repo.commitHistory(editPreview)).edit!
+          : await repo.edit(profile, editor.entity.id, amount, occurredAt, editorZone, editor.entity.version)
         if (epoch === scope.current && features.localEdition) {
           setUndo(undefined)
           setRecovery({ kind: 'edit', receipt })
@@ -316,7 +340,10 @@ export default function App() {
         await commitDrink(editorRetry.current.command)
         if (epoch === scope.current) setRecovery(undefined)
       }
-      if (epoch === scope.current) setEditor(undefined)
+      if (epoch === scope.current) {
+        setEditor(undefined)
+        setEditPreview(undefined)
+      }
     } catch (error) {
       if (epoch === scope.current) setEditorError(errorMessage(error))
     } finally {
@@ -621,6 +648,8 @@ export default function App() {
         )}
         {tab === 'history' && (
           <History
+            key={profile}
+            profile={profile}
             {...{
               month,
               today,
@@ -957,74 +986,105 @@ export default function App() {
                 {editorError}
               </p>
             )}
-            <label>
-              饮水量（ml）
-              <input
-                type="number"
-                min="1"
-                max="100000"
-                step="1"
-                required
-                value={editor.amount}
-                onChange={(e) => setEditor({ ...editor, amount: e.target.value })}
-              />
-            </label>
-            {features.localEdition && !editor.entity && (
-              <label>
-                饮品
-                <select
-                  aria-label="饮品"
-                  value={editor.beverage ?? 'water'}
-                  onChange={(e) => setEditor({ ...editor, beverage: e.target.value as KnownBeverage })}
+            {editPreview ? (
+              <>
+                <ChangePreview plan={editPreview} />
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    setEditPreview(undefined)
+                    setEditorError('')
+                  }}
                 >
-                  {Object.entries(beverageNames)
-                    .filter(([id]) => id !== 'legacy-unspecified')
-                    .map(([id, name]) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-            )}
-            {editor.entity?.kind !== 'legacy' ? (
-              <label>
-                饮水时间（{editorZone}）
-                <input
-                  type="datetime-local"
-                  required
-                  max={inputTime(now, editorZone)}
-                  value={editor.time}
-                  onChange={(e) => setEditor({ ...editor, time: e.target.value, offsetChoice: undefined })}
-                />
-              </label>
+                  返回编辑
+                </button>
+              </>
             ) : (
-              <p className="caption">这是旧版每日汇总，只修改总量，不推断饮水时间。</p>
+              <>
+                <label>
+                  饮水量（ml）
+                  <input
+                    type="number"
+                    min="1"
+                    max="100000"
+                    step="1"
+                    required
+                    value={editor.amount}
+                    onChange={(e) => setEditor({ ...editor, amount: e.target.value })}
+                  />
+                </label>
+                {features.localEdition && !editor.entity && (
+                  <label>
+                    饮品
+                    <select
+                      aria-label="饮品"
+                      value={editor.beverage ?? 'water'}
+                      onChange={(e) => setEditor({ ...editor, beverage: e.target.value as KnownBeverage })}
+                    >
+                      {Object.entries(beverageNames)
+                        .filter(([id]) => id !== 'legacy-unspecified')
+                        .map(([id, name]) => (
+                          <option key={id} value={id}>
+                            {name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+                {editor.entity?.kind !== 'legacy' ? (
+                  <label>
+                    饮水时间（{editorZone}）
+                    <input
+                      type="datetime-local"
+                      required
+                      max={validZone ? inputTime(now, editorZone) : undefined}
+                      value={editor.time}
+                      onChange={(e) =>
+                        setEditor({ ...editor, time: e.target.value, offsetChoice: undefined })
+                      }
+                    />
+                  </label>
+                ) : (
+                  <p className="caption">这是旧版每日汇总，只修改总量，不推断饮水时间。</p>
+                )}
+                {features.localEdition && editor.entity?.kind === 'entry' && (
+                  <label>
+                    发生地时区（IANA）
+                    <input
+                      value={editorZone}
+                      onChange={(e) =>
+                        setEditor({ ...editor, timeZone: e.target.value, offsetChoice: undefined })
+                      }
+                    />
+                  </label>
+                )}
+                {editorChoices.length > 1 && (
+                  <label>
+                    此时刻的时区偏移
+                    <select
+                      required
+                      value={editor.offsetChoice ?? ''}
+                      onChange={(e) => setEditor({ ...editor, offsetChoice: e.target.value })}
+                    >
+                      <option value="">请选择</option>
+                      {editorChoices.map((c) => (
+                        <option key={c.offset} value={c.offset}>
+                          {offsetLabel(c.offset)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {editor.entity?.kind === 'entry' && editor.entity.date !== editor.time.slice(0, 10) && (
+                  <p>
+                    将从 {editor.entity.date} 移至 {editor.time.slice(0, 10)}，两天的合计会更新。
+                  </p>
+                )}
+              </>
             )}
-            {editorChoices.length > 1 && (
-              <label>
-                此时刻的时区偏移
-                <select
-                  required
-                  value={editor.offsetChoice ?? ''}
-                  onChange={(e) => setEditor({ ...editor, offsetChoice: e.target.value })}
-                >
-                  <option value="">请选择</option>
-                  {editorChoices.map((c) => (
-                    <option key={c.offset} value={c.offset}>
-                      {offsetLabel(c.offset)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {editor.entity?.kind === 'entry' && editor.entity.date !== editor.time.slice(0, 10) && (
-              <p>
-                将从 {editor.entity.date} 移至 {editor.time.slice(0, 10)}，两天的合计会更新。
-              </p>
-            )}
-            <button className="primary full" disabled={saving}>
-              {saving ? '保存中…' : '确认保存'}
+            <button className="primary full" disabled={saving || Boolean(editPreview?.problems.length)}>
+              {saving ? '处理中…' : needsPreview && !editPreview ? '预览跨日修改' : '确认保存'}
             </button>
           </form>
         </Modal>

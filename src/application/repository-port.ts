@@ -6,6 +6,7 @@ import type {
   LocalBackup,
 } from '../core/drink-contract'
 import type { Backup, Conflict, DaySummary, DrinkEntry, Entity, Profile, SyncOperation } from '../core/types'
+import type { HistoryCommand, HistoryCursor, HistoryPreview, HistoryRow, SnapshotInfo } from '../core/history'
 
 export interface SyncPort {
   setting<T>(key: string, fallback: T): Promise<T>
@@ -56,6 +57,15 @@ export interface RepositoryPort extends SyncPort {
   setGoal(profile: Profile, amount: number, first?: boolean): Promise<void>
   days(profile: Profile, start: string, end: string): Promise<DaySummary[]>
   entries(profile: Profile, date: string): Promise<(Entity & { details?: EntryDetails })[]>
+  historyPage(
+    profile: Profile,
+    start: string,
+    end: string,
+    after?: HistoryCursor,
+  ): Promise<{ rows: HistoryRow[]; next?: HistoryCursor }>
+  previewHistory(command: HistoryCommand): Promise<HistoryPreview>
+  commitHistory(preview: HistoryPreview): Promise<{ edit?: EditReceipt }>
+  historySnapshots(profile: Profile): Promise<SnapshotInfo[]>
   cups(profile: Profile): Promise<CupTemplate[]>
   saveCup(profile: Profile, cup: CupTemplate): Promise<void>
   exportFile(profile: Profile): Promise<Backup | (LocalBackup & { sha256: string })>

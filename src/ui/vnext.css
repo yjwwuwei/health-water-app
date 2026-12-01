@@ -406,3 +406,71 @@
     width: 4.4rem;
   }
 }
+
+.vnext .history-search {
+  margin-block-start: 1rem;
+}
+.vnext .history-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: end;
+  gap: 0.65rem;
+}
+.vnext .history-search label {
+  display: grid;
+  gap: 0.3rem;
+  margin-block: 0.35rem;
+}
+.vnext .history-search :is(input, select) {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.vnext .record-list .history-check {
+  width: 1.5rem;
+  height: 1.5rem;
+  align-self: center;
+  accent-color: var(--accent, #15666a);
+}
+.vnext .record-list .history-check-target {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+.vnext .query-summary {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.vnext .history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+.vnext .history-snapshots summary {
+  cursor: pointer;
+  padding-block: 0.6rem;
+}
+.vnext .history-snapshots li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+.vnext .history-preview ol,
+.vnext .history-preview ul {
+  padding-inline-start: 1.4rem;
+}
+.vnext .history-preview li {
+  margin-block: 0.6rem;
+  overflow-wrap: anywhere;
+}
+.vnext .history-preview li span,
+.vnext .record-detail small {
+  display: block;
+}

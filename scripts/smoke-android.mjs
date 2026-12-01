@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { _android } from 'playwright'
 import { expect } from '@playwright/test'
+import { historyDeviceJourney } from './core06-device-journey.ts'
 
 const [serial, dir, previousApk, currentApk] = process.argv.slice(2)
 if (!/^emulator-\d+$/.test(serial ?? '') || !dir || Boolean(previousApk) !== Boolean(currentApk))
@@ -115,12 +116,31 @@ try {
   page = await start()
   await expect.poll(() => total(page)).toBe(before + 250)
   await expect(page.getByText('离线 · 本地记录')).toBeVisible()
-  const screenshot = execFileSync(adb, ['-s', serial, 'exec-out', 'screencap', '-p'], { maxBuffer: 16 * 1024 * 1024 })
+  const screenshot = execFileSync(adb, ['-s', serial, 'exec-out', 'screencap', '-p'], {
+    maxBuffer: 16 * 1024 * 1024,
+  })
   assert.equal(screenshot.subarray(1, 4).toString(), 'PNG')
   await writeFile(path.join(dir, 'android-home.png'), screenshot)
   await page.getByRole('button', { name: '查看历史 →' }).click()
   await expect(page.locator('.record-list')).toHaveText(history.replace(/\s+/g, ' '), { useInnerText: true })
   report.scenarios.push('offline Android process restart preserves amount and history')
+  report.core06 = await historyDeviceJourney(
+    page,
+    async () => {
+      shell('am', 'force-stop', pkg)
+      return start()
+    },
+    async (stage) => {
+      const png = execFileSync(adb, ['-s', serial, 'exec-out', 'screencap', '-p'], {
+        maxBuffer: 16 * 1024 * 1024,
+      })
+      assert.equal(png.subarray(1, 4).toString(), 'PNG')
+      await writeFile(path.join(dir, 'core06-' + stage + '.png'), png)
+    },
+  )
+  report.scenarios.push(
+    'CORE-06 offline search, cross-day save and undo, date shift, process restart and snapshot restore',
+  )
   report.status = 'PASS'
   console.log(JSON.stringify(report))
 } catch (error) {
