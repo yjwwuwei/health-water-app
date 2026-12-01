@@ -105,6 +105,39 @@ public class RhythmReceiverTest {
   }
 
   @Test
+  public void receiverDropsQuietAndExpiredCallbacksWithoutUpdatingSendHistory() throws Exception {
+    JSONObject rhythm = config.getJSONObject("rhythm");
+    rhythm.put("quiet", rhythm.getJSONArray("awake"));
+    apply();
+    assertFalse(RhythmAlarms.armed(context));
+    injectRememberedCallback(System.currentTimeMillis() - 1000);
+    assertEquals("NO_SLOT", prefs.getString("reason", ""));
+    assertFalse(RhythmAlarms.armed(context));
+    rhythm.put("quiet", new JSONArray());
+    apply();
+    injectRememberedCallback(System.currentTimeMillis() - 11 * 60000L);
+    assertTrue(RhythmAlarms.armed(context));
+    assertTrue(prefs.getLong("nextAt", 0) > System.currentTimeMillis());
+    assertEquals(0, prefs.getInt("count", 0));
+    assertEquals(0, prefs.getLong("lastSentAt", 0));
+    assertEquals(0, notifications().getActiveNotifications().length);
+  }
+
+  // Model the already handed-off alarm. The receiver must consult its current snapshot.
+  private void injectRememberedCallback(long at) throws Exception {
+    String id =
+        facts.getString("scope")
+            + "|"
+            + prefs.getLong("generation", 0)
+            + "|"
+            + ZoneId.systemDefault().getId()
+            + "|"
+            + at;
+    prefs.edit().putString("nextId", id).putLong("nextAt", at).commit();
+    new ReminderReceiver().onReceive(context, fire(id));
+  }
+
+  @Test
   public void actualNotificationActionIsInvalidAfterSaveAndRepeatIsSilent() throws Exception {
     // Inject a due snooze callback into the real receiver; this is not an OS delivery timing
     // measurement.
