@@ -24,6 +24,7 @@ import { ChangePreview } from './features/history/HistoryChanges'
 import type { HistoryPreview } from './core/history'
 import { inputTime, type Editor } from './features/record/editor'
 import { useRecording } from './features/record/useRecording'
+import { RhythmEditor } from './features/reminders/RhythmEditor'
 import { useReminders } from './features/reminders/useReminders'
 import { useBackupImport, type ImportTarget } from './features/backup/useBackupImport'
 import type { ProfileBinding, CupTemplate } from './core/drink-contract'
@@ -797,48 +798,57 @@ export default function App() {
                     ? '达标后今天不再提醒，明天自动恢复。系统节电可能使通知延迟。'
                     : '后台提醒在 Android 安装版中提供。网页版可以继续记录和查看历史。'}
               </p>
-              <div className="reminder-fields">
-                <label>
-                  开始时间
-                  <input
-                    type="time"
-                    disabled={!features.reminders}
-                    value={reminders.start}
-                    onChange={(e) =>
-                      void perform(() => updateReminders({ ...reminders, start: e.target.value }))
-                    }
-                  />
-                </label>
-                <label>
-                  结束时间
-                  <input
-                    type="time"
-                    disabled={!features.reminders}
-                    value={reminders.end}
-                    onChange={(e) =>
-                      void perform(() => updateReminders({ ...reminders, end: e.target.value }))
-                    }
-                  />
-                </label>
-                <label>
-                  提醒间隔
-                  <select
-                    disabled={!features.reminders}
-                    value={reminders.intervalMinutes}
-                    onChange={(e) =>
-                      void perform(() =>
-                        updateReminders({ ...reminders, intervalMinutes: Number(e.target.value) }),
-                      )
-                    }
-                  >
-                    {[30, 60, 90, 120].map((n) => (
-                      <option key={n} value={n}>
-                        {n} 分钟
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
+              {features.localEdition ? (
+                <RhythmEditor
+                  key={profile}
+                  profile={profile}
+                  config={reminders}
+                  native={features.reminders}
+                />
+              ) : (
+                <div className="reminder-fields">
+                  <label>
+                    开始时间
+                    <input
+                      type="time"
+                      disabled={!features.reminders}
+                      value={reminders.start}
+                      onChange={(e) =>
+                        void perform(() => updateReminders({ ...reminders, start: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    结束时间
+                    <input
+                      type="time"
+                      disabled={!features.reminders}
+                      value={reminders.end}
+                      onChange={(e) =>
+                        void perform(() => updateReminders({ ...reminders, end: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    提醒间隔
+                    <select
+                      disabled={!features.reminders}
+                      value={reminders.intervalMinutes}
+                      onChange={(e) =>
+                        void perform(() =>
+                          updateReminders({ ...reminders, intervalMinutes: Number(e.target.value) }),
+                        )
+                      }
+                    >
+                      {[30, 60, 90, 120].map((n) => (
+                        <option key={n} value={n}>
+                          {n} 分钟
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
               {reminderMessage && (
                 <p role="status" className="caption">
                   {reminderMessage}

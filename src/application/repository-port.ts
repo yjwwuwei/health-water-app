@@ -34,6 +34,18 @@ import type { PlanBackup } from '../core/plan-backup'
 import type { ReminderConfig } from '../core/types'
 
 export interface RepositoryPort extends SyncPort {
+  reminderView(
+    profile: Profile,
+    now?: number,
+    zone?: string,
+  ): Promise<import('../data/reminder-rhythm').ReminderView>
+  saveRhythm(
+    view: import('../data/reminder-rhythm').ReminderView,
+    baseline: ReminderConfig,
+    rhythm: import('../core/reminder-rhythm').Rhythm,
+    interval: number,
+    id: string,
+  ): Promise<void>
   plans(profile: Profile): Promise<{ plans: TimelineItem[]; journal: PlanRevision[] }>
   evaluateDay(profile: Profile, date: string): Promise<GoalEvaluation>
   previewPlan(command: PlanCommand): Promise<PlanPreview>

@@ -8,6 +8,7 @@ interface ReminderPlugin {
   status(): Promise<NativeReminderStatus>
 }
 export interface NativeReminderStatus {
+  history?: import('../core/reminder-rhythm').RhythmHistory
   permission: string
   runtimeGranted: boolean
   pendingAlarm: boolean

@@ -136,7 +136,7 @@ export function rhythmCalendar(input: RhythmInput) {
   return { awake, quiet, slots }
 }
 type Calendar = ReturnType<typeof rhythmCalendar>
-function gate(i: RhythmInput, at: number, c: Calendar): Reason | null {
+export function slotReason(i: RhythmInput, at: number, c: Calendar): Reason | null {
   const w = wallTime(at, i.zone),
     day = w.slice(0, 10),
     index = weekday(day) * 1440 + minute(w.slice(11))
@@ -164,7 +164,7 @@ export function candidates(i: RhythmInput, c: Calendar, day: string) {
   if (
     i.history.snoozeAt > 0 &&
     localDate(i.history.snoozeAt, i.zone) === day &&
-    !gate(i, i.history.snoozeAt, c)
+    !slotReason(i, i.history.snoozeAt, c)
   )
     list.push(i.history.snoozeAt)
   return [...new Set(list)].sort((a, b) => a - b)
@@ -190,7 +190,7 @@ export function decideRhythm(i: RhythmInput): Decision {
   }
   if (i.history.lastSentAt > i.now) return result('suppress', 'CLOCK')
   const today = localDate(i.now, i.zone),
-    current = gate(i, i.now, c)
+    current = slotReason(i, i.now, c)
   const e = i.event
   if (e) {
     if (e.id !== eventIdentity(i, e.at)) return result('suppress', 'OLD_EVENT')
@@ -198,13 +198,14 @@ export function decideRhythm(i: RhythmInput): Decision {
     if (i.now - e.at > 10 * 60000) return result('suppress', 'EXPIRED')
     if (e.at <= i.now) {
       if (current) return result('suppress', current)
-      if (!candidates(i, c, today).includes(e.at) || gate(i, e.at, c)) return result('suppress', 'OLD_EVENT')
+      if (!candidates(i, c, today).includes(e.at) || slotReason(i, e.at, c))
+        return result('suppress', 'OLD_EVENT')
       return result('send', 'DUE', e.at)
     }
   }
   for (let d = 0; d < 7; d++) {
     for (const at of candidates(i, c, shiftDate(today, d))) {
-      if (at > i.now && at >= i.history.snoozeAt && !gate(i, at, c))
+      if (at > i.now && at >= i.history.snoozeAt && !slotReason(i, at, c))
         return result('defer', current ?? 'WAIT', at)
     }
   }

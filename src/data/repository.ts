@@ -1,4 +1,6 @@
 import { LedgerIdentityError } from '../core/error'
+import { readReminderView, storeRhythm, type ReminderView } from './reminder-rhythm'
+import type { Rhythm } from '../core/reminder-rhythm'
 import { medicalHold, evaluate, policyOn, type PlanCommand, type PlanPreview } from '../core/plans'
 import { validatePlanBackup, type PlanBackup } from '../core/plan-backup'
 import { canonical, equal } from '../core/backup'
@@ -744,10 +746,47 @@ export class Repository implements RepositoryPort {
       )
         throw new Error('资料已切换，请重新打开设置')
       const stored = (await meta.get('reminders'))?.value as ReminderConfig | undefined
+      if (stored?.rhythm && (!this.localEdition || !equal(stored.rhythm, next.rhythm)))
+        throw new Error('请使用新版作息设置')
       if (expected ? !stored || !sameReminder(stored, expected) : stored !== undefined)
         throw new Error('提醒设置已变化，请重新确认')
       await meta.put({ key: 'reminders', value: next })
     })
+  }
+  async reminderView(
+    profile: Profile,
+    now = Date.now(),
+    zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+  ) {
+    return readReminderView(
+      (await this.db).transaction(stores, 'readonly'),
+      this.bindingKey,
+      profile,
+      now,
+      zone,
+    )
+  }
+  async saveRhythm(
+    view: ReminderView,
+    baseline: ReminderConfig,
+    rhythm: Rhythm,
+    interval: number,
+    id: string,
+  ) {
+    if (!this.localEdition) throw new Error('请使用新版作息设置')
+    await this.write((tx) =>
+      storeRhythm(
+        tx,
+        this.bindingKey,
+        view,
+        baseline,
+        rhythm,
+        interval,
+        id,
+        Date.now(),
+        Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ),
+    )
   }
   async saveCup(profile: Profile, input: CupTemplate) {
     if (!this.localEdition || profile !== 'guest') throw new Error('杯型库仅在本地版可用')
