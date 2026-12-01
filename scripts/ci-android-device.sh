@@ -159,26 +159,36 @@ mark upgrade-and-offline-restart
 node scripts/smoke-android.mjs "$ANDROID_SERIAL" artifacts/vnext/native "$old_apk" "$apk"
 mark core08-export
 node scripts/core08-android-files.mjs source "$ANDROID_SERIAL" "$evidence" "$RUNNER_TEMP/core08-transfer"
-# Keep the source AVD. Boot a separate writable guest disk with the very same APK.
+mark core07-export
+node scripts/core08-android-files.mjs source-plans "$ANDROID_SERIAL" "$evidence" "$RUNNER_TEMP/core08-transfer"
+# Separate disposable CI disks preserve all previous files; local AVDs are never used.
+boot_guest() {
+  local name="$1" port="$2" previous="$3"
+  adb -s "$ANDROID_SERIAL" emu kill
+  wait "$emu_pid" || true
+  emu_pid=''
+  sanitize < "$raw" > "$evidence/$previous-emulator.log"
+  raw="$RUNNER_TEMP/water-$name.log"
+  avdmanager create avd -n "$name" -k "$image" --device pixel_5 --path "$ANDROID_AVD_HOME/$name.avd" </dev/null
+  export ANDROID_SERIAL="emulator-$port"
+  mark "$name-acceleration"
+  prepare_kvm > "$evidence/$name-acceleration.log"
+  "$emulator" -avd "$name" -port "$port" -no-window -no-snapshot -no-audio -gpu swiftshader_indirect >"$raw" 2>&1 &
+  emu_pid=$!
+  wait_for_device_stage adb-transport
+  wait_for_device_stage android-boot
+  adb -s "$ANDROID_SERIAL" install "$apk"
+}
 mark core08-independent-avd
-adb -s "$ANDROID_SERIAL" emu kill
-wait "$emu_pid" || true
-emu_pid=''
-sanitize < "$raw" > "$evidence/source-emulator.log"
-raw="$RUNNER_TEMP/water-core08-target.log"
-avdmanager create avd -n water-core08-target -k "$image" --device pixel_5 --path "$ANDROID_AVD_HOME/water-core08-target.avd" </dev/null
-export ANDROID_SERIAL=emulator-5584
-mark core08-target-acceleration
-prepare_kvm > "$evidence/target-acceleration.log"
-"$emulator" -avd water-core08-target -port 5584 -no-window -no-snapshot -no-audio -gpu swiftshader_indirect >"$raw" 2>&1 &
-emu_pid=$!
-wait_for_device_stage adb-transport
-wait_for_device_stage android-boot
-adb -s "$ANDROID_SERIAL" install "$apk"
+boot_guest water-core08-target 5584 source
 mark core02-fresh-guest
 node scripts/core02-android.mjs fresh "$ANDROID_SERIAL" "$evidence"
 mark core08-import
 node scripts/core08-android-files.mjs target "$ANDROID_SERIAL" "$evidence" "$RUNNER_TEMP/core08-transfer"
 mark core02-saved-restart
 node scripts/core02-android.mjs saved "$ANDROID_SERIAL" "$evidence"
+mark core07-independent-avd
+boot_guest water-core07-target 5586 core08-target
+mark core07-native-cancel-and-files
+node scripts/core08-android-files.mjs target-plans "$ANDROID_SERIAL" "$evidence" "$RUNNER_TEMP/core08-transfer"
 mark complete
