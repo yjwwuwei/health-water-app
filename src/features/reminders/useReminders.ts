@@ -5,6 +5,7 @@ import { sameReminder, type HabitView } from '../../core/onboarding'
 import { ledger as repo } from '../../app/services'
 import { errorMessage } from '../../core/error'
 import { localDate } from '../../core/dates'
+import { reminderStatus } from '../../platform/reminders'
 import type { ProfileBinding } from '../../core/drink-contract'
 import { changeReminder, lockReminders, reminderSummary, syncReminder } from './reminder-settings'
 
@@ -15,7 +16,7 @@ async function authoritative() {
   const profile = owner.ownerProfileId,
     today = localDate()
   const [config, goal, rows] = await Promise.all([
-    repo.setting('reminders', DEFAULT_REMINDER),
+    repo.setting<ReminderConfig | null>('reminders', null),
     repo.goal(profile, today),
     repo.days(profile, today, today),
   ])
@@ -31,6 +32,7 @@ export function useReminders(
   resumeRevision: number,
 ) {
   const [reminderMessage, setReminderMessage] = useState('')
+  const [nativeOnly, setNativeOnly] = useState<ReminderConfig>()
   const met = goal !== null && total >= goal
   useEffect(() => {
     if (!ready || !capabilities().reminders) return
@@ -40,7 +42,10 @@ export function useReminders(
       const current = await authoritative()
       if (!active || current.profile !== profile) return
       const status = await syncReminder(current.config, profile, current.day)
-      if (active) setReminderMessage(reminderSummary(status, current.config))
+      if (active) {
+        setNativeOnly(current.config ? undefined : status.config)
+        setReminderMessage(reminderSummary(status, current.config ?? status.config ?? DEFAULT_REMINDER))
+      }
     }).catch((e) => {
       if (active) setReminderMessage(errorMessage(e))
     })
@@ -63,15 +68,18 @@ export function useReminders(
     habit?: { view: HabitView; id: string; active: () => boolean },
   ) {
     if (!capabilities().reminders) throw new Error('此设备没有可用的原生提醒')
-    const expected = habit?.view.reminders ?? reminders
+    const expected = habit?.view.reminders ?? nativeOnly ?? reminders
     const binding = habit?.view.binding ?? (await repo.currentBinding(profile))
     await lockReminders(async () => {
       const current = await authoritative()
       const verify = async () => {
         const b = await repo.currentBinding(profile)
+        const stored = await repo.setting<ReminderConfig | null>('reminders', null)
+        const previous = stored ?? (await reminderStatus()).config
         if (
           b.profileGeneration !== binding.profileGeneration ||
-          !sameReminder(await repo.setting('reminders', DEFAULT_REMINDER), expected)
+          !previous ||
+          !sameReminder(previous, expected)
         )
           throw new Error('资料或提醒设置已变化，请重新确认')
         if (habit) {
@@ -91,7 +99,16 @@ export function useReminders(
         profile,
         day: current.day,
         verify,
-        authoritative,
+        rememberPrevious: async () => {
+          // Before mutating the native schedule, persist its verified previous state once. After a
+          // process stop either that baseline or the final atomic preference remains authoritative.
+          if (!current.config) await repo.saveReminderSettings(binding, null, expected)
+        },
+        authoritative: async () => {
+          const latest = await authoritative()
+          if (!latest.config) throw new Error('提醒偏好无法读取')
+          return { ...latest, config: latest.config }
+        },
         persist: () =>
           habit
             ? repo.saveOnboarding(habit.view, habit.id, { kind: 'enable' })
@@ -99,5 +116,5 @@ export function useReminders(
       })
     })
   }
-  return { reminderMessage, updateReminders }
+  return { reminderMessage, updateReminders, nativeOnly, displayReminders: nativeOnly ?? reminders }
 }

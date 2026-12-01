@@ -27,6 +27,27 @@ async function facts(page: Page) {
     }
   })
 }
+test('a delayed migration cannot offer setup before identity and profile binding are ready', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const list = IDBFactory.prototype.databases
+    IDBFactory.prototype.databases = async function () {
+      await new Promise<void>((resolve) => {
+        window.addEventListener('fixture-continue-migration', () => resolve(), { once: true })
+        document.documentElement.dataset.fixtureMigration = 'waiting'
+      })
+      return list.call(this)
+    }
+  })
+  await page.goto('./')
+  await expect(page.locator('html')).toHaveAttribute('data-fixture-migration', 'waiting')
+  await expect(page.getByText('正在读取本地记录…')).toBeVisible()
+  await expect(page.getByRole('button', { name: '设置我的习惯' })).toHaveCount(0)
+  await page.evaluate(() => window.dispatchEvent(new Event('fixture-continue-migration')))
+  await expect(page.getByRole('button', { name: '设置我的习惯' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^\+ 250 mL，日常马克杯/ })).toBeVisible()
+})
 test('fresh cached Web opens offline, supports keyboard and skips every option without business writes', async ({
   page,
   context,

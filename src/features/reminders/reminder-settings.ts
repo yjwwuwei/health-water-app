@@ -18,24 +18,32 @@ export function reminderSummary(s: NativeReminderStatus, wanted: ReminderConfig)
   if (!wanted.enabled && !s.enabled) return '提醒已关闭'
   if (s.permission !== 'granted')
     return s.runtimeGranted ? '系统通知或提醒渠道已关闭，可到系统设置中开启' : '尚未获得通知权限'
-  return s.enabled && wanted.enabled && s.nextAt
+  return s.enabled && wanted.enabled && s.nextAt && s.pendingAlarm
     ? '下次预计：' + new Date(s.nextAt).toLocaleString('zh-CN')
     : '提醒尚未生效，请重新检查设置'
 }
 export async function syncReminder(
-  config: ReminderConfig,
+  config: ReminderConfig | null,
   profile: Profile,
   day: string,
   driver: Driver = native,
 ) {
   let s = await driver.read()
+  // A legacy installation can have a native schedule without a preference row. Viewing it is read-only.
+  if (!config) {
+    if (s.enabled && s.config && s.profile === profile && s.permission === 'granted' && !s.pendingAlarm) {
+      await driver.configure(s.config, profile, s.goalMetDay ?? '')
+      s = await driver.read()
+    }
+    return s
+  }
   if ((!s.enabled && !config.enabled) || (config.enabled && s.permission !== 'granted')) return s
   if (
     !s.config ||
     !sameReminder(s.config, config) ||
     s.profile !== profile ||
     s.goalMetDay !== day ||
-    (config.enabled && !s.nextAt)
+    (config.enabled && (!s.nextAt || !s.pendingAlarm))
   ) {
     await driver.configure(config, profile, day)
     s = await driver.read()
@@ -51,6 +59,7 @@ export async function changeReminder(
     profile: Profile
     day: string
     verify: () => Promise<void>
+    rememberPrevious: () => Promise<void>
     persist: () => Promise<void>
     authoritative: () => Promise<{ config: ReminderConfig; profile: Profile; day: string }>
   },
@@ -71,6 +80,7 @@ export async function changeReminder(
       )
   }
   await input.verify()
+  await input.rememberPrevious()
   try {
     await driver.configure(next, profile, day)
     const s = await driver.read()
@@ -78,7 +88,7 @@ export async function changeReminder(
       s.enabled !== next.enabled ||
       !s.config ||
       !sameReminder(s.config, next) ||
-      (next.enabled && (s.permission !== 'granted' || !s.nextAt))
+      (next.enabled && (s.permission !== 'granted' || !s.nextAt || !s.pendingAlarm))
     )
       throw new Error('原生提醒计划未确认')
     await input.verify()

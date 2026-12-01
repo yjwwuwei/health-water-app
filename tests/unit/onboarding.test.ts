@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { Repository } from '../../src/data/repository'
 import { openWaterDB } from '../../src/data/database'
 import { shiftDate } from '../../src/core/dates'
-import { onboardingKey, type HabitChoice } from '../../src/core/onboarding'
+import { onboardingBirthKey, onboardingKey, type HabitChoice } from '../../src/core/onboarding'
 import { DEFAULT_REMINDER } from '../../src/core/types'
 import { createDrinkCommand } from '../../src/application/record-drink'
 import { LedgerIdentityError } from '../../src/core/error'
@@ -228,9 +228,52 @@ it('refuses a stale draft after a real import, binding generation change, or ano
   await expect(a.saveOnboarding(d, 'late-owner', { kind: 'finish' })).rejects.toThrow('资料')
   expect(await a.setting('cups:guest', null)).toBeNull()
 })
+it('keeps a writable ledger when optional fresh-install evidence cannot be saved or read', async () => {
+  const put = IDBObjectStore.prototype.put
+  const fault = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+    this: IDBObjectStore,
+    v,
+    k,
+  ) {
+    if (v.key === onboardingBirthKey) throw new DOMException('optional marker failure', 'QuotaExceededError')
+    return put.call(this, v, k)
+  })
+  const r = connect()
+  await boot(r)
+  fault.mockRestore()
+  expect((await view(r)).invite).toBe(false)
+  await r.add('guest', 85)
+  expect(await r.all('guest')).toHaveLength(1)
+  const read = vi.spyOn(IDBObjectStore.prototype, 'getAllKeys').mockImplementationOnce(() => {
+    throw new Error('optional probe unavailable')
+  })
+  const second = connect()
+  await boot(second)
+  read.mockRestore()
+  expect((await view(second)).invite).toBe(false)
+  await second.add('guest', 60)
+  expect(await second.all('guest')).toHaveLength(1)
+})
+it('accepts a reminder baseline only once and refuses old settings or binding generations', async () => {
+  const name = unique(),
+    a = connect(name),
+    b = connect(name),
+    owner = await boot(a)
+  await boot(b)
+  const old = { ...DEFAULT_REMINDER, start: '11:00' }
+  await a.saveReminderSettings(owner, null, old)
+  await expect(b.saveReminderSettings(owner, null, DEFAULT_REMINDER)).rejects.toThrow('已变化')
+  const updated = { ...old, intervalMinutes: 30 }
+  await b.saveReminderSettings(owner, old, updated)
+  await expect(a.saveReminderSettings(owner, old, { ...old, enabled: true })).rejects.toThrow('已变化')
+  await b.setSetting('binding:vnext-local', { ...owner, profileGeneration: owner.profileGeneration + 1 })
+  await expect(a.saveReminderSettings(owner, updated, old)).rejects.toThrow('资料已切换')
+  expect(await a.setting('reminders', null)).toEqual(updated)
+})
 function device(grant = false) {
   let state: NativeReminderStatus = {
     runtimeGranted: grant,
+    pendingAlarm: false,
     permission: grant ? 'granted' : 'denied',
     enabled: false,
     nextAt: 0,
@@ -244,7 +287,13 @@ function device(grant = false) {
       state = { ...state, runtimeGranted: true, permission: 'granted' }
     }),
     configure: vi.fn(async (config: typeof DEFAULT_REMINDER) => {
-      state = { ...state, config, enabled: config.enabled, nextAt: config.enabled ? 12345 : 0 }
+      state = {
+        ...state,
+        config,
+        enabled: config.enabled,
+        pendingAlarm: config.enabled,
+        nextAt: config.enabled ? 12345 : 0,
+      }
       return { permission: state.permission }
     }),
   }
@@ -255,6 +304,7 @@ function device(grant = false) {
     day: '',
     verify: vi.fn(async () => {}),
     persist: vi.fn(async () => {}),
+    rememberPrevious: vi.fn(async () => {}),
     authoritative: vi.fn(async () => ({ config: DEFAULT_REMINDER, profile: 'guest' as const, day: '' })),
   }
   return {
@@ -307,6 +357,22 @@ it('revalidates a delayed permission result after page exit before configuring o
   input.verify.mockRejectedValue(new Error('已退出'))
   resume()
   await expect(result).rejects.toThrow('已退出')
+  expect(driver.configure).not.toHaveBeenCalled()
+  expect(input.persist).not.toHaveBeenCalled()
+})
+it('preserves a native-only legacy reminder when opening a page and can reconcile an interrupted explicit change', async () => {
+  const { driver, input, state } = device(true),
+    old = { ...DEFAULT_REMINDER, enabled: true, start: '10:00', intervalMinutes: 120 }
+  await driver.configure(old)
+  driver.configure.mockClear()
+  expect((await syncReminder(null, 'guest', '', driver)).config).toEqual(old)
+  expect(driver.configure).not.toHaveBeenCalled()
+  expect(driver.request).not.toHaveBeenCalled()
+  await syncReminder(DEFAULT_REMINDER, 'guest', '', driver)
+  expect(state().enabled).toBe(false)
+  input.rememberPrevious.mockRejectedValueOnce(new Error('无法保留原设置'))
+  driver.configure.mockClear()
+  await expect(changeReminder(input, driver)).rejects.toThrow('无法保留')
   expect(driver.configure).not.toHaveBeenCalled()
   expect(input.persist).not.toHaveBeenCalled()
 })

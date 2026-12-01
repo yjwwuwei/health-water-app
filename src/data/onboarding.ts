@@ -1,8 +1,9 @@
-import type { IDBPTransaction } from 'idb'
+import { unwrap, type IDBPTransaction } from 'idb'
 import { localDate, positiveMl } from '../core/dates'
 import { validateCup, type ProfileBinding } from '../core/drink-contract'
 import {
   onboardingKey,
+  onboardingBirthKey,
   sameReminder,
   type HabitChoice,
   type HabitProgress,
@@ -12,9 +13,33 @@ import { DEFAULT_REMINDER, type Entity, type ReminderConfig } from '../core/type
 import { canonical, equal, importReceipt, type Reading } from './backup-plan'
 import { checkId } from './backup-transactions'
 import { cupKey, readCups } from './local-details'
-import type { WaterDB, stores } from './database'
+import { type WaterDB, stores } from './database'
 
 type Writer = IDBPTransaction<WaterDB, typeof stores, 'readwrite'>
+// Optional eligibility reads share the migration transaction to see concurrent writers in order.
+// Failure of this hint alone must not abort the user's migration.
+function hint<T>(request: IDBRequest<T>) {
+  return new Promise<T | undefined>((resolve) => {
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = (event) => {
+      event.preventDefault()
+      resolve(undefined)
+    }
+  })
+}
+export async function newGuestDatabase(tx: Writer) {
+  try {
+    const keys = await hint(unwrap(tx.objectStore('meta')).getAllKeys(undefined, 3))
+    if (keys?.length !== 2 || !keys.includes(onboardingBirthKey) || !keys.includes('vnext:identity'))
+      return false
+    const counts = await Promise.all(
+      stores.filter((s) => s !== 'meta').map((s) => hint(unwrap(tx.objectStore(s)).count())),
+    )
+    return counts.every((n) => n === 0)
+  } catch {
+    return false
+  }
+}
 const freshProgress: HabitProgress = { revision: 0, step: 'cup', closed: false }
 async function state(tx: Reading, binding: ProfileBinding) {
   const meta = tx.objectStore('meta')
@@ -72,6 +97,7 @@ export async function habitView(tx: Reading, binding: ProfileBinding): Promise<H
     date,
     cups,
     ...plan,
+    remindersStored: Boolean(reminders),
     reminders: (reminders?.value as ReminderConfig | undefined) ?? DEFAULT_REMINDER,
   }
 }

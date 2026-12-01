@@ -1,7 +1,7 @@
 import { LedgerIdentityError } from '../core/error'
-import { onboardingBirthKey, sameReminder, type HabitChoice, type HabitView } from '../core/onboarding'
-import { habitView, saveHabit } from './onboarding'
-import { DEFAULT_REMINDER, type ReminderConfig } from '../core/types'
+import { sameReminder, type HabitChoice, type HabitView } from '../core/onboarding'
+import { habitView, newGuestDatabase, saveHabit } from './onboarding'
+import type { ReminderConfig } from '../core/types'
 import {
   boundedJson,
   backupRows,
@@ -168,23 +168,7 @@ export class Repository implements RepositoryPort {
       await tx.done
       return
     }
-    const meta = tx.objectStore('meta')
-    const bornHere = await meta.getKey(onboardingBirthKey)
-    let freshGuest = false
-    if (bornHere) {
-      // Only the first migration can consume this proof. Other tabs see its committed result.
-      const counts = await Promise.all(
-        stores.filter((s) => s !== 'meta').map((s) => tx.objectStore(s).count()),
-      )
-      freshGuest =
-        normalBoot &&
-        newLocal &&
-        !raw.existingEmptyDatabase &&
-        counts.every((n) => n === 0) &&
-        (await meta.count()) === 2 &&
-        Boolean(await meta.getKey('vnext:identity'))
-      await meta.delete(onboardingBirthKey)
-    }
+    const freshGuest = normalBoot && newLocal && !raw.existingEmptyDatabase && (await newGuestDatabase(tx))
     if (!(await tx.objectStore('backups').getKey('pre-v3')))
       await tx.objectStore('backups').put({ id: 'pre-v3', createdAt: Date.now(), payload: raw })
     for (const e of entities)
@@ -192,17 +176,15 @@ export class Repository implements RepositoryPort {
         await tx.objectStore('entities').put(e)
     for (const date of new Set(entities.map((e) => e.date))) await this.recalculate(tx, 'guest', date)
     await tx.objectStore('meta').put({ key: 'migration-differences', value: differences })
-    await tx
-      .objectStore('meta')
-      .put({
-        key: 'migration-v3',
-        value: {
-          completedAt: Date.now(),
-          count: entities.length,
-          fingerprint,
-          ...(freshGuest ? { freshGuest: true } : {}),
-        },
-      })
+    await tx.objectStore('meta').put({
+      key: 'migration-v3',
+      value: {
+        completedAt: Date.now(),
+        count: entities.length,
+        fingerprint,
+        ...(freshGuest ? { freshGuest: true } : {}),
+      },
+    })
     await tx.done
     this.emit()
   }
@@ -638,7 +620,7 @@ export class Repository implements RepositoryPort {
     if (!this.localEdition) throw new Error('入门设置仅供本地游客使用')
     await this.write((tx) => saveHabit(tx, view, id, choice, (e) => this.put(tx, e)))
   }
-  async saveReminderSettings(binding: ProfileBinding, expected: ReminderConfig, next: ReminderConfig) {
+  async saveReminderSettings(binding: ProfileBinding, expected: ReminderConfig | null, next: ReminderConfig) {
     await this.write(async (tx) => {
       const meta = tx.objectStore('meta')
       const current = (await meta.get(this.bindingKey))?.value as ProfileBinding | undefined
@@ -647,12 +629,8 @@ export class Repository implements RepositoryPort {
         current.profileGeneration !== binding.profileGeneration
       )
         throw new Error('资料已切换，请重新打开设置')
-      if (
-        !sameReminder(
-          ((await meta.get('reminders'))?.value as ReminderConfig | undefined) ?? DEFAULT_REMINDER,
-          expected,
-        )
-      )
+      const stored = (await meta.get('reminders'))?.value as ReminderConfig | undefined
+      if (expected ? !stored || !sameReminder(stored, expected) : stored !== undefined)
         throw new Error('提醒设置已变化，请重新确认')
       await meta.put({ key: 'reminders', value: next })
     })

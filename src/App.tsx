@@ -75,7 +75,7 @@ export default function App() {
     [saving, setSaving] = useState(false)
   const [poseEnabled, setPoseEnabled] = useState(false),
     [poseOpen, setPoseOpen] = useState(false)
-  const [reminders, setReminders] = useState<ReminderConfig>(DEFAULT_REMINDER)
+  const [storedReminders, setReminders] = useState<ReminderConfig>(DEFAULT_REMINDER)
   const [resumeRevision, setResumeRevision] = useState(0)
   const [cloudDialog, setCloudDialog] = useState<{ kind: 'login' | 'legacy'; target: ImportTarget }>(),
     [boardOpen, setBoardOpen] = useState(false)
@@ -234,9 +234,14 @@ export default function App() {
     }
   }, [])
   useAccount(ready, switchProfile, setMessage)
-  const { reminderMessage, updateReminders } = useReminders(
+  const {
+    reminderMessage,
+    updateReminders,
+    nativeOnly,
+    displayReminders: reminders,
+  } = useReminders(
     ready && loadedDay === profile + today,
-    reminders,
+    storedReminders,
     profile,
     goal,
     total,
@@ -261,6 +266,7 @@ export default function App() {
       <Onboarding
         location={location}
         native={features.reminders}
+        nativeOnly={nativeOnly}
         backup={() => showSetting('backup-import')}
         goalSettings={() => showSetting('goal-settings')}
         enable={(view, id, active) =>

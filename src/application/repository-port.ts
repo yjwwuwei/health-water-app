@@ -34,7 +34,7 @@ import type { ReminderConfig } from '../core/types'
 export interface RepositoryPort extends SyncPort {
   onboarding(binding: ProfileBinding): Promise<HabitView>
   saveOnboarding(view: HabitView, id: string, choice: HabitChoice): Promise<void>
-  saveReminderSettings(binding: ProfileBinding, expected: ReminderConfig, next: ReminderConfig): Promise<void>
+  saveReminderSettings(binding: ProfileBinding, expected: ReminderConfig | null, next: ReminderConfig): Promise<void>
   initialize(): Promise<void>
   subscribe(listener: () => void): () => void
   drainWrites(): Promise<void>

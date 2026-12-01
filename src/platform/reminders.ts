@@ -10,6 +10,7 @@ interface ReminderPlugin {
 export interface NativeReminderStatus {
   permission: string
   runtimeGranted: boolean
+  pendingAlarm: boolean
   enabled: boolean
   nextAt: number
   config?: ReminderConfig
@@ -30,5 +31,5 @@ export async function requestNotifications() {
 export async function reminderStatus(): Promise<NativeReminderStatus> {
   return nativeAndroid
     ? plugin.status()
-    : { permission: 'unsupported', runtimeGranted: false, enabled: false, nextAt: 0 }
+    : { permission: 'unsupported', runtimeGranted: false, pendingAlarm: false, enabled: false, nextAt: 0 }
 }

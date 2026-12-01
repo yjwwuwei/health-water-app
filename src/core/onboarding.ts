@@ -21,6 +21,7 @@ export interface HabitView {
   cups: CupTemplate[]
   goal: { date: string; amountMl: number } | null
   goalTombstone: boolean
+  remindersStored: boolean
   reminders: ReminderConfig
 }
 export type HabitChoice =

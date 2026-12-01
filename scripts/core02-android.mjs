@@ -42,7 +42,8 @@ function permission() {
   assert.ok(runtime, 'Missing runtime permission entry')
   return { granted: runtime[1] === 'true', userSet: runtime[2].includes('USER_SET') }
 }
-async function denySystemPrompt() {
+async function chooseSystemPermission(choice) {
+  assert.ok(['allow', 'deny'].includes(choice))
   let bounds
   await expect
     .poll(
@@ -50,18 +51,21 @@ async function denySystemPrompt() {
         if (!shell('uiautomator', 'dump', '/sdcard/core02-permission.xml').includes('dumped to:'))
           return false
         const nodes = shell('cat', '/sdcard/core02-permission.xml').match(/<node\b[^>]+>/g) ?? []
-        const deny = nodes.find(
+        const button = nodes.find(
           (n) =>
             /package="[^"]*permissioncontroller"/.test(n) &&
-            /resource-id="[^"]*:id\/permission_deny_button"/.test(n),
+            n.includes(':id/permission_' + choice + '_button"'),
         )
-        bounds = deny?.match(/bounds="(\[[\d,]+\]\[[\d,]+\])"/)?.[1]
+        bounds = button?.match(/bounds="(\[[\d,]+\]\[[\d,]+\])"/)?.[1]
         return Boolean(bounds)
       },
       { timeout: 25000, intervals: [300, 600] },
     )
     .toBe(true)
-  await writeFile(path.join(directory, 'core02-android-permission.png'), adb('exec-out', 'screencap', '-p'))
+  await writeFile(
+    path.join(directory, 'core02-android-permission-' + choice + '.png'),
+    adb('exec-out', 'screencap', '-p'),
+  )
   const [x, y, right, bottom] = bounds.match(/\d+/g).map(Number)
   shell('input', 'tap', String(Math.floor((x + right) / 2)), String(Math.floor((y + bottom) / 2)))
 }
@@ -91,7 +95,7 @@ try {
     assert.deepEqual(report.beforeExplicitEnable, report.before)
     stage('explicit-enable-system-permission-denied')
     await page.getByRole('button', { name: '开启提醒', exact: true }).click()
-    await denySystemPrompt()
+    await chooseSystemPermission('deny')
     await expect(page.getByRole('dialog').getByRole('alert')).toContainText('通知权限未开启')
     report.after = permission()
     assert.deepEqual(report.after, { granted: false, userSet: true })
@@ -127,6 +131,32 @@ try {
     report.preservedTotal = before
     report.savedCupMl = 303
     stage('saved-cup-survives-restart-record-and-targeted-undo')
+    await page.getByRole('button', { name: '跳过目标' }).click()
+    await page.getByRole('button', { name: '开启提醒', exact: true }).click()
+    await chooseSystemPermission('allow')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('checkbox', { name: '开启饮水提醒' })).toBeChecked()
+    await expect(page.getByText(/下次预计/)).toBeVisible()
+    report.allowed = permission()
+    assert.deepEqual(report.allowed, { granted: true, userSet: true })
+    const schedule = () => {
+      const prefs = shell('run-as', pkg, 'cat', 'shared_prefs/water-reminders-v3.xml')
+      assert.ok(prefs.includes('<boolean name="enabled" value="true"'))
+      const next = Number(prefs.match(/<long name="nextAt" value="(\d+)"/)?.[1])
+      assert.ok(next > 0)
+      return next
+    }
+    report.nativeNextAt = schedule()
+    page = await launch()
+    await expect(page.getByText(/下次预计/)).toBeVisible()
+    await openSettings(page)
+    await page.getByRole('button', { name: '跳过选杯' }).click()
+    await page.getByRole('button', { name: '跳过目标' }).click()
+    await expect(page.getByRole('dialog')).toContainText('已保存原有提醒偏好')
+    await page.getByRole('button', { name: '完成入门设置' }).click()
+    await expect(page.getByRole('checkbox', { name: '开启饮水提醒' })).toBeChecked()
+    assert.equal(schedule(), report.nativeNextAt)
+    stage('system-grant-scheduled-and-voluntary-revisit-keeps-native-alarm')
   }
   report.status = 'PASS'
 } catch (error) {

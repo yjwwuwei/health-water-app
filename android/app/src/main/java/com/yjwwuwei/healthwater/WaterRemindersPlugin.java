@@ -19,7 +19,10 @@ public class WaterRemindersPlugin extends Plugin {
         requestPermissionForAlias("notifications", call, "permissionResult");
     }
     @PermissionCallback private void permissionResult(PluginCall call) {
-        JSObject result = new JSObject(); result.put("notifications", ReminderReceiver.allowed(getContext()) ? "granted" : "denied"); call.resolve(result);
+        JSObject result = new JSObject(); result.put("notifications", runtimeGranted() ? "granted" : "denied"); call.resolve(result);
+    }
+    private boolean runtimeGranted() {
+        return Build.VERSION.SDK_INT < 33 || getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
     @PluginMethod public void configure(PluginCall call) {
         try {
@@ -35,8 +38,8 @@ public class WaterRemindersPlugin extends Plugin {
     }
     @PluginMethod public void status(PluginCall call) {
         SharedPreferences p = ReminderReceiver.prefs(getContext()); JSObject result = new JSObject();
-        boolean runtimeGranted = Build.VERSION.SDK_INT < 33 || getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
-        result.put("runtimeGranted", runtimeGranted);
+        result.put("runtimeGranted", runtimeGranted());
+        result.put("pendingAlarm", ReminderReceiver.alarmIntent(getContext(), android.app.PendingIntent.FLAG_NO_CREATE) != null);
         JSObject config = new JSObject();
         config.put("enabled", p.getBoolean("enabled", false));
         config.put("start", LocalTime.ofSecondOfDay(60L * p.getInt("start", 540)).toString());

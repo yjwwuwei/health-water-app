@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ledger } from '../../app/services'
 import { parseMl } from '../../core/drink-contract'
 import { errorMessage } from '../../core/error'
 import type { HabitChoice, HabitView } from '../../core/onboarding'
 import { CupIcon } from '../cups/CupShelf'
 import { Modal } from '../../ui/Modal'
+import type { ReminderConfig } from '../../core/types'
 
 type Props = {
   location: 'today' | 'settings'
   backup: () => void
   goalSettings: () => void
   native: boolean
+  nativeOnly?: ReminderConfig
   enable: (view: HabitView, id: string, active: () => boolean) => Promise<void>
 }
 const read = async () => ledger.onboarding(await ledger.currentBinding('guest'))
@@ -144,7 +146,7 @@ function Options({
   )
 }
 const stepNames = { cup: '选择常用杯', goal: '设置个人目标', reminder: '饮水提醒' }
-export function Onboarding({ location, backup, goalSettings, native, enable }: Props) {
+export function Onboarding({ location, backup, goalSettings, native, nativeOnly, enable }: Props) {
   const [entry, setEntry] = useState<HabitView>(),
     [draft, setDraft] = useState<{ view: HabitView; key: string }>()
   const [error, setError] = useState(''),
@@ -155,6 +157,12 @@ export function Onboarding({ location, backup, goalSettings, native, enable }: P
     pending = useRef(false),
     opener = useRef<HTMLElement | null>(null)
   const command = useRef<{ signature: string; id: string } | undefined>(undefined)
+  const instructions = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    if (!draft) return
+    const field = instructions.current?.closest('dialog')?.querySelector<HTMLElement>('input, select')
+    ;(field ?? instructions.current)?.focus()
+  }, [draft])
   useEffect(() => {
     let serial = 0,
       active = true
@@ -186,7 +194,8 @@ export function Onboarding({ location, backup, goalSettings, native, enable }: P
     }
   }, [attempt])
   function open(v: HabitView) {
-    setDraft({ view: v, key: crypto.randomUUID() })
+    const view = !v.remindersStored && nativeOnly ? { ...v, reminders: nativeOnly } : v
+    setDraft({ view, key: crypto.randomUUID() })
     command.current = undefined
     setError('')
   }
@@ -276,7 +285,9 @@ export function Onboarding({ location, backup, goalSettings, native, enable }: P
       )}
       {draft && (
         <Modal title={stepNames[draft.view.step]} onClose={close} returnFocus={opener}>
-          <p className="caption">每步可跳过。退出会保留已经确认的设置，未保存的输入会丢弃。</p>
+          <p className="caption" tabIndex={-1} ref={instructions}>
+            每步可跳过。退出会保留已经确认的设置，未保存的输入会丢弃。
+          </p>
           <Options
             key={draft.key}
             view={draft.view}

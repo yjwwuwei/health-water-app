@@ -1,4 +1,4 @@
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { openDB, unwrap, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Conflict, DaySummary, Entity, SyncOperation } from '../core/types'
 import { onboardingBirthKey } from '../core/onboarding'
 export interface WaterDB extends DBSchema {
@@ -31,7 +31,15 @@ export function openWaterDB(name = 'health-water-v3', localEdition = false): Pro
       e.createIndex('profile-kind-date', ['profile', 'kind', 'date'])
       db.createObjectStore('days', { keyPath: 'key' }).createIndex('profile-date', ['profile', 'date'])
       const meta = db.createObjectStore('meta', { keyPath: 'key' })
-      if (localEdition) void meta.put({ key: onboardingBirthKey, value: true })
+      if (localEdition) {
+        // Losing optional provenance should leave a usable ledger with a voluntary-only guide.
+        try {
+          unwrap(meta).put({ key: onboardingBirthKey, value: true }).onerror = (event) =>
+            event.preventDefault()
+        } catch {
+          /* No provenance will be claimed. */
+        }
+      }
       db.createObjectStore('backups', { keyPath: 'id' })
       const o = db.createObjectStore('outbox', { keyPath: 'id' })
       o.createIndex('profile-order', ['profile', 'order'])
