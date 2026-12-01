@@ -1,0 +1,714 @@
+{
+  "base": {
+    "now": 1796029200000,
+    "zone": "UTC",
+    "generation": 7,
+    "enabled": true,
+    "permission": true,
+    "channel": true,
+    "interval": 60,
+    "rhythm": {
+      "version": 1,
+      "awake": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "start": "09:00",
+          "end": "18:00"
+        }
+      ],
+      "quiet": []
+    },
+    "facts": {
+      "scope": "guest@1",
+      "revision": 4,
+      "days": {
+        "2026-11-30": "open",
+        "2026-12-01": "open",
+        "2026-12-02": "open",
+        "2026-12-03": "open",
+        "2026-12-04": "open",
+        "2026-12-05": "open",
+        "2026-12-06": "open"
+      },
+      "hold": false,
+      "lastRecordAt": 0
+    },
+    "history": {
+      "lastSentAt": 0,
+      "countDay": "",
+      "count": 0,
+      "pausedUntil": 0,
+      "snoozeAt": 0,
+      "lastId": ""
+    }
+  },
+  "cases": [
+    {
+      "name": "due",
+      "override": {
+        "event": {
+          "at": 1796029200000,
+          "id": "guest@1|7|UTC|1796029200000"
+        }
+      },
+      "expected": {
+        "action": "send",
+        "reason": "DUE",
+        "nextAt": 1796029200000,
+        "eventId": "guest@1|7|UTC|1796029200000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "next slot",
+      "override": {},
+      "expected": {
+        "action": "defer",
+        "reason": "WAIT",
+        "nextAt": 1796032800000,
+        "eventId": "guest@1|7|UTC|1796032800000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "off before permission",
+      "override": {
+        "enabled": false,
+        "permission": false
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "DISABLED",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "medical hold before grant",
+      "override": {
+        "facts": {
+          "hold": true
+        },
+        "permission": false
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "MEDICAL",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "permission before channel",
+      "override": {
+        "permission": false,
+        "channel": false
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "PERMISSION",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "channel off",
+      "override": {
+        "channel": false
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "CHANNEL",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "unknown version",
+      "override": {
+        "rhythm": {
+          "version": 9
+        }
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "VERSION",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "old action",
+      "override": {
+        "event": {
+          "at": 1796029200000,
+          "id": "old"
+        }
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "OLD_EVENT",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "duplicate",
+      "override": {
+        "event": {
+          "at": 1796029200000,
+          "id": "guest@1|7|UTC|1796029200000"
+        },
+        "history": {
+          "lastId": "guest@1|7|UTC|1796029200000"
+        }
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "DUPLICATE",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "expired",
+      "override": {
+        "now": 1796029860000,
+        "event": {
+          "at": 1796029200000,
+          "id": "guest@1|7|UTC|1796029200000"
+        }
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "EXPIRED",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "clock rollback",
+      "override": {
+        "history": {
+          "lastSentAt": 1796032800000
+        }
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "CLOCK",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "stale data",
+      "override": {
+        "facts": {
+          "days": {}
+        }
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "STALE",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "reached before cooldown",
+      "override": {
+        "facts": {
+          "days": {
+            "2026-11-30": "reached",
+            "2026-12-01": "open",
+            "2026-12-02": "open",
+            "2026-12-03": "open",
+            "2026-12-04": "open",
+            "2026-12-05": "open",
+            "2026-12-06": "open"
+          },
+          "lastRecordAt": 1796029200000
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "GOAL",
+        "nextAt": 1796115600000,
+        "eventId": "guest@1|7|UTC|1796115600000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "unknown target coverage",
+      "override": {
+        "facts": {
+          "days": {
+            "2026-11-30": "unknown",
+            "2026-12-01": "open",
+            "2026-12-02": "open",
+            "2026-12-03": "open",
+            "2026-12-04": "open",
+            "2026-12-05": "open",
+            "2026-12-06": "open"
+          }
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "UNKNOWN",
+        "nextAt": 1796115600000,
+        "eventId": "guest@1|7|UTC|1796115600000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "cooldown",
+      "override": {
+        "facts": {
+          "lastRecordAt": 1796029200000
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "COOLDOWN",
+        "nextAt": 1796032800000,
+        "eventId": "guest@1|7|UTC|1796032800000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "daily cap",
+      "override": {
+        "history": {
+          "countDay": "2026-11-30",
+          "count": 4
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "CAP",
+        "nextAt": 1796115600000,
+        "eventId": "guest@1|7|UTC|1796115600000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "pause",
+      "override": {
+        "history": {
+          "pausedUntil": 1796032800000
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "PAUSED",
+        "nextAt": 1796032800000,
+        "eventId": "guest@1|7|UTC|1796032800000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "no windows",
+      "override": {
+        "rhythm": {
+          "version": 1,
+          "awake": [],
+          "quiet": []
+        }
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "NO_SLOT",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "quiet overrides snooze",
+      "override": {
+        "now": 1796040060000,
+        "rhythm": {
+          "version": 1,
+          "awake": [
+            {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "start": "09:00",
+              "end": "18:00"
+            }
+          ],
+          "quiet": [
+            {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "start": "12:00",
+              "end": "13:30"
+            }
+          ]
+        },
+        "history": {
+          "snoozeAt": 1796040960000
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "QUIET",
+        "nextAt": 1796047200000,
+        "eventId": "guest@1|7|UTC|1796047200000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "Monday shift plus overlapping quiet",
+      "override": {
+        "now": 1796086500000,
+        "rhythm": {
+          "version": 1,
+          "awake": [
+            {
+              "days": [
+                1
+              ],
+              "start": "22:00",
+              "end": "06:00"
+            }
+          ],
+          "quiet": [
+            {
+              "days": [
+                1
+              ],
+              "start": "23:30",
+              "end": "01:00"
+            },
+            {
+              "days": [
+                2
+              ],
+              "start": "00:30",
+              "end": "01:15"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "QUIET",
+        "nextAt": 1796090400000,
+        "eventId": "guest@1|7|UTC|1796090400000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "merge adjacent and overlap",
+      "override": {
+        "rhythm": {
+          "version": 1,
+          "awake": [
+            {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "start": "09:00",
+              "end": "10:15"
+            },
+            {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "start": "10:15",
+              "end": "13:00"
+            },
+            {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "start": "10:30",
+              "end": "14:00"
+            }
+          ],
+          "quiet": []
+        },
+        "now": 1796032860000
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "WAIT",
+        "nextAt": 1796036400000,
+        "eventId": "guest@1|7|UTC|1796036400000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "NY gap",
+      "override": {
+        "zone": "America/New_York",
+        "now": 1772953140000,
+        "facts": {
+          "days": {
+            "2026-03-08": "open",
+            "2026-03-09": "open",
+            "2026-03-10": "open",
+            "2026-03-11": "open",
+            "2026-03-12": "open",
+            "2026-03-13": "open",
+            "2026-03-14": "open"
+          }
+        },
+        "rhythm": {
+          "version": 1,
+          "awake": [
+            {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "start": "02:00",
+              "end": "04:00"
+            }
+          ],
+          "quiet": []
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "ASLEEP",
+        "nextAt": 1772953200000,
+        "eventId": "guest@1|7|America/New_York|1772953200000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "NY fold once",
+      "override": {
+        "zone": "America/New_York",
+        "now": 1793511060000,
+        "facts": {
+          "days": {
+            "2026-11-01": "open",
+            "2026-11-02": "open",
+            "2026-11-03": "open",
+            "2026-11-04": "open",
+            "2026-11-05": "open",
+            "2026-11-06": "open",
+            "2026-11-07": "open"
+          }
+        },
+        "rhythm": {
+          "version": 1,
+          "awake": [
+            {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "start": "01:30",
+              "end": "03:30"
+            }
+          ],
+          "quiet": []
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "WAIT",
+        "nextAt": 1793518200000,
+        "eventId": "guest@1|7|America/New_York|1793518200000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "Lord Howe gap",
+      "override": {
+        "zone": "Australia/Lord_Howe",
+        "now": 1791041340000,
+        "facts": {
+          "days": {
+            "2026-10-04": "open",
+            "2026-10-05": "open",
+            "2026-10-06": "open",
+            "2026-10-07": "open",
+            "2026-10-08": "open",
+            "2026-10-09": "open",
+            "2026-10-10": "open"
+          }
+        },
+        "rhythm": {
+          "version": 1,
+          "awake": [
+            {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "start": "02:00",
+              "end": "04:00"
+            }
+          ],
+          "quiet": []
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "ASLEEP",
+        "nextAt": 1791043200000,
+        "eventId": "guest@1|7|Australia/Lord_Howe|1791043200000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "Kathmandu new year",
+      "override": {
+        "zone": "Asia/Kathmandu",
+        "now": 1798740840000,
+        "facts": {
+          "days": {
+            "2026-12-31": "open",
+            "2027-01-01": "open",
+            "2027-01-02": "open",
+            "2027-01-03": "open",
+            "2027-01-04": "open",
+            "2027-01-05": "open",
+            "2027-01-06": "open"
+          }
+        },
+        "rhythm": {
+          "version": 1,
+          "awake": [
+            {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "start": "00:00",
+              "end": "02:00"
+            }
+          ],
+          "quiet": []
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "ASLEEP",
+        "nextAt": 1798740900000,
+        "eventId": "guest@1|7|Asia/Kathmandu|1798740900000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "leap day",
+      "override": {
+        "zone": "UTC",
+        "now": 1835395140000,
+        "facts": {
+          "days": {
+            "2028-02-28": "open",
+            "2028-02-29": "open",
+            "2028-03-01": "open",
+            "2028-03-02": "open",
+            "2028-03-03": "open",
+            "2028-03-04": "open",
+            "2028-03-05": "open"
+          }
+        },
+        "rhythm": {
+          "version": 1,
+          "awake": [
+            {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "start": "00:00",
+              "end": "02:00"
+            }
+          ],
+          "quiet": []
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "ASLEEP",
+        "nextAt": 1835395200000,
+        "eventId": "guest@1|7|UTC|1835395200000",
+        "generation": 7
+      }
+    }
+  ]
+}

@@ -61,6 +61,8 @@ export interface Backup {
   entities: Entity[]
 }
 export interface ReminderConfig {
+  rhythm?: import('./reminder-rhythm').Rhythm
+  revision?: number
   enabled: boolean
   start: string
   end: string

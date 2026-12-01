@@ -1,6 +1,8 @@
 # vNext 实施状态
 
-## CORE-07 · review
+## CORE-07 · done
+
+PR #15 经 Chat 复评后以普通 merge 合入 main，真实提交为 `cf96a55492d7c61966016ba695f839412ac74d22`，评审 HEAD 为 `5128ad90bc2ffcb071978ee86f275da2c5787dfb`。合并后 main CI 的 Android、Web/Rules 及八个变体最终 10/10 成功。以下为合并前的回交记录。[复评 6134614030](https://github.com/yjwwuwei/health-water-app/pull/15#pullrequestreview-6134614030) · [main CI 46682722777](https://github.com/yjwwuwei/health-water-app/actions/runs/46682722777)
 
 从 `main@7f9bc7a3f8a6f11c460b0e3e457657f46af88c9e` 开发了按当地日期生效的目标、暂停和医嘱记录。首页、历史、跨日预览与提醒按同一规则计算。含新修订的完整备份使用 v5。当前 15 项 done、1 项 review、48 项 planned。[派工 #14](https://github.com/yjwwuwei/health-water-app/issues/14) · [Draft PR #15](https://github.com/yjwwuwei/health-water-app/pull/15) · [验收与发行限制](CORE07_VERIFICATION.md) · [证据索引](evidence/core07.json)
 
