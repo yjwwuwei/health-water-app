@@ -419,7 +419,7 @@
       "title": "历史日历、筛选与批量预览",
       "phase": "M1",
       "priority": "P1",
-      "status": "planned",
+      "status": "in_progress",
       "owner": "Codex",
       "depends_on": [
         "CORE-05"

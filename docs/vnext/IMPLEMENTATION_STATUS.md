@@ -1,6 +1,10 @@
 # vNext 实施状态
 
-## 当前状态 · first-slice 已开发合并
+## CORE-06 · in_progress
+
+已领取 [Issue #8](https://github.com/yjwwuwei/health-water-app/issues/8)，从 main 的 `d6f841cf535968c3ff4daf0b540fd7e6dc12f93c` 开始。该基线 CI 46574819924 已成功。
+
+## first-slice 合并时的状态
 
 2026-12-01，维护者确认后，Chat 将 PR #5 以普通 merge commit 合入 `main`。合并提交为 `886409c0482a6b7c223e26eb2f94d5352ae8c2fa`。本次交付含 FND-01 至 FND-08、CORE-01、CORE-03、CORE-04、CORE-05，共 12 项。其余 52 项仍为 `planned`，CORE-06 待明确派工。[Issue #3 合并记录](https://github.com/yjwwuwei/health-water-app/issues/3#issuecomment-7300224808) · [机器可读实施状态](backlog.json)
 
