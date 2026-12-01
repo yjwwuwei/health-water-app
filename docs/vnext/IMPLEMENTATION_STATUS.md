@@ -1,8 +1,8 @@
 # vNext 实施状态
 
-## CORE-08 · in_progress
+## CORE-08 · review
 
-从最新 `main@ec18c37878391d98cbf81a16aaf7b8b009eaa126` 领取游客账本备份、导入恢复点及 CSV 导出。当前 13 项 done、1 项 in_progress、50 项 planned。[派工 #10](https://github.com/yjwwuwei/health-water-app/issues/10)
+游客账本备份中心、v3/v4 校验与预览、原子导入、定向恢复点和 CSV 导出已提交 Chat 评审。基线为 `ec18c37878391d98cbf81a16aaf7b8b009eaa126`，冻结产品及测试为 `7cfb90562dd228c60d2c21c7b7b683bccffbba89`。CI 设备脚本修正提交 `c663b643dd717c8abb58373c2a0f6457fd0ebbfa` 的 PR 与 push 均通过 10/10 个 job，包括双 AVD 实际文件传输及离线重开。当前 13 项 done、1 项 review、50 项 planned。[派工 #10](https://github.com/yjwwuwei/health-water-app/issues/10) · [Draft PR #11](https://github.com/yjwwuwei/health-water-app/pull/11) · [验收报告](CORE08_VERIFICATION.md) · [证据索引](evidence/core08.json)
 
 ## CORE-06 · done
 
