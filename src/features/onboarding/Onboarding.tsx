@@ -266,7 +266,7 @@ export function Onboarding({ location, backup, goalSettings, native, nativeOnly,
                 disabled={busy}
                 onClick={(e) => {
                   opener.current = e.currentTarget
-                  open(entry)
+                  void reopen()
                 }}
               >
                 {home ? '设置我的习惯' : '重新查看入门设置'}

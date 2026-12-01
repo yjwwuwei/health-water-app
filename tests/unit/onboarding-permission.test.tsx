@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Onboarding } from '../../src/features/onboarding/Onboarding'
 import { useReminders } from '../../src/features/reminders/useReminders'
 import { ledger } from '../../src/app/services'
@@ -39,17 +39,20 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
-it('uses zero permission calls to browse, skip or close, and discards a late grant after exiting the actual guide', async () => {
-  const user = userEvent.setup()
+beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
   }
   HTMLDialogElement.prototype.close = function () {
     this.open = false
   }
+})
+it('uses zero permission calls to browse, skip or close, and discards a late grant after exiting the actual guide', async () => {
+  const user = userEvent.setup()
+  let lastReminderTask: Promise<unknown> = Promise.resolve()
   Object.defineProperty(navigator, 'locks', {
     configurable: true,
-    value: { request: (_name: string, work: () => Promise<unknown>) => work() },
+    value: { request: (_name: string, work: () => Promise<unknown>) => (lastReminderTask = work()) },
   })
   let granted = false
   vi.mocked(native.reminderStatus).mockImplementation(async () => ({
@@ -75,26 +78,67 @@ it('uses zero permission calls to browse, skip or close, and discards a late gra
   render(<Harness />)
   const review = await screen.findByRole('button', { name: '重新查看入门设置' })
   await user.click(review)
-  await user.selectOptions(screen.getByLabelText('常用杯选择'), 'cup:daily-mug')
+  await user.selectOptions(await screen.findByLabelText('常用杯选择'), 'cup:daily-mug')
   await user.click(screen.getByRole('button', { name: '暂时退出' }))
   await user.click(review)
-  await user.click(screen.getByRole('button', { name: '跳过选杯' }))
+  await user.click(await screen.findByRole('button', { name: '跳过选杯' }))
   await user.click(await screen.findByRole('button', { name: '跳过目标' }))
   await user.click(await screen.findByRole('button', { name: '完成入门设置' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(native.requestNotifications).not.toHaveBeenCalled()
   expect(native.configureReminders).not.toHaveBeenCalled()
   await user.click(review)
-  await user.click(screen.getByRole('button', { name: '跳过选杯' }))
+  await user.click(await screen.findByRole('button', { name: '跳过选杯' }))
   await user.click(await screen.findByRole('button', { name: '跳过目标' }))
   await user.click(await screen.findByRole('button', { name: '开启提醒' }))
   await waitFor(() => expect(native.requestNotifications).toHaveBeenCalledTimes(1))
+  const pendingChange = lastReminderTask
   await user.click(screen.getByRole('button', { name: '暂时退出' }))
   await act(async () => {
     permit()
-    await new Promise((r) => setTimeout(r, 10))
+    await expect(pendingChange).rejects.toThrow('入门设置已退出')
   })
   expect(native.configureReminders).not.toHaveBeenCalled()
   expect(await ledger.setting('reminders', null)).toBeNull()
   expect((await ledger.onboarding(await ledger.currentBinding('guest'))).step).toBe('reminder')
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('reopens at the committed step even before the next subscription notification arrives', async () => {
+  const user = userEvent.setup()
+  await ledger.initialize()
+  const binding = await ledger.bindProfile('guest')
+  await ledger.saveOnboarding(await ledger.onboarding(binding), crypto.randomUUID(), { kind: 'finish' })
+  let deliver!: () => void
+  const delayed = new Promise<void>((resolve) => {
+    deliver = resolve
+  })
+  const subscribe = ledger.subscribe.bind(ledger)
+  const held = vi.spyOn(ledger, 'subscribe').mockImplementation((listener) =>
+    subscribe(() => {
+      void delayed.then(listener)
+    }),
+  )
+  try {
+    render(
+      <Onboarding
+        location="settings"
+        backup={() => {}}
+        goalSettings={() => {}}
+        native={false}
+        enable={async () => {}}
+      />,
+    )
+    const review = await screen.findByRole('button', { name: '重新查看入门设置' })
+    const initial = await ledger.onboarding(binding)
+    expect(initial.step).toBe('cup')
+    await ledger.saveOnboarding(initial, crypto.randomUUID(), { kind: 'skip', step: 'cup' })
+    await user.click(review)
+    const goalDialog = await screen.findByRole<HTMLDialogElement>('dialog', { name: '设置个人目标' })
+    expect(goalDialog.open).toBe(true)
+    expect(screen.queryByRole('button', { name: '跳过选杯' })).toBeNull()
+  } finally {
+    await act(async () => deliver())
+    held.mockRestore()
+  }
 })
