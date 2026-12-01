@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { _android } from 'playwright'
 import { expect } from '@playwright/test'
+import { androidWindowHierarchy } from './android-window-hierarchy.mjs'
 
 const [scenario, serial, directory] = process.argv.slice(2)
 assert.ok(['fresh', 'saved'].includes(scenario) && /^emulator-\d+$/.test(serial) && directory)
@@ -48,9 +49,8 @@ async function chooseSystemPermission(choice) {
   await expect
     .poll(
       () => {
-        if (!shell('uiautomator', 'dump', '/sdcard/core02-permission.xml').includes('dumped to:'))
-          return false
-        const nodes = shell('cat', '/sdcard/core02-permission.xml').match(/<node\b[^>]+>/g) ?? []
+        const xml = androidWindowHierarchy(shell, '/sdcard/core02-permission.xml')
+        const nodes = xml.match(/<node\b[^>]+>/g) ?? []
         const button = nodes.find(
           (n) =>
             /package="[^"]*permissioncontroller"/.test(n) &&

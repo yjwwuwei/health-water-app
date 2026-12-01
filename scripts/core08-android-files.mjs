@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { _android } from 'playwright'
 import { expect } from '@playwright/test'
+import { androidWindowHierarchy } from './android-window-hierarchy.mjs'
 
 const [mode, serial, directory, transfer] = process.argv.slice(2)
 assert.ok(['source', 'target'].includes(mode) && /^emulator-\d+$/.test(serial) && directory && transfer)
@@ -39,10 +40,7 @@ async function start() {
   return page
 }
 function nodes() {
-  const dump = shell('uiautomator', 'dump', '/sdcard/water-core08-window.xml')
-  // During an activity transition UIAutomator may exit zero with no root and no XML.
-  if (!dump.includes('dumped to:')) return []
-  const xml = shell('cat', '/sdcard/water-core08-window.xml')
+  const xml = androidWindowHierarchy(shell, '/sdcard/water-core08-window.xml')
   return [...xml.matchAll(/<node\b[^>]+>/g)].map(([tag]) =>
     Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]])),
   )
