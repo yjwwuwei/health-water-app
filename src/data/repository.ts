@@ -21,7 +21,16 @@ import {
   type RecordDrinkCommand,
 } from '../core/drink-contract'
 import type { IDBPTransaction } from 'idb'
-import { localDate, positiveMl, shiftDate } from '../core/dates'
+import { localDate, positiveMl, shiftDate, validDate } from '../core/dates'
+import type { HistoryCursor, HistoryCommand, HistoryPreview, HistoryRow, SnapshotInfo } from '../core/history'
+import {
+  commandSignature,
+  historyReceiptKey,
+  prepareHistory,
+  summaryPrefix,
+  updateDetailOffset,
+  writeHistorySnapshot,
+} from './history-corrections'
 import type { Backup, Conflict, DaySummary, DrinkEntry, Entity, Profile, SyncOperation } from '../core/types'
 import { isAccount } from '../core/types'
 import { checkBackupSize, parseBackup, validateEntity } from '../core/validation'
@@ -174,7 +183,7 @@ export class Repository implements RepositoryPort {
     }
     await tx.objectStore('days').put(day)
   }
-  private async put(tx: Tx, entity: Entity, sync = true) {
+  private async put(tx: Tx, entity: Entity, sync = true, changedDates?: Set<string>) {
     const e = validateEntity(entity)
     const before = await tx.objectStore('entities').get([e.profile, e.id])
     await tx.objectStore('entities').put(e)
@@ -190,6 +199,11 @@ export class Repository implements RepositoryPort {
         entity: e,
         status: 'pending',
       })
+    }
+    if (changedDates && e.kind !== 'goal') {
+      changedDates.add(e.date)
+      if (before) changedDates.add(before.date)
+      return
     }
     await this.recalculate(tx, e.profile, e.date)
     if (before && before.date !== e.date) await this.recalculate(tx, e.profile, before.date)
@@ -365,6 +379,8 @@ export class Repository implements RepositoryPort {
       )
         throw new Error('记录已再次变更，请查看当前版本')
       await this.put(tx, { ...before, version: current.version + 1, updatedAt: Date.now() })
+      if (this.localEdition && before.kind === 'entry')
+        await updateDetailOffset(tx, before, (await readDetails(tx, [before]))[0])
     })
   }
   async remove(profile: Profile, id: string, expectedVersion?: number) {
@@ -450,6 +466,106 @@ export class Repository implements RepositoryPort {
     if (!this.localEdition) return rows
     const details = new Map((await readDetails(tx, rows)).map((d) => [d.entityId, d]))
     return rows.map((e) => ({ ...e, details: details.get(e.id) }))
+  }
+  async historyPage(profile: Profile, start: string, end: string, after?: HistoryCursor) {
+    if (
+      !validDate(start) ||
+      !validDate(end) ||
+      start > end ||
+      start.slice(0, 7) !== end.slice(0, 7) ||
+      (after && (after.date < start || after.date > end))
+    )
+      throw new Error('请选择一天或一个月')
+    const tx = (await this.db).transaction(['entities', 'meta'], 'readonly')
+    const range = IDBKeyRange.bound([profile, after?.date ?? start], [profile, end])
+    let cursor = await tx.objectStore('entities').index('profile-date').openCursor(range)
+    if (after && cursor && cursor.value.date === after.date) {
+      const pk: [string, string] = [profile, after.id]
+      if (indexedDB.cmp(cursor.primaryKey, pk) < 0)
+        cursor = await cursor.continuePrimaryKey([profile, after.date], pk)
+      if (cursor && cursor.value.date === after.date && indexedDB.cmp(cursor.primaryKey, pk) === 0)
+        cursor = await cursor.continue()
+    }
+    const rows: HistoryRow[] = []
+    let next: HistoryCursor | undefined
+    for (let scanned = 0; cursor && scanned < 200; scanned++) {
+      const e = cursor.value
+      if (!e.deleted && e.kind !== 'goal') rows.push(e)
+      next = { date: e.date, id: e.id }
+      cursor = await cursor.continue()
+    }
+    const result = await Promise.all(
+      rows.map(async (row) => {
+        if (row.kind !== 'entry') return row
+        const details = (await tx.objectStore('meta').get(detailKey(profile, row.id)))?.value as
+          EntryDetails | undefined
+        return { ...row, details }
+      }),
+    )
+    await tx.done
+    return { rows: result, next: cursor ? next : undefined }
+  }
+  private async checkHistoryOwner(
+    tx: IDBPTransaction<WaterDB, typeof stores, 'readonly' | 'readwrite'>,
+    command: HistoryCommand,
+  ) {
+    const current = (await tx.objectStore('meta').get(this.bindingKey))?.value as ProfileBinding | undefined
+    if (
+      !this.localEdition ||
+      command.binding.ownerProfileId !== 'guest' ||
+      !current ||
+      current.ownerProfileId !== command.binding.ownerProfileId ||
+      current.profileGeneration !== command.binding.profileGeneration
+    )
+      throw new Error('资料已切换，请重新预览')
+    if (!/^[a-zA-Z0-9_-]{1,120}$/.test(command.id)) throw new Error('操作标识无效')
+  }
+  async previewHistory(command: HistoryCommand) {
+    const tx = (await this.db).transaction(stores, 'readonly')
+    await this.checkHistoryOwner(tx, command)
+    return prepareHistory(tx, command, (day) => this.goalIn(tx, command.binding.ownerProfileId, day))
+  }
+  async commitHistory(preview: HistoryPreview): Promise<{ edit?: EditReceipt }> {
+    return this.write(async (tx) => {
+      const { command } = preview,
+        profile = command.binding.ownerProfileId
+      await this.checkHistoryOwner(tx, command)
+      const key = historyReceiptKey(profile, command.id),
+        signature = commandSignature(command)
+      const prior = (await tx.objectStore('meta').get(key))?.value as
+        { signature: string; result: { edit?: EditReceipt } } | undefined
+      if (prior) {
+        if (prior.signature !== signature) throw new Error('同一操作标识不能更换记录或版本')
+        return prior.result
+      }
+      const plan = await prepareHistory(tx, command, (day) => this.goalIn(tx, profile, day))
+      if (plan.problems.length) throw new Error(plan.problems.join('\n'))
+      if (
+        preview.problems.length ||
+        JSON.stringify(plan.changes) !== JSON.stringify(preview.changes) ||
+        JSON.stringify(plan.days) !== JSON.stringify(preview.days)
+      )
+        throw new Error('记录或受影响日期已变化，请重新预览')
+      const now = Date.now(),
+        dates = new Set<string>()
+      await writeHistorySnapshot(tx, plan, now)
+      for (const { before, after, details } of plan.changes) {
+        const updated = { ...before, ...after, updatedAt: now, version: before.version + 1 }
+        await this.put(tx, updated, true, dates)
+        await updateDetailOffset(tx, updated, details)
+      }
+      for (const day of dates) await this.recalculate(tx, profile, day)
+      const before = plan.changes[0].before
+      const result =
+        command.action.kind === 'edit' ? { edit: { before, afterVersion: before.version + 1 } } : {}
+      await tx.objectStore('meta').put({ key, value: { signature, result } })
+      return result
+    })
+  }
+  async historySnapshots(profile: Profile) {
+    const prefix = summaryPrefix(profile)
+    const rows = await (await this.db).getAll('meta', IDBKeyRange.bound(prefix, prefix + '\uffff'))
+    return rows.map((r) => r.value as SnapshotInfo).sort((a, b) => b.createdAt - a.createdAt)
   }
   async cups(profile: Profile) {
     const tx = (await this.db).transaction(stores, 'readonly')

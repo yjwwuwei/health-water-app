@@ -22,7 +22,7 @@
 
 ## 当前交接
 
-first-slice 已开发合并。12 项实施完成，52 项仍为 `planned`，CORE-06 待明确派工。开发合并记录、复评与正式发行风险分别见[实施状态](IMPLEMENTATION_STATUS.md)、[Issue #3 合并记录](https://github.com/yjwwuwei/health-water-app/issues/3#issuecomment-7300224808)与[发行阻断 #6](https://github.com/yjwwuwei/health-water-app/issues/6)。
+first-slice 的 12 项已开发合并。CORE-06 的实现已交 Chat 评审，其余 51 项仍为 `planned`。[实施状态](IMPLEMENTATION_STATUS.md) · [CORE-06 验收](CORE06_VERIFICATION.md) · [first-slice 合并记录](https://github.com/yjwwuwei/health-water-app/issues/3#issuecomment-7300224808) · [发行阻断 #6](https://github.com/yjwwuwei/health-water-app/issues/6)
 
 原始 `MASTER_PLAN.md`、代理建议稿和实施状态空白模板供追溯。`MANIFEST.sha256` 校验收到的规划原件。首次执行的环境与结果见[基线](BASELINE.md)，交付和失败证据见[首轮验收](FIRST_SLICE_VERIFICATION.md)与[R1/R2 调查](PR5_REVIEW.md)。
 

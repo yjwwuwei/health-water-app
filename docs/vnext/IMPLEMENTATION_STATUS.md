@@ -1,6 +1,12 @@
 # vNext 实施状态
 
-## 当前状态 · first-slice 已开发合并
+## CORE-06 · review
+
+从 `main@d6f841cf535968c3ff4daf0b540fd7e6dc12f93c` 实施了游客历史日/月查询、跨日预览与撤销，以及带本机事务快照的批量日期纠错和恢复。实现与测试提交为 `63b01264afa1ea5735b42113826e72e26790b1ae`，已提交 Chat 评审。当前 12 项 `done`、1 项 `review`、51 项 `planned`。[派工 #8](https://github.com/yjwwuwei/health-water-app/issues/8) · [Draft PR #9](https://github.com/yjwwuwei/health-water-app/pull/9) · [验收与剩余风险](CORE06_VERIFICATION.md) · [证据索引](evidence/core06.json)
+
+C06-R1 已在同一 PR 修复历史刷新与续页的竞态，修复及测试提交为 `5ac79711ec3ac913a0cd3c5af51d2b7f3a7a018a`，等待 Chat 复评。[旧代码复现与修复验证](evidence/core06-r1.md) · [行内评审](https://github.com/yjwwuwei/health-water-app/pull/9#discussion_r4749900394)
+
+## first-slice 合并时的状态
 
 2026-12-01，维护者确认后，Chat 将 PR #5 以普通 merge commit 合入 `main`。合并提交为 `886409c0482a6b7c223e26eb2f94d5352ae8c2fa`。本次交付含 FND-01 至 FND-08、CORE-01、CORE-03、CORE-04、CORE-05，共 12 项。其余 52 项仍为 `planned`，CORE-06 待明确派工。[Issue #3 合并记录](https://github.com/yjwwuwei/health-water-app/issues/3#issuecomment-7300224808) · [机器可读实施状态](backlog.json)
 

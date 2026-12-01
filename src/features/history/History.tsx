@@ -1,9 +1,12 @@
-import { dateRange, monthRange, shiftDate } from '../../core/dates'
-import type { DaySummary, Entity } from '../../core/types'
+import { dateRange, monthRange, shiftDate, validDate } from '../../core/dates'
+import type { DaySummary, Entity, Profile } from '../../core/types'
 import { Drop } from '../../ui/Drop'
-import { beverageNames, type EntryDetails } from '../../core/drink-contract'
+import type { EntryDetails } from '../../core/drink-contract'
 import { inputTime, type Editor } from '../record/editor'
+import { RecordList } from './RecordList'
+import { HistorySearch } from './HistorySearch'
 interface Props {
+  profile: Profile
   month: string
   today: string
   selectedDate: string
@@ -15,6 +18,7 @@ interface Props {
   setDeleteTarget: (entity: Entity) => void
 }
 export function History({
+  profile,
   month,
   today,
   selectedDate,
@@ -54,7 +58,35 @@ export function History({
             ›
           </button>
         </div>
+        {__VNEXT_ENABLED__ && (
+          <label>
+            查看日期
+            <input
+              type="date"
+              value={selectedDate}
+              max={today}
+              onChange={(e) => {
+                const date = e.currentTarget.value
+                if (validDate(date) && date <= today) {
+                  setSelectedDate(date)
+                  setMonth(date.slice(0, 7))
+                }
+              }}
+            />
+          </label>
+        )}
         <p className="muted">
+          {__VNEXT_ENABLED__ && (
+            <button
+              className="text-button"
+              onClick={() => {
+                setMonth(today.slice(0, 7))
+                setSelectedDate(today)
+              }}
+            >
+              回到今天
+            </button>
+          )}{' '}
           已记录 {days.filter((d) => d.totalMl > 0).length} 天 · 达标 {completedDays} 天
         </p>
         <div className="calendar-labels">
@@ -94,6 +126,7 @@ export function History({
             </p>
           </div>
           <button
+            disabled={selectedDate > today}
             onClick={() =>
               setEditor({
                 amount: '',
@@ -105,60 +138,28 @@ export function History({
             ＋ 补记
           </button>
         </div>
-        {!entries.length && (
+        {!__VNEXT_ENABLED__ && !entries.length && (
           <div className="empty-state">
             <Drop small />
             <p>这一天还没有记录</p>
             <span>想起喝过的一杯水？可以补记下来。</span>
           </div>
         )}
-        <ul className="record-list">
-          {[...entries]
-            .sort((a, b) => (a.kind === 'entry' ? a.occurredAt : 0) - (b.kind === 'entry' ? b.occurredAt : 0))
-            .map((e) => (
-              <li key={e.id}>
-                <span className="record-dot" />
-                <div className="record-detail">
-                  <strong>{e.amountMl} ml</strong>
-                  <span>
-                    {__VNEXT_ENABLED__ && e.kind === 'entry' && (
-                      <>
-                        {e.details?.cup?.label ? e.details.cup.label + ' · ' : ''}
-                        {e.details?.beverageSnapshot?.label ??
-                          beverageNames[e.details?.beverage ?? 'legacy-unspecified']}{' '}
-                        ·{' '}
-                      </>
-                    )}
-                    {e.kind === 'entry'
-                      ? `${new Date(e.occurredAt).toLocaleTimeString('zh-CN', { timeZone: e.timeZone, hour: '2-digit', minute: '2-digit' })} · ${e.source === 'pose' ? '趣味打卡' : '手动记录'}`
-                      : '旧版汇总 · 原 UTC 日期，无逐笔时间'}
-                  </span>
-                </div>
-                <button
-                  aria-label={`编辑 ${e.amountMl} 毫升记录`}
-                  onClick={() =>
-                    setEditor({
-                      entity: e,
-                      amount: String(e.amountMl),
-                      time: e.kind === 'entry' ? inputTime(e.occurredAt, e.timeZone) : `${e.date}T12:00`,
-                      timeZone: e.kind === 'entry' ? e.timeZone : undefined,
-                      originalTime: e.kind === 'entry' ? inputTime(e.occurredAt, e.timeZone) : undefined,
-                      source: 'manual',
-                    })
-                  }
-                >
-                  编辑
-                </button>
-                <button
-                  className="danger text-button"
-                  aria-label={`删除 ${e.amountMl} 毫升记录`}
-                  onClick={() => setDeleteTarget(e)}
-                >
-                  删除
-                </button>
-              </li>
-            ))}
-        </ul>
+        {__VNEXT_ENABLED__ ? (
+          <HistorySearch
+            profile={profile}
+            date={selectedDate}
+            month={month}
+            setEditor={setEditor}
+            setDeleteTarget={setDeleteTarget}
+          />
+        ) : (
+          <RecordList
+            entries={entries.filter((e) => e.kind !== 'goal')}
+            setEditor={setEditor}
+            setDeleteTarget={setDeleteTarget}
+          />
+        )}
       </section>
     </>
   )

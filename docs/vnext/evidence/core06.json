@@ -1,0 +1,773 @@
+{
+  "issue": 8,
+  "task": "CORE-06",
+  "status": "review",
+  "draftPr": "https://github.com/yjwwuwei/health-water-app/pull/9",
+  "base": "d6f841cf535968c3ff4daf0b540fd7e6dc12f93c",
+  "headAtCodeFreeze": "63b01264afa1ea5735b42113826e72e26790b1ae",
+  "finalReviewHeadSource": "Draft PR #9 body and GitHub head.sha; later evidence commit changes documentation only.",
+  "onlySyntheticFixtures": true,
+  "implementation": {
+    "storage": "health-water-v3, DB version 1 unchanged",
+    "profile": "vNext local / guest",
+    "pageScannedKeys": 200,
+    "selectedEntriesMax": 100,
+    "restoreIsolation": "Each natural-day shift, snapshot, receipt, entry/detail updates and projections commit in one strict IndexedDB readwrite transaction. Post-shift versions and content are checked again on restoration.",
+    "newKeys": [
+      "backups: history-shift:",
+      "meta: history-summary:",
+      "meta: history-command:"
+    ],
+    "export": "v4 exports current facts, details and recoveries. Batch snapshots and receipts stay on the originating database.",
+    "rollback": "Use per-operation restore before returning to old code. Preserve the database and package identity. No destructive migration or data cleanup."
+  },
+  "scenarios": [
+    {
+      "id": "C06-01",
+      "acceptance": [
+        "A12",
+        "A16"
+      ],
+      "automated": "PASS",
+      "observation": "索引续页、文字快照、组合筛选、零查询事务和完整日合计",
+      "tests": [
+        "tests/unit/history-corrections.test.ts",
+        "tests/vnext/core06-history.spec.ts"
+      ]
+    },
+    {
+      "id": "C06-02",
+      "acceptance": [
+        "A09",
+        "A15"
+      ],
+      "automated": "PASS",
+      "observation": "只读预览、闰日/月末/年末、原目标和跨日守恒、保存撤销与补记",
+      "tests": [
+        "tests/unit/history-corrections.test.ts",
+        "tests/vnext/core06-concurrency.spec.ts"
+      ]
+    },
+    {
+      "id": "C06-03",
+      "acceptance": [
+        "A10",
+        "A11"
+      ],
+      "automated": "PASS",
+      "observation": "DST 缺时/重时、23 小时自然日、+05:45、跨区重开",
+      "tests": [
+        "tests/unit/history-corrections.test.ts",
+        "tests/vnext/core06-concurrency.spec.ts",
+        "tests/vnext/core06-history.spec.ts"
+      ]
+    },
+    {
+      "id": "C06-04",
+      "acceptance": [
+        "A05",
+        "A37",
+        "A41"
+      ],
+      "automated": "PASS",
+      "observation": "两个窗口、两个连接、同 ID 过期版本、删除、绑定代次和受影响日合计变化",
+      "tests": [
+        "tests/unit/history-corrections.test.ts",
+        "tests/vnext/core06-concurrency.spec.ts"
+      ]
+    },
+    {
+      "id": "C06-05",
+      "acceptance": [
+        "A02",
+        "A08"
+      ],
+      "automated": "PASS",
+      "observation": "100 笔上限、固定版本、不可部分执行、幂等重试与操作标识冲突",
+      "tests": [
+        "tests/unit/history-corrections.test.ts",
+        "tests/vnext/core06-history.spec.ts"
+      ]
+    },
+    {
+      "id": "C06-06",
+      "acceptance": [
+        "A04",
+        "A05",
+        "A08"
+      ],
+      "automated": "PASS",
+      "observation": "回滚六个存储区、异步真实请求拒绝、整批重试、冷开恢复与后续写保护",
+      "tests": [
+        "tests/unit/history-corrections.test.ts",
+        "scripts/core06-device-journey.ts"
+      ]
+    },
+    {
+      "id": "C06-07",
+      "acceptance": [
+        "A06",
+        "A12",
+        "A16"
+      ],
+      "automated": "PASS",
+      "observation": "UTC 旧汇总、墓碑、未知目标/饮品/来源及归档杯快照",
+      "tests": [
+        "tests/unit/history-corrections.test.ts",
+        "tests/vnext/cups.spec.ts",
+        "tests/e2e/app.spec.ts"
+      ]
+    },
+    {
+      "id": "C06-08",
+      "acceptance": [
+        "A01",
+        "A09",
+        "A62"
+      ],
+      "automated": "PASS",
+      "observation": "Web 与 Android 账本六次读数，另保留两笔撤一笔的旧闭环",
+      "tests": [
+        "scripts/core06-device-journey.ts",
+        "scripts/smoke-android.mjs",
+        "tests/vnext/journey.spec.ts"
+      ]
+    },
+    {
+      "id": "C06-09",
+      "acceptance": [
+        "A59",
+        "A61"
+      ],
+      "automated": "PASS",
+      "observation": "360 CSS px、200% 字体、键盘焦点、范围完整性及交互 p95",
+      "tests": [
+        "tests/vnext/core06-history.spec.ts",
+        "tests/vnext/core06-performance.spec.ts"
+      ]
+    }
+  ],
+  "local": {
+    "sourceSha": "63b01264afa1ea5735b42113826e72e26790b1ae",
+    "os": "Windows x64 build 26300",
+    "node": "24.15.0",
+    "browser": "Chromium 156.0.8078.4",
+    "java": "21",
+    "commands": [
+      {
+        "command": "npm run check",
+        "result": "PASS",
+        "suites": 14,
+        "tests": 56,
+        "core06RepositoryTests": 13
+      },
+      {
+        "command": "npm run test:rules",
+        "emulatorProject": "demo-health-water",
+        "result": "PASS",
+        "tests": 6
+      },
+      {
+        "command": "npm run build && npm run verify:release",
+        "variant": "web",
+        "result": "PASS",
+        "firstLoadGzipBytes": 91537
+      },
+      {
+        "command": "npm run test:e2e -- --output artifacts/core06/63b0126-v3 --reporter=list,json",
+        "result": "PASS",
+        "startTime": "2026-12-01T05:21:58.867Z",
+        "duration": 10435.621,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      {
+        "command": "npm run build:vnext && npm run verify:release",
+        "variant": "vnext",
+        "result": "PASS",
+        "firstLoadGzipBytes": 93653
+      },
+      {
+        "command": "npm run test:e2e:vnext -- --output artifacts/core06/63b0126-vnext --reporter=list,json",
+        "result": "PASS",
+        "startTime": "2026-12-01T05:22:13.877Z",
+        "duration": 28397.764,
+        "expected": 13,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    ],
+    "rawLogs": {
+      "availability": "workspace only; gitignored",
+      "directory": "artifacts/core06/",
+      "prefix": "63b0126-"
+    },
+    "checkpointsInOrder": [
+      "initial/preview",
+      "cross-day save",
+      "versioned undo",
+      "batch shift",
+      "offline process restart",
+      "protected restore"
+    ],
+    "webJourney": {
+      "synthetic": true,
+      "sourceTimeZone": "UTC",
+      "restartTimeZone": "Asia/Katmandu",
+      "checkpoints": [
+        {
+          "id": "b5ee0e27-13c0-4750-994f-73fcf178df69",
+          "amountMl": 100,
+          "date": "2026-12-01",
+          "version": 1
+        },
+        {
+          "id": "b5ee0e27-13c0-4750-994f-73fcf178df69",
+          "amountMl": 100,
+          "date": "2026-11-30",
+          "version": 2
+        },
+        {
+          "id": "b5ee0e27-13c0-4750-994f-73fcf178df69",
+          "amountMl": 100,
+          "date": "2026-12-01",
+          "version": 3
+        },
+        {
+          "id": "b5ee0e27-13c0-4750-994f-73fcf178df69",
+          "amountMl": 100,
+          "date": "2026-11-30",
+          "version": 4
+        },
+        {
+          "id": "b5ee0e27-13c0-4750-994f-73fcf178df69",
+          "amountMl": 100,
+          "date": "2026-11-30",
+          "version": 4
+        },
+        {
+          "id": "b5ee0e27-13c0-4750-994f-73fcf178df69",
+          "amountMl": 100,
+          "date": "2026-12-01",
+          "version": 5
+        }
+      ]
+    },
+    "referenceLoad": [
+      {
+        "size": 10000,
+        "chromium": "156.0.8078.4",
+        "rowsPerDay": 10,
+        "completeMonthRows": 310,
+        "unit": "ms",
+        "times": {
+          "startup": [
+            59,
+            69,
+            66,
+            61,
+            69
+          ],
+          "monthFirstPage": [
+            69,
+            53,
+            75,
+            76,
+            58
+          ],
+          "filter": [
+            43,
+            27,
+            38,
+            28,
+            37,
+            34,
+            25,
+            28,
+            29,
+            26
+          ],
+          "quickRecord": [
+            135,
+            138,
+            116,
+            108,
+            116
+          ]
+        },
+        "p95": {
+          "startup": 69,
+          "monthFirstPage": 76,
+          "filter": 43,
+          "quickRecord": 138
+        },
+        "resources": {
+          "storageBytes": 7807282,
+          "heapBytes": 18200000,
+          "logicalProcessors": 20
+        }
+      },
+      {
+        "size": 100000,
+        "chromium": "156.0.8078.4",
+        "rowsPerDay": 100,
+        "completeMonthRows": 3100,
+        "unit": "ms",
+        "times": {
+          "startup": [
+            66,
+            74,
+            54,
+            72,
+            66
+          ],
+          "monthFirstPage": [
+            116,
+            91,
+            114,
+            91,
+            127
+          ],
+          "filter": [
+            88,
+            24,
+            51,
+            35,
+            34,
+            31,
+            26,
+            24,
+            53,
+            22
+          ],
+          "quickRecord": [
+            101,
+            140,
+            134,
+            118,
+            128
+          ]
+        },
+        "p95": {
+          "startup": 74,
+          "monthFirstPage": 127,
+          "filter": 88,
+          "quickRecord": 140
+        },
+        "resources": {
+          "storageBytes": 70168882,
+          "heapBytes": 12700000,
+          "logicalProcessors": 20
+        }
+      }
+    ]
+  },
+  "pullRequestCi": {
+    "event": "pull_request",
+    "run": 46582718439,
+    "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439",
+    "status": "completed",
+    "conclusion": "success",
+    "headSha": "63b01264afa1ea5735b42113826e72e26790b1ae",
+    "androidCheckout": "63b01264afa1ea5735b42113826e72e26790b1ae",
+    "webAndMatrixCheckout": "c78107f7fd133742c9d8ef23718910954aa99c5b",
+    "equalTree": "906ee8908cb49a03147dc366498573e8100e602d",
+    "jobs": [
+      {
+        "id": 142421001407,
+        "name": "android",
+        "conclusion": "success",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/job/142421001407"
+      },
+      {
+        "id": 142421001654,
+        "name": "build-smoke (native-legacy-import)",
+        "conclusion": "success",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/job/142421001654"
+      },
+      {
+        "id": 142421001689,
+        "name": "web-and-rules",
+        "conclusion": "success",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/job/142421001689"
+      },
+      {
+        "id": 142421001699,
+        "name": "build-smoke (vnext)",
+        "conclusion": "success",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/job/142421001699"
+      },
+      {
+        "id": 142421001750,
+        "name": "build-smoke (web)",
+        "conclusion": "success",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/job/142421001750"
+      },
+      {
+        "id": 142421001762,
+        "name": "build-smoke (native)",
+        "conclusion": "success",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/job/142421001762"
+      },
+      {
+        "id": 142421001789,
+        "name": "build-smoke (native-cloud)",
+        "conclusion": "success",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/job/142421001789"
+      },
+      {
+        "id": 142421001814,
+        "name": "build-smoke (cloud)",
+        "conclusion": "success",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/job/142421001814"
+      },
+      {
+        "id": 142421001819,
+        "name": "build-smoke (native-vnext)",
+        "conclusion": "success",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/job/142421001819"
+      },
+      {
+        "id": 142421001956,
+        "name": "build-smoke (legacy-import)",
+        "conclusion": "success",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/job/142421001956"
+      }
+    ],
+    "artifacts": [
+      {
+        "name": "production-browser-evidence",
+        "id": 15456360106,
+        "archiveSha256": "sha256:d7322ec2d504ea9263ce4565d71776a05ed3538f202bebf20d837afc2c97b362",
+        "expiresAt": "2027-03-01T05:24:28Z",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/artifacts/15456360106"
+      },
+      {
+        "name": "smoke-vnext",
+        "id": 15456035740,
+        "archiveSha256": "sha256:bce87973387617f4e409685dee006b3e8a06cd09df3929d286b91ef2180ded7b",
+        "expiresAt": "2027-03-01T05:24:28Z",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/artifacts/15456035740"
+      },
+      {
+        "name": "android-test-results",
+        "id": 15456001806,
+        "archiveSha256": "sha256:136f6af35deefd4ce8547311e5a76413c99d7f475d104c1fba49f8b502bae01d",
+        "expiresAt": "2027-03-01T05:24:28Z",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/artifacts/15456001806"
+      },
+      {
+        "name": "smoke-web",
+        "id": 15455921058,
+        "archiveSha256": "sha256:334bacde000155151db3752f363d8c19bbf6b806e16f0fdfaeffec77797495d5",
+        "expiresAt": "2027-03-01T05:24:28Z",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/artifacts/15455921058"
+      },
+      {
+        "name": "smoke-legacy-import",
+        "id": 15455721260,
+        "archiveSha256": "sha256:9efe814eef1b1ae315e94a0323b928aeb38181d90a290c7bcb84eee885adc184",
+        "expiresAt": "2027-03-01T05:24:28Z",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/artifacts/15455721260"
+      },
+      {
+        "name": "smoke-native-vnext",
+        "id": 15455681332,
+        "archiveSha256": "sha256:ac3f552b5352e97f4c3508924edb164c1b6dde7c5270833bb671b8d341079c51",
+        "expiresAt": "2027-03-01T05:24:28Z",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/artifacts/15455681332"
+      },
+      {
+        "name": "android-vnext-dev-apk",
+        "id": 15455269951,
+        "archiveSha256": "sha256:58dc907f13e0799ef63058e3ef68651e3aecd8a39bdd1542f4b939095f7ef1b4",
+        "expiresAt": "2027-03-01T05:24:28Z",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/artifacts/15455269951"
+      },
+      {
+        "name": "smoke-native-cloud",
+        "id": 15454989889,
+        "archiveSha256": "sha256:0fc060e26819da709e3618ada5429269aaa40a3dd7519656ef40cebb6c5bc2cf",
+        "expiresAt": "2027-03-01T05:24:28Z",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/artifacts/15454989889"
+      },
+      {
+        "name": "smoke-native",
+        "id": 15454944773,
+        "archiveSha256": "sha256:b00c399da3e18ab11ae01085b98ffb62b63e17a21dce416fa2121070c48e1b62",
+        "expiresAt": "2027-03-01T05:24:28Z",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/artifacts/15454944773"
+      },
+      {
+        "name": "smoke-cloud",
+        "id": 15454569067,
+        "archiveSha256": "sha256:f7ae0655fb97f7f1c6adb8c54a17493e7c5af49db6b4409c9e0393e0272c5402",
+        "expiresAt": "2027-03-01T05:24:28Z",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/artifacts/15454569067"
+      },
+      {
+        "name": "smoke-native-legacy-import",
+        "id": 15454354421,
+        "archiveSha256": "sha256:f64ab3a106a885d2615866ee90f4887a06198687ba419e631fbcafcbcd23c67d",
+        "expiresAt": "2027-03-01T05:24:28Z",
+        "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46582718439/artifacts/15454354421"
+      }
+    ],
+    "browser": {
+      "results.json": {
+        "startTime": "2026-12-01T05:25:53.213Z",
+        "duration": 10040.549,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "vnext/results.json": {
+        "startTime": "2026-12-01T05:26:09.192Z",
+        "duration": 32737.337000000003,
+        "expected": 13,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    "webJourney": {
+      "synthetic": true,
+      "sourceTimeZone": "UTC",
+      "restartTimeZone": "Asia/Katmandu",
+      "checkpoints": [
+        {
+          "id": "9691e90d-9045-48cb-bf22-c97e5270b79b",
+          "amountMl": 100,
+          "date": "2026-12-01",
+          "version": 1
+        },
+        {
+          "id": "9691e90d-9045-48cb-bf22-c97e5270b79b",
+          "amountMl": 100,
+          "date": "2026-11-30",
+          "version": 2
+        },
+        {
+          "id": "9691e90d-9045-48cb-bf22-c97e5270b79b",
+          "amountMl": 100,
+          "date": "2026-12-01",
+          "version": 3
+        },
+        {
+          "id": "9691e90d-9045-48cb-bf22-c97e5270b79b",
+          "amountMl": 100,
+          "date": "2026-11-30",
+          "version": 4
+        },
+        {
+          "id": "9691e90d-9045-48cb-bf22-c97e5270b79b",
+          "amountMl": 100,
+          "date": "2026-11-30",
+          "version": 4
+        },
+        {
+          "id": "9691e90d-9045-48cb-bf22-c97e5270b79b",
+          "amountMl": 100,
+          "date": "2026-12-01",
+          "version": 5
+        }
+      ]
+    },
+    "performanceP95Ms": {
+      "core06-perf-100000.json": {
+        "startup": 120,
+        "monthFirstPage": 173,
+        "filter": 87,
+        "quickRecord": 176
+      },
+      "core06-perf-10000.json": {
+        "startup": 126,
+        "monthFirstPage": 112,
+        "filter": 60,
+        "quickRecord": 154
+      }
+    },
+    "android": {
+      "fixture": "Fresh writable Android 16 / API 36 Google APIs x86_64 on GitHub-hosted ubuntu-latest; Wi-Fi/data unavailable via airplane mode + no active default network; Android process force-stop/start within one running emulator.",
+      "webview": "Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)",
+      "junit": {
+        "android/app/build/outputs/androidTest-results/connected/debug/TEST-emulator-5582 - 16-_app-.xml": {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "android/app/build/test-results/testDebugUnitTest/TEST-com.yjwwuwei.healthwater.ReminderScheduleTest.xml": {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      "stageLog": [
+        "2026-12-01T05:26:05Z install-system-image",
+        "2026-12-01T05:26:50Z create-avd",
+        "2026-12-01T05:26:51Z verify-avd",
+        "2026-12-01T05:26:51Z launch",
+        "2026-12-01T05:26:51Z adb-transport",
+        "2026-12-01T05:27:10Z android-boot",
+        "2026-12-01T05:28:05Z build-vnext",
+        "2026-12-01T05:28:20Z instrumentation",
+        "2026-12-01T05:29:08Z upgrade-and-offline-restart",
+        "2026-12-01T05:30:10Z complete"
+      ],
+      "smoke": {
+        "serial": "emulator-5582",
+        "api": "36",
+        "package": "com.yjwwuwei.healthwater.dev",
+        "origin": "https://localhost",
+        "scenarios": [
+          "in-place v3 debug APK upgrade preserves every entity, outbox row and backup",
+          "offline independent cups + targeted undo + history",
+          "offline Android process restart preserves amount and history",
+          "CORE-06 offline search, cross-day save and undo, date shift, process restart and snapshot restore"
+        ],
+        "preUpgradeCounts": [
+          2,
+          0,
+          1
+        ],
+        "core06": {
+          "synthetic": true,
+          "sourceTimeZone": "UTC",
+          "restartTimeZone": "UTC",
+          "checkpoints": [
+            {
+              "id": "99c0f5f2-d909-480d-9201-62c0baac92fe",
+              "amountMl": 100,
+              "date": "2026-12-01",
+              "version": 1
+            },
+            {
+              "id": "99c0f5f2-d909-480d-9201-62c0baac92fe",
+              "amountMl": 100,
+              "date": "2026-11-30",
+              "version": 2
+            },
+            {
+              "id": "99c0f5f2-d909-480d-9201-62c0baac92fe",
+              "amountMl": 100,
+              "date": "2026-12-01",
+              "version": 3
+            },
+            {
+              "id": "99c0f5f2-d909-480d-9201-62c0baac92fe",
+              "amountMl": 100,
+              "date": "2026-11-30",
+              "version": 4
+            },
+            {
+              "id": "99c0f5f2-d909-480d-9201-62c0baac92fe",
+              "amountMl": 100,
+              "date": "2026-11-30",
+              "version": 4
+            },
+            {
+              "id": "99c0f5f2-d909-480d-9201-62c0baac92fe",
+              "amountMl": 100,
+              "date": "2026-12-01",
+              "version": 5
+            }
+          ]
+        },
+        "status": "PASS"
+      },
+      "apks": {
+        "sourceCommit": "63b01264afa1ea5735b42113826e72e26790b1ae",
+        "runId": "46582718439",
+        "debugSignerSha256": "85ebc3c7237f54970688b0e6e0424f4a1ea2cf02f335a8a17c472cd6bce424e1",
+        "v3Flavor": {
+          "file": "v3-dev.apk",
+          "sha256": "be7247eed4d049d4e766169c1bf3781a02a6737871ec7ec7a634d9517b5452ad"
+        },
+        "vnext": {
+          "file": "app-debug.apk",
+          "sha256": "0ddb389fcb142f155ef96114a56d6285b4e4e849fe3ded28e354ca596d887960"
+        }
+      },
+      "downloadedVnextApkSha256": "0ddb389fcb142f155ef96114a56d6285b4e4e849fe3ded28e354ca596d887960",
+      "v3ApkAvailability": "Used on the runner; only v3 checksum and upgrade evidence published.",
+      "vnextApkAvailability": "android-vnext-dev-apk",
+      "diagnosticArchiveLayout": [
+        "artifacts/vnext/ci-android/apks.json",
+        "artifacts/vnext/ci-android/stages.log",
+        "artifacts/vnext/ci-android/final-state.log",
+        "artifacts/vnext/native/android-smoke.json"
+      ],
+      "screenshotSha256": {
+        "core06-cross-day.png": "c42d3ffad2e11b0f9ae6c2bc66164db317a048cab61973af14bdcbeaf0b8d8b5",
+        "core06-history.png": "0fb969e281dc667b515fe456641e20b16d61894a4b14c49293e6754a5597adf7",
+        "core06-restore.png": "3d961592566d346f87d1901927fa861e0224ce87d67ac46e782d96672e465ca1"
+      }
+    }
+  },
+  "committedPngSha256": {
+    "core06-200pct.png": "344d1211bffd8d83ee3407af56549af9e0a33850eb3e37e343e6b8e931724de6",
+    "core06-android-cross-day.png": "c42d3ffad2e11b0f9ae6c2bc66164db317a048cab61973af14bdcbeaf0b8d8b5",
+    "core06-cross-day.png": "6fa0a3cdb16a4fc2a75c960889ab694ef5637ce044c4afad2b6ae0bae9c02612",
+    "core06-matches.png": "a360b76ce5d202360f948b93f6d8d9091238a5533bb0f63e54ca20600c699131",
+    "core06-restore.png": "b210a7b566dfd6c0ae2b0b3454cb9b8f2a52ce1a007249ef882abede5992e192"
+  },
+  "earlierFailures": [
+    {
+      "command": "npm run check",
+      "source": "dirty worktree after a8e5a64; no exact commit for this attempt",
+      "status": "FAIL",
+      "observed": "Two no-irregular-whitespace errors in the before/after labels; one useEffect cleanup ref warning. The lint stage stopped check.",
+      "resolution": "Replaced full-width separator spaces and captured the request sequence in cleanup; typecheck, lint and tests subsequently passed.",
+      "localOriginal": "artifacts/core06/initial-check.log (workspace only)"
+    },
+    {
+      "command": "npx --no-install vitest run tests/unit/history-corrections.test.ts",
+      "source": "same implementation worktree before 9917b88",
+      "status": "FAIL",
+      "tests": {
+        "passed": 7,
+        "failed": 3
+      },
+      "observed": "The three snapshot/second-entity/receipt fault cases all reached restore after retry and rejected two valid shifted records. Stored and projected occurrence objects had different property order.",
+      "resolution": "Compared the four occurrence fields explicitly. The unchanged failure/retry cases then passed. The frozen code adds an asynchronous rejected IDB request and a same-version source divergence test.",
+      "redactedExcerpt": "Error: 2024-03-01 · 250 mL ([synthetic ID])：当前内容与纠错后的版本不一致 / 2024-02-29 · 111 mL ([synthetic ID])：当前内容与纠错后的版本不一致",
+      "localOriginal": "artifacts/core06/initial-unit.log (workspace only)"
+    },
+    {
+      "command": "npm run typecheck",
+      "source": "test instrumentation worktree between 9917b88 and 63b0126",
+      "status": "FAIL",
+      "observed": "TS2352: missing historyReadProbe on Window in the query transaction measurement.",
+      "resolution": "Declared the optional test-only Window property, restored the original method and removed the probe after each measurement."
+    }
+  ],
+  "earlierCodeRun": {
+    "head": "9917b888bf9b8decaaed7e6b00cd41c7ce459eb7",
+    "prRun": 46581956707,
+    "conclusion": "success",
+    "note": "Earlier feature revision before stronger same-version content checks and observed-checkpoint collection."
+  },
+  "openChecks": [
+    {
+      "item": "Manual TalkBack listening and physical keyboard on a vendor device",
+      "state": "NOT_RUN",
+      "reason": "Automated keyboard/focus/labels only."
+    },
+    {
+      "item": "Formal same-signing production upgrade, OEM hardware persistence and damage recovery",
+      "state": "BLOCKED_EXTERNAL",
+      "issue": 6
+    },
+    {
+      "item": "Production rollout, cloud deployment and paid services",
+      "state": "NOT_RUN",
+      "reason": "Outside Issue #8."
+    }
+  ]
+}
