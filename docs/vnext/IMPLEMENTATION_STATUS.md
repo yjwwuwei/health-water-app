@@ -1,6 +1,12 @@
 # vNext 实施状态
 
-## CORE-02 · review
+## CORE-07 · in_progress
+
+从 `main@7f9bc7a3f8a6f11c460b0e3e457657f46af88c9e` 领取目标计划。当前 15 项 done、1 项 in_progress、48 项 planned。[派工 #14](https://github.com/yjwwuwei/health-water-app/issues/14)
+
+## CORE-02 · done
+
+PR #13 已开发合并，真实 merge 为 `7f9bc7a3f8a6f11c460b0e3e457657f46af88c9e`，评审 HEAD 为 `9d8bc2d816fdb861f6fa6cd8636082751d6ff235`。合并后 main push CI 9/10，Android 在系统文件选择器取消保存时未找到预期节点，后续步骤未执行。下段保留原交付记录。[复评 6130978719](https://github.com/yjwwuwei/health-water-app/pull/13#pullrequestreview-6130978719) · [main CI 46644719834](https://github.com/yjwwuwei/health-water-app/actions/runs/46644719834) · [Android 失败](https://github.com/yjwwuwei/health-water-app/actions/runs/46644719834/job/142632798377)
 
 可跳过的首次引导已实现，交 Chat 评审。首页可直接记水，老资料由设置页自愿进入。选杯、目标、提醒分别在确认后保存，导入沿用备份中心。基线为 `35df4075e68c866b574905d5b871a09802e41edd`，补充重看时序回归后的产品与测试提交为 `4222220e5c22f044592409f638b255d6fa8f6225`。当前 14 项 done、1 项 review、49 项 planned。[派工 #12](https://github.com/yjwwuwei/health-water-app/issues/12) · [Draft PR #13](https://github.com/yjwwuwei/health-water-app/pull/13) · [八组验收、失败和发行限制](CORE02_VERIFICATION.md) · [证据索引](evidence/core02.json)
 

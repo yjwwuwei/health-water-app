@@ -1,0 +1,12 @@
+{
+  "format": "health-water",
+  "version": 4,
+  "schemaVersion": 4,
+  "scope": "single-profile",
+  "profile": "guest",
+  "exportedAt": "2024-02-28T00:00:00.000Z",
+  "entities": [],
+  "cups": [],
+  "details": [],
+  "sha256": "8522beda2be20e825104a00c99a64a67f5d6d8cc2cdbd8fe5ca2a3db8500fe1e"
+}
