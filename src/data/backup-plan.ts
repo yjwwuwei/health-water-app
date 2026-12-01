@@ -1,6 +1,12 @@
 import type { IDBPTransaction } from 'idb'
 import { dateSpan, type CheckedImport, type ImportCommand, type ImportPoint } from '../core/backup'
-import { offsetMinutes, type CupTemplate, type EntryDetails, type LocalBackup } from '../core/drink-contract'
+import {
+  beverageNames,
+  offsetMinutes,
+  type CupTemplate,
+  type EntryDetails,
+  type LocalBackup,
+} from '../core/drink-contract'
 import type { Backup, Entity } from '../core/types'
 import type { stores, WaterDB } from './database'
 import { cupKey, readCups, readDetails, readRecoveries, receiptKey } from './local-details'
@@ -75,6 +81,27 @@ export async function observe(tx: Reading, watch: Watch) {
   return { facts, cups, links, receipts, guard }
 }
 const business = (e: Entity) => ({ ...e, updatedAt: 0, version: 0 })
+function describeFact(entity: Entity, detail?: EntryDetails | null) {
+  const drink = detail?.beverageSnapshot?.label ?? (detail ? beverageNames[detail.beverage] : '')
+  return [
+    entity.date,
+    entity.amountMl + ' mL',
+    drink,
+    detail?.cup?.label,
+    entity.deleted ? '删除标记' : '有效',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+function describeCup(c: CupTemplate) {
+  return [
+    c.label,
+    c.capacityMl + ' mL',
+    c.beverageLabel ?? beverageNames[c.beverage],
+    c.archivedAt !== null ? '已归档' : c.favorite ? '常用' : '在用',
+    '排序 ' + c.sortOrder,
+  ].join(' · ')
+}
 
 export async function planImport(tx: Reading, backup: Backup | LocalBackup, command: ImportCommand) {
   const full = backup.version === 4 ? backup : undefined
@@ -107,6 +134,12 @@ export async function planImport(tx: Reading, backup: Backup | LocalBackup, comm
     cupConflicts: 0,
     links: 0,
     changed: 0,
+    differenceCount: 0,
+    differences: [],
+  }
+  function difference(text: string) {
+    preview.differenceCount++
+    if (preview.differences.length < 20) preview.differences.push(text)
   }
   const facts = new Map(state.facts)
   const legacy = new Map(
@@ -135,6 +168,7 @@ export async function planImport(tx: Reading, backup: Backup | LocalBackup, comm
     if (current && current.entity.kind !== e.kind) throw new Error('同一 ID 的记录类型冲突')
     if (current?.entity.deleted && !e.deleted) {
       preview.blocked++
+      difference(e.id + ' · 本机已有删除标记，拦截备份中的有效记录')
       continue
     }
     const incoming = detailById.get(e.id)
@@ -144,6 +178,7 @@ export async function planImport(tx: Reading, backup: Backup | LocalBackup, comm
       const other = legacy.get(e.date)
       if (other && other !== e.id) {
         preview.conflicts++
+        difference(e.date + ' · 同日旧汇总，本机 ' + other + '，备份 ' + e.id)
         if (command.policy === 'keep') continue
         const prior = facts.get(other)!
         change(prior, { ...prior.entity, deleted: true, version: prior.entity.version + 1 }, prior.detail)
@@ -163,6 +198,13 @@ export async function planImport(tx: Reading, backup: Backup | LocalBackup, comm
       preview.enriched++
     else {
       preview.conflicts++
+      difference(
+        e.id +
+          ' · 本机 ' +
+          describeFact(current.entity, current.detail) +
+          '；备份 ' +
+          describeFact(e, incoming),
+      )
       if (command.policy === 'keep' && !(e.deleted && !current.entity.deleted)) continue
     }
     if (e.kind === 'goal' && current && !current.entity.deleted && e.deleted)
@@ -182,6 +224,9 @@ export async function planImport(tx: Reading, backup: Backup | LocalBackup, comm
   for (const cup of full?.cups ?? []) {
     const before = state.cups.get(cup.id) ?? null
     if (equal(before, cup)) continue
+    difference(
+      '杯型 ' + cup.id + ' · 本机 ' + (before ? describeCup(before) : '无') + '；备份 ' + describeCup(cup),
+    )
     if (!before) preview.cupAdded++
     else if (!savedCupLibrary) preview.cupDefaults++
     else {

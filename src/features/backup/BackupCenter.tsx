@@ -22,7 +22,8 @@ export function BackupCenter({ today }: { today: string }) {
     [status, setStatus] = useState(''),
     [error, setError] = useState('')
   const [selected, setSelected] = useState<SelectedFile>()
-  const [points, setPoints] = useState<ImportPoint[]>([]),
+  const [points, setPoints] = useState<ImportPoint[]>(),
+    [pointsError, setPointsError] = useState(''),
     [restore, setRestore] = useState<RestoreImpact>()
   const [csv, setCsv] = useState<CsvFile>(),
     [range, setRange] = useState(false)
@@ -39,10 +40,13 @@ export function BackupCenter({ today }: { today: string }) {
         .currentBinding('guest')
         .then((b) => ledger.importPoints(b))
         .then((rows) => {
-          if (n === listRequest) setPoints(rows)
+          if (n === listRequest) {
+            setPoints(rows)
+            setPointsError('')
+          }
         })
         .catch((e) => {
-          if (n === listRequest) setError(errorMessage(e))
+          if (n === listRequest) setPointsError(errorMessage(e))
         })
     }
     refresh()
@@ -194,7 +198,11 @@ export function BackupCenter({ today }: { today: string }) {
       </button>
       <h3>本机导入恢复点</h3>
       <p>有实际变更的导入会在当前数据库留下恢复点。后续修改会受到版本保护。</p>
-      {!points.length ? (
+      {pointsError ? (
+        <p role="alert">恢复点读取失败。{pointsError}</p>
+      ) : !points ? (
+        <p>正在读取恢复点…</p>
+      ) : !points.length ? (
         <p>暂无导入恢复点</p>
       ) : (
         <ul>
@@ -250,14 +258,26 @@ export function BackupCenter({ today }: { today: string }) {
           <p>
             共 {selected.preview.total} 个实体。新增候选 {selected.preview.added}、相同{' '}
             {selected.preview.identical}、补全 {selected.preview.enriched}、内容冲突{' '}
-            {selected.preview.conflicts}。 将删除本机有效记录 {selected.preview.deleted} 个，本机墓碑拦截{' '}
-            {selected.preview.blocked} 个。
+            {selected.preview.conflicts}。 两种策略均采用删除标记。将删除本机有效记录{' '}
+            {selected.preview.deleted} 个，本机墓碑拦截 {selected.preview.blocked} 个。
           </p>
           <p>
             备份含 {selected.preview.cupCount} 只杯，新增 {selected.preview.cupAdded}、还原初始杯型{' '}
             {selected.preview.cupDefaults}、冲突 {selected.preview.cupConflicts}。新增恢复关联{' '}
             {selected.preview.links}。 按当前策略共变更 {selected.preview.changed} 项。未涉及的记录保留。
           </p>
+          {selected.preview.differenceCount > 0 && (
+            <details>
+              <summary>
+                查看差异（显示 {selected.preview.differences.length} / {selected.preview.differenceCount}）
+              </summary>
+              <ul>
+                {selected.preview.differences.map((text, i) => (
+                  <li key={i}>{text}</li>
+                ))}
+              </ul>
+            </details>
+          )}
           {problem}
           <div className="action-grid">
             <button disabled={busy} onClick={dismiss}>

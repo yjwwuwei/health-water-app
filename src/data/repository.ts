@@ -710,12 +710,14 @@ export class Repository implements RepositoryPort {
     })
   }
   async importPoints(binding: ProfileBinding) {
+    if (!this.localEdition) throw new Error('导入恢复点仅供本地版使用')
     const tx = (await this.db).transaction(stores, 'readonly')
     await checkBackupOwner(tx, binding)
     const rows = await tx.objectStore('meta').getAll(IDBKeyRange.bound(pointPrefix, pointPrefix + '\uffff'))
     return rows.map((r) => r.value as ImportPoint).sort((a, b) => b.createdAt - a.createdAt)
   }
   async previewImportRestore(binding: ProfileBinding, id: string) {
+    if (!this.localEdition) throw new Error('导入恢复点仅供本地版使用')
     const tx = (await this.db).transaction(stores, 'readonly')
     return previewRestore(tx, binding, id)
   }

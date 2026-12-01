@@ -92,6 +92,7 @@ it('rejects malformed, oversized, mixed-owner and rehashed illegal data without 
     { entities: [{ ...e, amountMl: -1 }] },
     { entities: [{ ...e, id: '../foo' }] },
     { entities: [{ ...e, version: 1.2 }] },
+    { entities: [{ ...e, version: Number.MAX_SAFE_INTEGER }] },
     { entities: [{ ...e, date: '2024-02-31' }] },
     { entities: [{ ...e, unit: 'L' }] },
     { entities: [e, e] },

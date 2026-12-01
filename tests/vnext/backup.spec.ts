@@ -93,6 +93,9 @@ test('saves JSON outside the app, restores a blank guest from that file, checks 
     await expect(target.getByRole('dialog')).toContainText('SHA-256 完整性校验通过')
     await expect(target.getByRole('dialog')).toContainText('还原初始杯型 1')
     await expect(target.getByLabel('冲突策略')).toBeFocused()
+    await target.getByText('查看差异（显示 1 / 1）').click()
+    await expect(target.getByRole('dialog')).toContainText('合成量杯')
+    await target.getByText('查看差异（显示 1 / 1）').click()
     expect(
       await target.evaluate(
         () =>

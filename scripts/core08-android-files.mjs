@@ -39,7 +39,9 @@ async function start() {
   return page
 }
 function nodes() {
-  shell('uiautomator', 'dump', '/sdcard/water-core08-window.xml')
+  const dump = shell('uiautomator', 'dump', '/sdcard/water-core08-window.xml')
+  // During an activity transition UIAutomator may exit zero with no root and no XML.
+  if (!dump.includes('dumped to:')) return []
   const xml = shell('cat', '/sdcard/water-core08-window.xml')
   return [...xml.matchAll(/<node\b[^>]+>/g)].map(([tag]) =>
     Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]])),
@@ -158,6 +160,9 @@ try {
     await page.getByRole('button', { name: '取消', exact: true }).click()
     stage('pick-system-document')
     adb('push', path.join(transfer, 'core08-ledger.json'), '/sdcard/Download/core08-ledger.json')
+    const received = adb('exec-out', 'cat', '/sdcard/Download/core08-ledger.json')
+    assert.deepEqual(received, await readFile(path.join(transfer, 'core08-ledger.json')))
+    report.input = { name: 'core08-ledger.json', bytes: received.length, sha256: sha(received) }
     shell(
       'am',
       'broadcast',
@@ -187,6 +192,8 @@ try {
       details: result.details.length,
       cups: result.cups.length,
       links: result.restorations?.length ?? 0,
+      goals: result.entities.filter((e) => e.kind === 'goal').length,
+      tombstones: result.entities.filter((e) => e.deleted).length,
     }
   }
   delete report.lastPicker

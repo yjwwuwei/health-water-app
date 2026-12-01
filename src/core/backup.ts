@@ -34,6 +34,8 @@ export interface CheckedImport extends ImportPreview {
   cupConflicts: number
   links: number
   changed: number
+  differenceCount: number
+  differences: string[]
 }
 export interface ImportPoint {
   id: string
@@ -109,6 +111,8 @@ export function checkEntityFields(e: Entity) {
   const extra =
     e?.kind === 'entry' ? ' occurredAt timeZone source' : e?.kind === 'legacy' ? ' origin originalDate' : ''
   fields(e, 'id profile kind version updatedAt deleted date amountMl' + extra)
+  if (!Number.isSafeInteger(e.version) || e.version < 1 || e.version >= Number.MAX_SAFE_INTEGER - 1)
+    throw new Error('记录版本无效或无法安全递增')
   if (
     typeof e.id !== 'string' ||
     !e.id.trim() ||
