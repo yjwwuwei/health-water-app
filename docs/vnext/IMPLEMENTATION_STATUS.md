@@ -1,5 +1,23 @@
 # vNext 实施状态
 
+## 当前状态 · first-slice 已开发合并
+
+2026-12-01，维护者确认后，Chat 将 PR #5 以普通 merge commit 合入 `main`。合并提交为 `886409c0482a6b7c223e26eb2f94d5352ae8c2fa`。本次交付含 FND-01 至 FND-08、CORE-01、CORE-03、CORE-04、CORE-05，共 12 项。其余 52 项仍为 `planned`，CORE-06 待明确派工。[Issue #3 合并记录](https://github.com/yjwwuwei/health-water-app/issues/3#issuecomment-7300224808) · [机器可读实施状态](backlog.json)
+
+| 证据来源 | 对应提交与结论 |
+| --- | --- |
+| 实施方首轮验收 | 冻结代码与原交付包来自 `e1c091048a6986c18cf777ac00923f5e3355adcc`。原报告和失败记录按当时的代码、环境与产物归档。[首轮报告](FIRST_SLICE_VERIFICATION.md) · [逐项证据](evidence/first-slice.json) |
+| PR #5 复评 | Chat 对 `e168edbc414d3ec86591adb911ede1067051b38b` 核阅了 diff、CI、JUnit、smoke 和 APK 哈希，评审类型为 COMMENT，结论为可交维护者开发合并。R1 已通过，R2 本轮调查与补证已完成。该轮 PR CI 10/10 成功，Chat 未在自己的环境重跑 App 或真机。[复评 6124660156](https://github.com/yjwwuwei/health-water-app/pull/5#pullrequestreview-6124660156) · [PR CI 46492217367](https://github.com/yjwwuwei/health-water-app/actions/runs/46492217367) |
+| 合并后 `main` CI | 触发事件为 `push`，被测提交为上面的 `886409c0482a6b7c223e26eb2f94d5352ae8c2fa`。北京时间 2026-12-01 12:03 核验，run 为 `completed / success`，含 Android 在内 10/10 个 job 成功。[main CI 46572089704](https://github.com/yjwwuwei/health-water-app/actions/runs/46572089704) · [Android job 142385449255](https://github.com/yjwwuwei/health-water-app/actions/runs/46572089704/job/142385449255) |
+
+**正式发行仍受阻。** 原只读 AVD 的记录丢失和 LevelDB 损坏已有失败证据。首次损坏原因、受支持可写设备上的持久性与恢复仍待验证。若确认本次变更引入丢记录，停止扩大分发，走保留数据的修复或回退流程。正式签名覆盖升级、厂商真机、强停期间提醒与生产云配置继续各自验收。TEMP 专用 AVD 及旧失败镜像保留，清理另按原审批处理。[发行阻断 #6](https://github.com/yjwwuwei/health-water-app/issues/6) · [逐次失败与对照](evidence/pr5-ledger-restart.json)
+
+本次文档对齐在本机核对链接、任务状态和 GitHub 记录，未在本机重跑 App 构建、设备或真机测试。
+
+## first-slice 历史记录
+
+以下保留各次实施、首次交接及复评前的记录。“待评审”和下一项建议均对应各条记录写入时的状态。
+
 2026-12-01，从 cc9153a 开始。本地开发提交按任务 ID 可用 git log --oneline 查找，实际文件可用 git show --stat 查看。规划原件及基线差异见 [本轮基线](BASELINE.md)。以下均为本轮执行记录。未列出的 backlog 任务沿用各自状态。
 
 ## FND-01 · 基线复核

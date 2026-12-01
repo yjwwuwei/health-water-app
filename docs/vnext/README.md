@@ -1,7 +1,7 @@
-# 健康喝水 · 水滴生活｜vNext 产品与 Codex 实施包
+# 健康喝水 · 水滴生活｜vNext 产品与协作入口
 
 规划日期：2026-12-01。目标仓库：`yjwwuwei/health-water-app`。
-审阅基线：`b866536b3d1fd324b81c2760d6a93d63ea600583`（main，2026-10-23 的预览版发布提交）。
+规划编写时的审阅基线为 `b866536b3d1fd324b81c2760d6a93d63ea600583`（2026-10-23 的预览版发布提交）。
 “水滴生活”是本规划的体验代号，不要求更改现有项目名、应用包名或发布版本号。
 
 ## 产品一句话
@@ -15,15 +15,16 @@
 5. `04_DATA_CONTRACTS.md`：数据语义、幂等、时间与提醒契约。
 6. `05_DELIVERY_PLAN.md`：阶段依赖、发布门槛、工作拆分。
 7. `06_ACCEPTANCE.md`：关键场景验收矩阵。
-8. `BACKLOG.md` / `backlog.json`：64 项任务；全部是 planned，不代表已经实现。
-9. `CODEX_START.md`：可直接交给 Codex 的执行指令。
-10. `AGENTS.vnext.suggested.md`：建议合并进仓库代理说明，禁止盲目覆盖原有 AGENTS.md。
+8. [任务清单](BACKLOG.md)保留 64 项任务的初始规划，实施状态按任务读取 [backlog.json](backlog.json)。
+9. 领取新任务或处理评审时，使用[启动指令](CODEX_START.md)。
+10. 仓库持续约定见根 [AGENTS.md](../../AGENTS.md)，派工、评审和回报方式见 [GitHub 协作规则](GITHUB_WORKFLOW.md)。
 11. `SOURCES.md`：仓库证据与官方资料。
 
-## 使用方式
-将本目录保留为仓库内 `docs/vnext/`，不要整包覆盖项目根目录。把 `CODEX_START.md` 的“启动指令”交给已打开该仓库的 Codex。由 Codex 先检查最新 HEAD 和已有 AGENTS.md，再从 M0 开始。
+## 当前交接
 
-本包的 Markdown/JSON 是规划交付，不是已执行的 Codex 会话，不会自动上传、派单、推送、发布或开启收费服务。本轮没有修改 GitHub 业务代码，没有创建 Issue/PR，没有执行 App 构建或真机测试。
+first-slice 已开发合并。12 项实施完成，52 项仍为 `planned`，CORE-06 待明确派工。开发合并记录、复评与正式发行风险分别见[实施状态](IMPLEMENTATION_STATUS.md)、[Issue #3 合并记录](https://github.com/yjwwuwei/health-water-app/issues/3#issuecomment-7300224808)与[发行阻断 #6](https://github.com/yjwwuwei/health-water-app/issues/6)。
+
+原始 `MASTER_PLAN.md`、代理建议稿和实施状态空白模板供追溯。`MANIFEST.sha256` 校验收到的规划原件。首次执行的环境与结果见[基线](BASELINE.md)，交付和失败证据见[首轮验收](FIRST_SLICE_VERIFICATION.md)与[R1/R2 调查](PR5_REVIEW.md)。
 
 ## 默认决定
 Android 优先，Web 核心体验同等可用；保留 React、TypeScript、Vite、Capacitor；保持离线优先和免费可用的核心。高级功能按阶段接入，不为实现全部愿景而阻塞稳定版。凡涉及生产部署、付费资源、签名、数据销毁、公开用户数据的步骤，均有独立人工发布门槛。
