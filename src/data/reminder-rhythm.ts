@@ -101,6 +101,7 @@ export async function storeRhythm(
   }
   if (!equal(view, fresh) || (fresh.saved && !equal(baseline, fresh.saved)))
     throw new Error('作息、日期或资料已变化，请重新预览')
+  if (fresh.facts.hold && baseline.enabled) throw new Error('医嘱计划已暂停普通提醒')
   if (baseline.rhythm && baseline.rhythm.version !== 1) throw new Error('无法覆写未知作息版本')
   if (!(await meta.getKey('rhythm:original'))) await meta.put({ key: 'rhythm:original', value: baseline })
   await meta.put({

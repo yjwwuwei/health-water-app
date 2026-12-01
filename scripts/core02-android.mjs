@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { _android } from 'playwright'
 import { expect } from '@playwright/test'
+import { deviceRhythm } from './reminder-rhythm-device.mjs'
 import { androidWindowHierarchy } from './android-window-hierarchy.mjs'
 
 const [scenario, serial, directory] = process.argv.slice(2)
@@ -227,6 +228,8 @@ try {
     await expect(page.getByRole('checkbox', { name: '开启饮水提醒' })).toBeChecked()
     assert.equal(schedule(), report.nativeNextAt)
     stage('system-grant-scheduled-and-voluntary-revisit-keeps-native-alarm')
+    if (process.env.GITHUB_ACTIONS === 'true')
+      await deviceRhythm({ page, launch, serial, directory, pkg, shell, adb })
   }
   report.status = 'PASS'
 } catch (error) {

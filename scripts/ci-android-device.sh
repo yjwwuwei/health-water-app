@@ -155,8 +155,25 @@ jq -n --arg source "$(git rev-parse HEAD)" --arg run "$GITHUB_RUN_ID" --arg sign
   '{sourceCommit:$source,runId:$run,debugSignerSha256:$signer,v3Flavor:{file:"v3-dev.apk",sha256:$v3},vnext:{file:"app-debug.apk",sha256:$vnext}}' > "$evidence/apks.json"
 mark instrumentation
 node scripts/android-build.mjs :app:testDebugUnitTest --rerun :app:connectedDebugAndroidTest --rerun -PwaterVersionCode=400 -PwaterVersionName=4.0.0-dev.1
+mark build-pre-rhythm-upgrade-fixture
+baseline=cf96a55492d7c61966016ba695f839412ac74d22
+baseline_dir=$(mktemp -d "$RUNNER_TEMP/pre-rhythm-XXXXXX")
+git fetch --no-tags --depth=1 origin "$baseline"
+git archive "$baseline" | tar -x -C "$baseline_dir"
+(
+  cd "$baseline_dir"
+  npm ci --offline
+  mkdir -p public/models
+  cp -R "$GITHUB_WORKSPACE/public/models/movenet" public/models/
+  npm run assets:pose
+  chmod +x android/gradlew
+  npm run build:apk
+)
+baseline_apk="$baseline_dir/android/app/build/outputs/apk/debug/app-debug.apk"
+test "$(signer "$baseline_apk")" = "$new_signer"
+jq -n --arg source "$baseline" --arg sha "$(sha256sum "$baseline_apk" | cut -d' ' -f1)" '{source:$source,sha256:$sha}' > "$evidence/rhythm-upgrade-source.json"
 mark upgrade-and-offline-restart
-node scripts/smoke-android.mjs "$ANDROID_SERIAL" artifacts/vnext/native "$old_apk" "$apk"
+node scripts/smoke-android.mjs "$ANDROID_SERIAL" artifacts/vnext/native "$old_apk" "$apk" "$baseline_apk"
 mark core08-export
 node scripts/core08-android-files.mjs source "$ANDROID_SERIAL" "$evidence" "$RUNNER_TEMP/core08-transfer"
 mark core07-export

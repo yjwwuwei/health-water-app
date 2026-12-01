@@ -24,8 +24,23 @@ public class WaterRemindersPlugin extends Plugin {
     private boolean runtimeGranted() {
         return Build.VERSION.SDK_INT < 33 || getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
+    @PluginMethod public void invalidate(PluginCall call) {
+        try { RhythmAlarms.invalidate(getContext()); call.resolve(); }
+        catch (Exception e) { call.reject("未能暂停旧的执行摘要", e); }
+    }
+    @PluginMethod public void applyRhythm(PluginCall call) {
+        try {
+            RhythmAlarms.apply(getContext(),call.getObject("config"),call.getObject("facts"),
+                call.getData().getLong("fence"),call.getString("profile","guest"),call.getString("goalMetDay",""));
+            status(call);
+        } catch (Exception e) { call.reject("系统提醒作息尚未确认",e); }
+    }
     @PluginMethod public void configure(PluginCall call) {
         try {
+            if (RhythmAlarms.managed(getContext())) {
+                if (call.getBoolean("enabled",false)) { call.reject("请通过新版作息协调系统提醒"); return; }
+                RhythmAlarms.off(getContext()); status(call); return;
+            }
             LocalTime start = LocalTime.parse(call.getString("start", "09:00")); LocalTime end = LocalTime.parse(call.getString("end", "21:00"));
             int interval = call.getInt("intervalMinutes", 90);
             if (!start.isBefore(end) || (interval != 30 && interval != 60 && interval != 90 && interval != 120)) { call.reject("提醒时段或间隔无效"); return; }
@@ -39,12 +54,21 @@ public class WaterRemindersPlugin extends Plugin {
     @PluginMethod public void status(PluginCall call) {
         SharedPreferences p = ReminderReceiver.prefs(getContext()); JSObject result = new JSObject();
         result.put("runtimeGranted", runtimeGranted());
-        result.put("pendingAlarm", ReminderReceiver.alarmIntent(getContext(), android.app.PendingIntent.FLAG_NO_CREATE) != null);
+        result.put("fence",p.getLong("fence",0)); result.put("dirty",p.getBoolean("dirty",false));
+        result.put("generation",p.getLong("generation",0)); result.put("reason",p.getString("reason",""));
+        result.put("scope",p.getString("rhythmScope",""));
+        try { result.put("history",RhythmAlarms.history(getContext())); }
+        catch (Exception error) { call.reject("无法读取原生执行历史",error); return; }
+        result.put("pendingAlarm", RhythmAlarms.managed(getContext()) ? RhythmAlarms.armed(getContext()) : ReminderReceiver.alarmIntent(getContext(), android.app.PendingIntent.FLAG_NO_CREATE) != null);
         JSObject config = new JSObject();
         config.put("enabled", p.getBoolean("enabled", false));
         config.put("start", LocalTime.ofSecondOfDay(60L * p.getInt("start", 540)).toString());
         config.put("end", LocalTime.ofSecondOfDay(60L * p.getInt("end", 1260)).toString());
         config.put("intervalMinutes", p.getInt("interval", 90));
+        if (p.contains("rhythmConfig")) {
+            try { config = new JSObject(p.getString("rhythmConfig","{}")); }
+            catch (Exception error) { call.reject("原生作息配置无法读取",error); return; }
+        }
         result.put("config", config);
         result.put("profile", p.getString("profile", "guest"));
         result.put("goalMetDay", p.getString("goalMetDay", ""));

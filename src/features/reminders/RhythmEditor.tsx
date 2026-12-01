@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, useEffect } from 'react'
+import { equal } from '../../core/backup'
 import { ledger } from '../../app/services'
 import { errorMessage } from '../../core/error'
 import { localDate, shiftDate } from '../../core/dates'
@@ -9,6 +10,7 @@ import {
   emptyHistory,
   reasons,
   rhythmCalendar,
+  validateRhythm,
   scheduleOf,
   slotReason,
   weekdays,
@@ -56,13 +58,16 @@ function weekPreview(
     const date = shiftDate(view.date, n),
       visible: string[] = [],
       omitted = new Set<string>()
+    const start = ((new Date(date + 'T12:00Z').getUTCDay() + 6) % 7) * 1440
+    if (!calendar.awake.subarray(start, start + 1440).some(Boolean)) omitted.add('当天没有清醒区间')
+    if (calendar.quiet.subarray(start, start + 1440).some(Boolean)) omitted.add('静音区间内不提醒')
     const remaining = Math.max(0, 4 - (history.countDay === date ? history.count : 0))
     for (const at of candidates(i, calendar, date)) {
       if (at <= now) continue
       const reason = view.facts.hold ? 'MEDICAL' : slotReason(i, at, calendar)
       if (reason) omitted.add(reasons[reason])
       else if (at < history.snoozeAt) omitted.add('等待稍后提醒')
-      else if (visible.length >= remaining) omitted.add(reasons.CAP)
+      else if (visible.length >= remaining) omitted.add('预计超过当日四次上限')
       else visible.push(time.format(at))
     }
     return { date, times: visible.join('、') || '没有候选时刻', why: [...omitted].join('、') }
@@ -90,11 +95,28 @@ export function RhythmEditor({
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  useEffect(() => {
+    if (!preview) return
+    const check = () => {
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+      if (zone !== preview.view.zone || localDate(Date.now(), zone) !== preview.view.date) {
+        setMessage('日期或时区已变化，请重新预览')
+        setPreview(undefined)
+      }
+    }
+    const timer = window.setInterval(check, 15000)
+    window.addEventListener('focus', check)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', check)
+    }
+  }, [preview])
   async function open() {
     setBusy(true)
     try {
       const view = await ledger.reminderView(profile)
       const baseline = view.saved ?? (native ? (await reminderStatus()).config : config) ?? config
+      validateRhythm(scheduleOf(baseline), baseline.intervalMinutes)
       setDraft(structuredClone(scheduleOf(baseline)))
       setInterval(baseline.intervalMinutes)
       setPreview(undefined)
@@ -118,10 +140,7 @@ export function RhythmEditor({
     try {
       const now = Date.now(),
         view = await ledger.reminderView(profile, now)
-      if (
-        view.facts.scope !== base.view.facts.scope ||
-        JSON.stringify(view.saved) !== JSON.stringify(base.view.saved)
-      )
+      if (view.facts.scope !== base.view.facts.scope || !equal(view.saved, base.view.saved))
         throw new Error('已保存的作息或资料有变化，请关闭后重新编辑')
       const history = native ? ((await reminderStatus()).history ?? emptyHistory) : emptyHistory
       const week = weekPreview(view, draft, interval, now, history)
@@ -142,11 +161,7 @@ export function RhythmEditor({
       if (zone !== preview.view.zone || localDate(Date.now(), zone) !== preview.view.date)
         throw new Error('日期或时区已变化，请重新预览')
       await lockReminders(async () => {
-        if (
-          native &&
-          !preview.view.saved &&
-          JSON.stringify((await reminderStatus()).config) !== JSON.stringify(base.config)
-        )
+        if (native && !preview.view.saved && !equal((await reminderStatus()).config, base.config))
           throw new Error('系统作息已变化，请重新打开设置')
         await ledger.saveRhythm(preview.view, base.config, draft, interval, preview.id)
       })
@@ -165,7 +180,9 @@ export function RhythmEditor({
     <div className="rhythm-settings">
       <p>
         {config.rhythm
-          ? config.rhythm.awake.length + ' 个清醒区间 · ' + config.rhythm.quiet.length + ' 个静音区间'
+          ? config.rhythm.version !== 1
+            ? reasons.VERSION
+            : config.rhythm.awake.length + ' 个清醒区间 · ' + config.rhythm.quiet.length + ' 个静音区间'
           : '每天 ' + config.start + '–' + config.end}{' '}
         · 每 {config.intervalMinutes} 分钟
       </p>
@@ -182,7 +199,8 @@ export function RhythmEditor({
           }}
         >
           <p className="muted">
-            按设备时区 {base.view.zone} 执行。跨午夜区间归开始的星期，饮水记录仍归原日期。
+            按设备时区 {preview?.view.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}{' '}
+            执行。跨午夜区间归开始的星期，饮水记录仍归原日期。
           </p>
           <div className="rhythm-presets">
             <button onClick={() => change(dailyRhythm('09:00', '21:00'))}>每天一致</button>

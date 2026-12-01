@@ -16,9 +16,8 @@ public class RhythmContractTest {
         }
     }
     @Test public void sharedCalendarAndDecisionVectors() throws Exception {
-        try (InputStream stream = getClass().getResourceAsStream("/reminder-rhythm.json")) {
-            assertNotNull(stream);
-            JSONObject fixture = new JSONObject(new Scanner(stream,"UTF-8").useDelimiter("\\A").next());
+        try (InputStream stream = getClass().getResourceAsStream("/reminder-rhythm.json"); Scanner scanner = new Scanner(stream,"UTF-8")) {
+            JSONObject fixture = new JSONObject(scanner.useDelimiter("\\A").next());
             JSONArray cases = fixture.getJSONArray("cases");
             for (int i = 0; i < cases.length(); i++) {
                 JSONObject item = cases.getJSONObject(i);

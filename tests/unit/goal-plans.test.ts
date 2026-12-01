@@ -602,6 +602,8 @@ describe('C07-R1 detail-only backup projections', () => {
       reached: water >= 200,
       complete: unknown === 0,
     })
+    const execution = await a.reminderView('guest', Date.parse(date + 'T12:00:00Z'), 'UTC')
+    expect(execution.facts.days[date]).toBe(water >= 200 ? 'reached' : unknown ? 'unknown' : 'open')
     const days = await a.days('guest', date, date)
     expect(days).toHaveLength(1)
     expect(days[0].evaluation).toEqual(raw)

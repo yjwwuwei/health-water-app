@@ -8,6 +8,11 @@ interface ReminderPlugin {
   status(): Promise<NativeReminderStatus>
 }
 export interface NativeReminderStatus {
+  scope?: string
+  fence?: number
+  dirty?: boolean
+  generation?: number
+  reason?: import('../core/reminder-rhythm').Reason
   history?: import('../core/reminder-rhythm').RhythmHistory
   permission: string
   runtimeGranted: boolean

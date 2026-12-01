@@ -1,3 +1,4 @@
+import { withWriteFence } from '../platform/rhythm'
 import { LedgerIdentityError } from '../core/error'
 import { readReminderView, storeRhythm, type ReminderView } from './reminder-rhythm'
 import type { Rhythm } from '../core/reminder-rhythm'
@@ -125,14 +126,17 @@ export class Repository implements RepositoryPort {
   initialize(snapshot?: LegacySnapshot): Promise<void> {
     return (this.initPromise ??= this.checkIdentity()
       .then(() => this.migrate(snapshot, true))
-      .catch((error) => {
+      .catch(async (error) => {
         this.initPromise = undefined
+        await withWriteFence(true, async () => {})
         throw error
       }))
   }
   // Only an opaque install ID is kept outside IDB. No drink facts or queue live there.
   private async checkIdentity(acceptRecovery = false) {
     if (!this.localEdition) {
+      if (await (await this.db).getKey('meta', 'rhythm:original'))
+        throw new Error('此账本已保存新版作息，请使用新版游客账本')
       if (await (await this.db).getKey('meta', planKey))
         throw new Error('此账本使用 v5 目标计划，请使用支持新计划的本地版本')
       return
@@ -301,6 +305,9 @@ export class Repository implements RepositoryPort {
     return value
   }
   async bindProfile(profile: Profile): Promise<ProfileBinding> {
+    return withWriteFence(true, () => this.bindCurrentProfile(profile))
+  }
+  private async bindCurrentProfile(profile: Profile): Promise<ProfileBinding> {
     if (this.localEdition && profile !== 'guest') throw new Error('此本地版本仅支持游客资料')
     const tx = (await this.db).transaction('meta', 'readwrite', { durability: 'strict' })
     await this.checkEdition(tx)
@@ -316,7 +323,10 @@ export class Repository implements RepositoryPort {
     await tx.done
     return binding
   }
-  private async write<T>(action: (tx: Tx) => Promise<T>): Promise<T> {
+  private async write<T>(action: (tx: Tx) => Promise<T>, affectsReminders = true): Promise<T> {
+    return withWriteFence(affectsReminders, () => this.commitWrite(action))
+  }
+  private async commitWrite<T>(action: (tx: Tx) => Promise<T>): Promise<T> {
     const tx = (await this.db).transaction(stores, 'readwrite', { durability: 'strict' })
     // Attach immediately: a failed IDB request also rejects the transaction.
     const done = tx.done
@@ -334,10 +344,13 @@ export class Repository implements RepositoryPort {
         /* already aborted by IndexedDB */
       }
       await done.catch(() => {})
+      if (this.localEdition) this.emit()
       throw error
     }
   }
   private async checkEdition(tx: { objectStore(name: 'meta'): { getKey(key: string): Promise<unknown> } }) {
+    if (!this.localEdition && (await tx.objectStore('meta').getKey('rhythm:original')))
+      throw new Error('此账本已保存新版作息，请使用新版游客账本')
     if (!this.localEdition && (await tx.objectStore('meta').getKey(planKey)))
       throw new Error('当前账本使用 v5 计划，请切换新版游客账本')
   }
@@ -368,7 +381,14 @@ export class Repository implements RepositoryPort {
       const meta = tx.objectStore('meta')
       const saved = (await meta.get('reminders'))?.value as ReminderConfig | undefined
       if (saved?.enabled || (!saved && fallback))
-        await meta.put({ key: 'reminders', value: { ...(saved ?? fallback), enabled: false } })
+        await meta.put({
+          key: 'reminders',
+          value: {
+            ...(saved ?? fallback),
+            ...(saved?.rhythm ? { revision: (saved.revision ?? 0) + 1 } : {}),
+            enabled: false,
+          },
+        })
     }
     if (!nativeAndroid)
       return this.write(async (tx) => {
@@ -732,7 +752,10 @@ export class Repository implements RepositoryPort {
   }
   async saveOnboarding(view: HabitView, id: string, choice: HabitChoice) {
     if (!this.localEdition) throw new Error('入门设置仅供本地游客使用')
-    await this.write((tx) => saveHabit(tx, view, id, choice, (e) => this.put(tx, e)))
+    await this.write(
+      (tx) => saveHabit(tx, view, id, choice, (e) => this.put(tx, e)),
+      choice.kind === 'goal' || choice.kind === 'enable',
+    )
   }
   async saveReminderSettings(binding: ProfileBinding, expected: ReminderConfig | null, next: ReminderConfig) {
     await this.write(async (tx) => {
@@ -750,7 +773,13 @@ export class Repository implements RepositoryPort {
         throw new Error('请使用新版作息设置')
       if (expected ? !stored || !sameReminder(stored, expected) : stored !== undefined)
         throw new Error('提醒设置已变化，请重新确认')
-      await meta.put({ key: 'reminders', value: next })
+      await meta.put({
+        key: 'reminders',
+        value:
+          stored?.rhythm && next.enabled !== stored.enabled
+            ? { ...next, revision: (stored.revision ?? 0) + 1 }
+            : next,
+      })
     })
   }
   async reminderView(

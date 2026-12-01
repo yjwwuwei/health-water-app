@@ -1,3 +1,4 @@
+import { reasons } from '../../core/reminder-rhythm'
 import { errorMessage } from '../../core/error'
 import { sameReminder } from '../../core/onboarding'
 import type { Profile, ReminderConfig } from '../../core/types'
@@ -15,12 +16,19 @@ export async function lockReminders<T>(work: () => Promise<T>): Promise<T> {
   return await navigator.locks.request('health-water:reminder-settings', work)
 }
 export function reminderSummary(s: NativeReminderStatus, wanted: ReminderConfig) {
+  if (s.dirty) return '作息已保存，执行摘要等待协调'
+  if (s.reason === 'MEDICAL') return reasons.MEDICAL
   if (!wanted.enabled && !s.enabled) return '提醒已关闭'
   if (s.permission !== 'granted')
     return s.runtimeGranted ? '系统通知或提醒渠道已关闭，可到系统设置中开启' : '尚未获得通知权限'
-  return s.enabled && wanted.enabled && s.nextAt && s.pendingAlarm
-    ? '下次预计：' + new Date(s.nextAt).toLocaleString('zh-CN')
-    : '提醒尚未生效，请重新检查设置'
+  const reason = s.reason && reasons[s.reason]
+  if (s.enabled && wanted.enabled && s.nextAt && s.pendingAlarm)
+    return (
+      (reason && s.reason !== 'WAIT' ? reason + '。' : '') +
+      '下次预计约在 ' +
+      new Date(s.nextAt).toLocaleString('zh-CN')
+    )
+  return reason || '提醒尚未生效，请重新检查设置'
 }
 export async function syncReminder(
   config: ReminderConfig | null,
@@ -66,12 +74,13 @@ export async function changeReminder(
     verify: () => Promise<void>
     rememberPrevious: () => Promise<void>
     persist: () => Promise<void>
+    reconcileCommitted?: () => Promise<NativeReminderStatus>
     authoritative: () => Promise<{ config: ReminderConfig; profile: Profile; day: string }>
   },
   driver: Driver = native,
 ) {
   const { expected, next, profile, day } = input
-  if (next.start >= next.end) throw new Error('清醒时段的结束时间需要晚于开始时间')
+  if (!next.rhythm && next.start >= next.end) throw new Error('清醒时段的结束时间需要晚于开始时间')
   await input.verify()
   if (next.enabled) {
     let s = await driver.read()
@@ -86,6 +95,25 @@ export async function changeReminder(
   }
   await input.verify()
   await input.rememberPrevious()
+  if (input.reconcileCommitted) {
+    try {
+      await input.persist()
+    } catch (error) {
+      try {
+        await input.reconcileCommitted()
+      } catch {
+        throw new Error('提醒保存及系统补偿均未确认，请重开设置。' + errorMessage(error))
+      }
+      throw error
+    }
+    try {
+      const actual = await input.reconcileCommitted()
+      if (actual.enabled !== next.enabled) throw new Error('执行开关未确认')
+    } catch (error) {
+      throw new Error('本机偏好已保存，系统执行等待协调。' + errorMessage(error), { cause: error })
+    }
+    return
+  }
   try {
     await driver.configure(next, profile, day)
     const s = await driver.read()

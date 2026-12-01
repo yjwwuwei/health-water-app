@@ -197,7 +197,16 @@ export async function saveHabit(
     const current = (await tx.objectStore('meta').get('reminders'))?.value as ReminderConfig | undefined
     if (!sameReminder(current ?? DEFAULT_REMINDER, view.reminders))
       throw new Error('提醒设置已变化，请重新确认')
-    await tx.objectStore('meta').put({ key: 'reminders', value: { ...view.reminders, enabled: true } })
+    await tx
+      .objectStore('meta')
+      .put({
+        key: 'reminders',
+        value: {
+          ...view.reminders,
+          ...(view.reminders.rhythm ? { revision: (view.reminders.revision ?? 0) + 1 } : {}),
+          enabled: true,
+        },
+      })
   }
   const next =
     choice.kind === 'finish' || step === 'reminder' ? 'finished' : step === 'cup' ? 'goal' : 'reminder'
