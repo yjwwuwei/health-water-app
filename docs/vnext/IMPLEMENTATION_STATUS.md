@@ -4,6 +4,8 @@
 
 从 `main@7f9bc7a3f8a6f11c460b0e3e457657f46af88c9e` 开发了按当地日期生效的目标、暂停和医嘱记录。首页、历史、跨日预览与提醒按同一规则计算。含新修订的完整备份使用 v5。当前 15 项 done、1 项 review、48 项 planned。[派工 #14](https://github.com/yjwwuwei/health-water-app/issues/14) · [Draft PR #15](https://github.com/yjwwuwei/health-water-app/pull/15) · [验收与发行限制](CORE07_VERIFICATION.md) · [证据索引](evidence/core07.json)
 
+C07-R1 已在 `74105c1899198dca60f313007c9b58f00437acb0` 修复。纯饮品详情导入与定向撤回在同一事务重建受影响日期的统计。旧代码复现及修复后的 Repository、故障回滚和生产页面结果已回交，等待 Chat 复评。[C07-R1 验证报告](CORE07_R1_VERIFICATION.md) · [行内意见](https://github.com/yjwwuwei/health-water-app/pull/15#discussion_r4755450997)
+
 ## CORE-02 · done
 
 PR #13 已开发合并，真实 merge 为 `7f9bc7a3f8a6f11c460b0e3e457657f46af88c9e`，评审 HEAD 为 `9d8bc2d816fdb861f6fa6cd8636082751d6ff235`。合并后 main push CI 9/10，Android 在系统文件选择器取消保存时未找到预期节点，后续步骤未执行。下段保留原交付记录。[复评 6130978719](https://github.com/yjwwuwei/health-water-app/pull/13#pullrequestreview-6130978719) · [main CI 46644719834](https://github.com/yjwwuwei/health-water-app/actions/runs/46644719834) · [Android 失败](https://github.com/yjwwuwei/health-water-app/actions/runs/46644719834/job/142632798377)
