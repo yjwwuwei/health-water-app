@@ -40,6 +40,7 @@
 ## 已保留的失败与边界
 
 - 除基线的 DocumentsUI 超时外，首轮分支 push 的 Web job 在安装 Chromium 系统依赖时下载 Ubuntu 字体失败，退出 100，两套 Web E2E 在该 job 未运行。八个变体和 Android 在该次 push 通过。设备失败诊断现保留前台活动、选择器与应用提示。旧超时的具体成因仍未知。同一首轮 HEAD 在 PR run 的 10 个 job 全部通过。[首轮 push Web job](https://github.com/yjwwuwei/health-water-app/actions/runs/46651454995/job/142656456705) · [首轮 PR CI](https://github.com/yjwwuwei/health-water-app/actions/runs/46652267564)
+- 交接提交 `d706d8e4595dd132491fa516624a07c7e4e0e8fe` 的 push 为 10/10。独立 PR run 在新装模拟器点击“直接开始记录”前失败，按钮可见且可用，CDP 自动滚动后连续报告在视口外，18 秒超时。源设备已完成 v5 导出与跨日核查，该 PR job 的后续目标机步骤未运行。设备脚本追加实际 Android 触屏滑动与按钮中心命中检查，随后执行原来的点击、隐藏、重启和权限断言。首轮失败与同 SHA 的成功对照均保留。[失败 job](https://github.com/yjwwuwei/health-water-app/actions/runs/46654947158/job/142668765702) · [失败诊断与原截图](https://github.com/yjwwuwei/health-water-app/actions/runs/46654947158/artifacts/15493105310) · [同 SHA 的 push 设备实证](https://github.com/yjwwuwei/health-water-app/actions/runs/46654935490/artifacts/15490819201)
 - 开发期类型检查检出无效测试夹具的推断和私有字段访问，lint 检出缺少异常 cause。另一次本机验证的嵌套检出导致 ESLint 无法选择配置，独立构建初次缺少 JDK 路径。移出嵌套检出并显式指定现有 JDK/SDK 后完成复验。原失败留在本机本轮目录。
 - 首次写入新修订时同一事务保存 `pre-goal-plans:guest` 原旧目标快照。饮水事实、旧目标 ID 与原数据库版本保留。启用当前或未来医嘱会先持久化关闭普通提醒的意愿，再取消并回读原生闹钟，最后重新校验并提交计划。如果系统取消或计划提交失败，界面报告实际状态，重开从持久偏好协调。取消医嘱或恢复普通目标后需用户手动重启提醒。
 - 含新计划的完整文件为 v5。旧 v3/v4 文件继续兼容。新模型已接管后，导入旧目标如会改变现有计划则拒绝。撤回保留永久取消记录，已生效或后续修改的计划受保护。回退保留外部 v5 原件，使用支持 v5 的兼容签名版本。历史旧 APK 无法识别该模型。

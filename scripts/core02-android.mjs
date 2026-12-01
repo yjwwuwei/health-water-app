@@ -94,6 +94,51 @@ async function chooseSystemPermission(choice) {
   const [x, y, right, bottom] = bounds.match(/\d+/g).map(Number)
   shell('input', 'tap', String(Math.floor((x + right) / 2)), String(Math.floor((y + bottom) / 2)))
 }
+async function scrollToSkip(page) {
+  const skip = page.getByRole('button', { name: '直接开始记录' })
+  const size = shell('wm', 'size').match(/(\d+)x(\d+)\s*$/)
+  assert.ok(size, 'Cannot read the synthetic display size')
+  const x = Math.round(Number(size[1]) / 2),
+    height = Number(size[2])
+  report.skipViewport = []
+  // CDP's automatic scroll on some mobile WebViews repeatedly leaves the button outside the viewport.
+  // Swipe the actual Android screen, then require a successful page hit-test before the normal click.
+  await expect
+    .poll(
+      async () => {
+        const sample = await skip.evaluate((button) => {
+          const rect = button.getBoundingClientRect(),
+            x = rect.left + rect.width / 2,
+            y = rect.top + rect.height / 2
+          const h = window.visualViewport?.height ?? innerHeight
+          return {
+            y: Math.round(y),
+            height: Math.round(h),
+            scroll: Math.round(scrollY),
+            hit: y > 0 && y < h && button.contains(document.elementFromPoint(x, y)),
+          }
+        })
+        report.skipViewport.push(sample)
+        if (sample.hit) return true
+        const direction = sample.y > sample.height / 2 ? 1 : -1
+        shell(
+          'input',
+          'swipe',
+          String(x),
+          String(Math.round(height * 0.55)),
+          String(x),
+          String(Math.round(height * (0.55 - 0.25 * direction))),
+          '450',
+        )
+        return false
+      },
+      { timeout: 18000, intervals: [300, 500] },
+    )
+    .toBe(true)
+  await expect(skip).toBeInViewport()
+  await writeFile(path.join(directory, 'core02-android-skip-in-view.png'), adb('exec-out', 'screencap', '-p'))
+  await skip.click()
+}
 async function openSettings(page) {
   await page.getByRole('button', { name: '设置', exact: true }).click()
   await page.getByRole('button', { name: '重新查看入门设置' }).click()
@@ -108,7 +153,7 @@ try {
     report.before = permission()
     assert.deepEqual(report.before, { granted: false, userSet: false })
     await writeFile(path.join(directory, 'core02-android-home.png'), adb('exec-out', 'screencap', '-p'))
-    await page.getByRole('button', { name: '直接开始记录' }).click()
+    await scrollToSkip(page)
     await expect(page.getByRole('button', { name: '设置我的习惯' })).toHaveCount(0)
     page = await launch()
     await expect(page.locator('.water-total strong')).toHaveText('0')

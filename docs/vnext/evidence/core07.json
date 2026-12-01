@@ -527,6 +527,22 @@
     {
       "scope": "local verification setup on 3a9f87f",
       "observed": "Nested temporary checkout confused ESLint config discovery. Missing portable JDK in isolated checkout. Moved the verification checkout and passed JDK 21/SDK explicitly; original failed logs retained in artifacts/core07/test-3a9f87f."
+    },
+    {
+      "head": "d706d8e4595dd132491fa516624a07c7e4e0e8fe",
+      "run": 46654947158,
+      "job": 142668765702,
+      "artifact": 15493105310,
+      "stage": "core02-fresh-guest, click skip on initial home",
+      "conclusion": "FAIL",
+      "timeoutMs": 18000,
+      "observed": "Button rendered, enabled and stable. CDP repeatedly reported it outside the viewport after scrolling. Remaining target steps did not execute. Device harness now requires a physical swipe as needed, an in-viewport hit-test and the original click.",
+      "sameHeadPush": {
+        "run": 46654935490,
+        "job": 142668722695,
+        "artifact": 15490819201,
+        "passedJobs": 10
+      }
     }
   ],
   "remaining": {
