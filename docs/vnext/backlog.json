@@ -581,7 +581,7 @@
       "title": "提醒纯规则引擎",
       "phase": "M2",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "review",
       "owner": "Codex",
       "depends_on": [
         "FND-03",
@@ -614,7 +614,7 @@
       "title": "跨午夜作息与多静音区间",
       "phase": "M2",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "review",
       "owner": "Codex",
       "depends_on": [
         "REM-01"
@@ -643,7 +643,7 @@
       "title": "原生调度与生命周期恢复",
       "phase": "M2",
       "priority": "P0",
-      "status": "in_progress",
+      "status": "review",
       "owner": "Codex",
       "depends_on": [
         "REM-01",
