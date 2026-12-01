@@ -78,6 +78,8 @@
 - 在 `0718e825` 的生产界面上实际运行大字体标签断言，期望 28px、测得 14px，原截图和 trace 保留于本机 `artifacts/core02/label-before/`。标签改为相对字号后，同一断言通过。
 - 本机 Rules 首次因 4500 端口占用、4400 未监听而中止，6 个用例均未执行。核对进程来源后收尾本次启动的 demo 模拟器，原命令原断言重跑 6/6。补充冷启动后遗留的解包目录也曾被本机 lint 当作源码，产生 4188 个生成文件错误；保留压缩包及测试证据，将该次生成的解包目录移至工作树外，完整 `npm run check` 通过。
 - 中间 Android run 在旧包升级与离线历史通过后，读取 DocumentsUI 取消保存的界面时，`uiautomator dump` 以 137 退出。已知退出位置和状态，系统为何终止该采集子进程仍未知。对应 job 及失败 JSON 保留。修正只对 137 重新采集，最多三次，交互所需节点必须存在且来自成功采集的完整 XML，持续失败仍退出。另在本机验证了成功重采、持续 137、其他错误、无根节点、截断 XML 五个分支。[失败原件](https://github.com/yjwwuwei/health-water-app/actions/runs/46630392233/artifacts/15478038840)
+- 首次交付 HEAD 的 PR Android 在第二台 AVD 全新安装后连上了 WebView，首页真实 `aria-busy` 仍为 `true`。Playwright 的 matcher 使用自己的 5 秒上限，未采用脚本给设备页面设置的 18 秒。失败运行无法确定账本最终是否就绪。设备验证将相同的就绪断言绑定到原设备时限，另记录连接 WebView、账本就绪的耗时，失败时采集忙碌状态和恢复面板是否可见。其余功能断言按原条件执行。[Android 首开失败](https://github.com/yjwwuwei/health-water-app/actions/runs/46635565779/job/142601018658)
+- 修正后的两个实际组件用例在本机 8 次独立运行均为 2/2，保留每次结果于 `artifacts/core02/test-4222220/permission-repeat-*.log`。
 
 ## 数据、回退与发行边界
 

@@ -18,21 +18,46 @@ assert.equal(shell('getprop', 'ro.kernel.qemu'), '1')
 await mkdir(directory, { recursive: true })
 const [device] = (await _android.devices({ omitDriverInstall: true })).filter((d) => d.serial() === serial)
 assert.ok(device)
-const report = { synthetic: true, scenario, api: shell('getprop', 'ro.build.version.sdk'), stages: [] }
+const report = {
+  synthetic: true,
+  scenario,
+  api: shell('getprop', 'ro.build.version.sdk'),
+  stages: [],
+  launches: [],
+}
 const stage = (name) => {
   report.stages.push(name)
   console.log('CORE-02 ' + name)
 }
 const originalMode = shell('settings', 'get', 'global', 'airplane_mode_on')
 async function launch() {
+  const start = Date.now()
+  const timing = {}
+  report.launches.push(timing)
   shell('am', 'force-stop', pkg)
   shell('am', 'start', '-W', '-n', pkg + '/com.yjwwuwei.healthwater.MainActivity')
   const pid = shell('pidof', pkg)
   const page = await (
     await device.webView({ socketName: 'webview_devtools_remote_' + pid }, { timeout: 30000 })
   ).page()
-  page.setDefaultTimeout(18000)
-  await expect(page.locator('.daily-overview')).toHaveAttribute('aria-busy', 'false')
+  timing.webViewMs = Date.now() - start
+  const deviceTimeout = 18000
+  page.setDefaultTimeout(deviceTimeout)
+  const overview = page.locator('.daily-overview')
+  try {
+    // Connecting to the WebView does not finish the first ledger read. Playwright's
+    // assertion timeout is independent of page.setDefaultTimeout.
+    await expect(overview).toHaveAttribute('aria-busy', 'false', { timeout: deviceTimeout })
+  } catch (error) {
+    timing.elapsedMs = Date.now() - start
+    timing.overviewBusy = await overview
+      .first()
+      .getAttribute('aria-busy', { timeout: 1000 })
+      .catch(() => null)
+    timing.recoveryVisible = await page.getByRole('region', { name: '恢复本地账本' }).isVisible()
+    throw error
+  }
+  timing.ledgerReadyMs = Date.now() - start
   await expect(page.getByText('离线 · 本地记录')).toBeVisible()
   return page
 }

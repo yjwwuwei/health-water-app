@@ -591,7 +591,13 @@
         "failed": 1
       },
       "failure": "Immediate revisit used a stale last step. Reproduced independently with subscription delivery paused in the actual component.",
-      "fix": "4222220e5c22f044592409f638b255d6fa8f6225"
+      "fix": "4222220e5c22f044592409f638b255d6fa8f6225",
+      "androidFailure": {
+        "job": "142601018658",
+        "stage": "core02-fresh-guest",
+        "actual": "WebView connected; overview aria-busy=true at the implicit Playwright matcher timeout of 5000ms",
+        "change": "Use the existing explicit 18000ms device deadline for the same readiness assertion and report launch timings, busy state and recovery visibility."
+      }
     }
   ],
   "otherFailures": [
@@ -658,6 +664,10 @@
         "bytes": 5245625,
         "sha256": "34601dd5aa01efaee1c9303501ede617b184bc0fd1acdd041e2c261a0d709347"
       }
-    ]
+    ],
+    "independentComponentRuns": {
+      "runs": 8,
+      "passedPerRun": 2
+    }
   }
 }
