@@ -40,16 +40,19 @@ export function useReminders(
     const refresh = () =>
       void lockReminders(async () => {
         if (!active) return
-        const current = modern
-          ? { profile, config: await repo.setting<ReminderConfig | null>('reminders', null), day: '' }
-          : await authoritative()
-        if (!active || current.profile !== profile) return
-        const status = modern
-          ? await reconcileExecution(repo, profile)
-          : await syncReminder(current.config, profile, current.day)
+        let status: Awaited<ReturnType<typeof reminderStatus>>, saved: ReminderConfig | null
+        if (modern) {
+          status = await reconcileExecution(repo, profile)
+          saved = await repo.setting<ReminderConfig | null>('reminders', null)
+        } else {
+          const current = await authoritative()
+          if (!active || current.profile !== profile) return
+          saved = current.config
+          status = await syncReminder(saved, profile, current.day)
+        }
         if (active) {
-          setNativeOnly(current.config ? undefined : status.config)
-          setReminderMessage(reminderSummary(status, current.config ?? status.config ?? DEFAULT_REMINDER))
+          setNativeOnly(saved ? undefined : status.config)
+          setReminderMessage(reminderSummary(status, saved ?? status.config ?? DEFAULT_REMINDER))
         }
       }).catch((e) => {
         if (active) setReminderMessage('系统提醒等待协调。' + errorMessage(e))

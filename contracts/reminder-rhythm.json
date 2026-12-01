@@ -709,6 +709,25 @@
         "eventId": "guest@1|7|UTC|1835395200000",
         "generation": 7
       }
+    },
+    {
+      "name": "old regular slot before snooze release",
+      "override": {
+        "event": {
+          "at": 1796029200000,
+          "id": "guest@1|7|UTC|1796029200000"
+        },
+        "history": {
+          "snoozeAt": 1796030100000
+        }
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "PAUSED",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
     }
   ]
 }

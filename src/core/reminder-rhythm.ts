@@ -198,6 +198,7 @@ export function decideRhythm(i: RhythmInput): Decision {
     if (i.now - e.at > 10 * 60000) return result('suppress', 'EXPIRED')
     if (e.at <= i.now) {
       if (current) return result('suppress', current)
+      if (e.at < i.history.snoozeAt) return result('suppress', 'PAUSED')
       if (!candidates(i, c, today).includes(e.at) || slotReason(i, e.at, c))
         return result('suppress', 'OLD_EVENT')
       return result('send', 'DUE', e.at)

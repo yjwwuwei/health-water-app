@@ -126,6 +126,7 @@ export async function deviceRhythm({ page, launch, serial, directory, pkg, shell
     throw error
   } finally {
     await writeFile(path.join(directory, 'reminder-rhythm-device.json'), JSON.stringify(info, null, 2) + '\n')
+    console.log('REM-03 device evidence', JSON.stringify(info))
     setTime(original.epoch + Date.now() - original.host)
     setZone(original.zone)
     shell('settings', 'put', 'global', 'auto_time_zone', original.autoZone)
