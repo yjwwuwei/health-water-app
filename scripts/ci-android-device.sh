@@ -153,6 +153,7 @@ new_signer=$(signer "$apk")
 jq -n --arg source "$(git rev-parse HEAD)" --arg run "$GITHUB_RUN_ID" --arg signer "$new_signer" \
   --arg v3 "$(sha256sum "$old_apk" | cut -d' ' -f1)" --arg vnext "$(sha256sum "$apk" | cut -d' ' -f1)" \
   '{sourceCommit:$source,runId:$run,debugSignerSha256:$signer,v3Flavor:{file:"v3-dev.apk",sha256:$v3},vnext:{file:"app-debug.apk",sha256:$vnext}}' > "$evidence/apks.json"
+jq -c . "$evidence/apks.json"
 mark instrumentation
 node scripts/android-build.mjs :app:testDebugUnitTest --rerun :app:connectedDebugAndroidTest --rerun -PwaterVersionCode=400 -PwaterVersionName=4.0.0-dev.1
 mark build-pre-rhythm-upgrade-fixture
@@ -172,6 +173,7 @@ git archive "$baseline" | tar -x -C "$baseline_dir"
 baseline_apk="$baseline_dir/android/app/build/outputs/apk/debug/app-debug.apk"
 test "$(signer "$baseline_apk")" = "$new_signer"
 jq -n --arg source "$baseline" --arg sha "$(sha256sum "$baseline_apk" | cut -d' ' -f1)" '{source:$source,sha256:$sha}' > "$evidence/rhythm-upgrade-source.json"
+jq -c . "$evidence/rhythm-upgrade-source.json"
 mark upgrade-and-offline-restart
 node scripts/smoke-android.mjs "$ANDROID_SERIAL" artifacts/vnext/native "$old_apk" "$apk" "$baseline_apk"
 mark core08-export
