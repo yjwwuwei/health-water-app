@@ -1,5 +1,5 @@
 import { changeReminder } from '../../src/features/reminders/reminder-settings'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Repository } from '../../src/data/repository'
 import { stores } from '../../src/data/database'
 import { createDrinkCommand } from '../../src/application/record-drink'
@@ -15,7 +15,7 @@ import {
   type PlanScope,
 } from '../../src/core/plans'
 import { DEFAULT_REMINDER, type GoalPolicy } from '../../src/core/types'
-import type { ProfileBinding } from '../../src/core/drink-contract'
+import { offsetMinutes, snapshotBeverage, type ProfileBinding } from '../../src/core/drink-contract'
 import type { NativeReminderStatus } from '../../src/platform/reminders'
 import { planKey } from '../../src/data/goal-plans'
 import v3 from '../fixtures/core07/v3-empty.json'
@@ -557,4 +557,197 @@ it('refuses to reclassify a recorded effective day after a clock rollback that i
   vi.setSystemTime(new Date('2024-02-28T11:00:00Z'))
   await expect(preview({ kind: 'cancel', id: planned.id, revision: 1 })).rejects.toThrow('回拨')
   expect(await evaluateDay(leap)).toMatchObject({ policyId: planned.id, eligibleMl: 250 })
+})
+
+describe('C07-R1 detail-only backup projections', () => {
+  beforeEach(async () => {
+    await create(ordinary(feb, 'water', 200))
+  })
+
+  const drink = (amount: number, beverage: 'water' | 'tea') =>
+    a.record(createDrinkCommand(owner, amount, { beverage }))
+
+  async function fileWithBeverage(beverage: 'water' | 'tea') {
+    const file = await a.exportFile('guest')
+    if (file.version !== 5) throw new Error('Expected a v5 goal backup')
+    const details = file.entities.flatMap((entry) => {
+      if (entry.kind !== 'entry') return []
+      const prior = file.details.find((d) => d.entityId === entry.id)
+      return [
+        {
+          ...(prior ?? {
+            entityId: entry.id,
+            commandId: crypto.randomUUID(),
+            recordedAt: entry.occurredAt,
+            utcOffsetMinutes: offsetMinutes(entry.occurredAt, entry.timeZone),
+            cup: null,
+          }),
+          beverage,
+          beverageSnapshot: snapshotBeverage(beverage),
+        },
+      ]
+    })
+    return sign({ ...file, details })
+  }
+
+  async function expectDay(date: string, total: number, water: number, unknown = 0) {
+    const raw = await evaluateDay(date)
+    expect(raw).toMatchObject({
+      totalRecordedMl: total,
+      eligibleMl: water,
+      waterMl: water,
+      unknownMl: unknown,
+      goalMl: 200,
+      scope: 'water',
+      reached: water >= 200,
+      complete: unknown === 0,
+    })
+    const days = await a.days('guest', date, date)
+    expect(days).toHaveLength(1)
+    expect(days[0].evaluation).toEqual(raw)
+  }
+
+  async function entitiesAndSync() {
+    const db = await a.db
+    return Promise.all([a.all('guest'), db.getAll('outbox'), db.get('meta', planKey)])
+  }
+
+  async function reopen() {
+    const name = (await a.db).name
+    for (const repo of opened.splice(0)) await repo.close()
+    a = await fresh(name)
+  }
+
+  it('reclassifies water as tea on replace and retains the new daily result after reopening and replay', async () => {
+    await drink(250, 'water')
+    await expectDay(feb, 250, 250)
+    const original = await entitiesAndSync()
+    const raw = await fileWithBeverage('tea')
+    const preview = await a.prepareBackup(owner, raw, 'replace')
+    expect(preview).toMatchObject({ changed: 1, conflicts: 1, added: 0 })
+    expect(await a.commitBackup(preview, raw)).toBe(preview.command.id)
+    await expectDay(feb, 250, 0)
+    expect(await entitiesAndSync()).toEqual(original)
+    const once = await state()
+    await reopen()
+    await expectDay(feb, 250, 0)
+    expect(await a.commitBackup(preview, raw)).toBe(preview.command.id)
+    expect(await state()).toEqual(once)
+    await expectDay(feb, 250, 0)
+  })
+
+  it('enriches an unknown drink on keep and removes that detail again on restore', async () => {
+    const id = await a.add('guest', 250)
+    const original = await entitiesAndSync()
+    await expectDay(feb, 250, 0, 250)
+    const raw = await fileWithBeverage('water')
+    const preview = await a.prepareBackup(owner, raw, 'keep')
+    expect(preview).toMatchObject({ changed: 1, enriched: 1, added: 0 })
+    await a.commitBackup(preview, raw)
+    await expectDay(feb, 250, 250)
+    await reopen()
+    await expectDay(feb, 250, 250)
+    const restore = await a.previewImportRestore(owner, preview.command.id)
+    await a.restoreImport(restore)
+    expect((await a.entries('guest', feb)).find((e) => e.id === id)).toHaveProperty('details', undefined)
+    await expectDay(feb, 250, 0, 250)
+    expect(await entitiesAndSync()).toEqual(original)
+    const once = await state()
+    await a.restoreImport(restore)
+    await reopen()
+    expect(await state()).toEqual(once)
+    await expectDay(feb, 250, 0, 250)
+  })
+
+  it('restores only the imported classification after a later unrelated tea refreshed that same day', async () => {
+    await drink(250, 'water')
+    const raw = await fileWithBeverage('tea')
+    const preview = await a.prepareBackup(owner, raw, 'replace')
+    await a.commitBackup(preview, raw)
+    const restore = await a.previewImportRestore(owner, preview.command.id)
+    const later = await drink(10, 'tea')
+    await expectDay(feb, 260, 0)
+    const beforeUndo = await entitiesAndSync()
+    await reopen()
+    await a.restoreImport(restore)
+    await expectDay(feb, 260, 250)
+    expect(await entitiesAndSync()).toEqual(beforeUndo)
+    expect(await a.entries('guest', feb)).toContainEqual(
+      expect.objectContaining({
+        id: later,
+        amountMl: 10,
+        deleted: false,
+        details: expect.objectContaining({ beverage: 'tea' }),
+      }),
+    )
+    const once = await state()
+    await a.restoreImport(restore)
+    await reopen()
+    expect(await state()).toEqual(once)
+    await expectDay(feb, 260, 250)
+  })
+
+  it.each(['import', 'restore'] as const)(
+    'rolls back every store if the second day projection fails on %s, then retries once',
+    async (direction) => {
+      await drink(250, 'water')
+      setDay(leap)
+      await drink(220, 'water')
+      const raw = await fileWithBeverage('tea')
+      const preview = await a.prepareBackup(owner, raw, 'replace')
+      expect(preview.changed).toBe(2)
+      if (direction === 'restore') await a.commitBackup(preview, raw)
+      const restore = direction === 'restore' ? await a.previewImportRestore(owner, preview.command.id) : null
+      const apply = () => (restore ? a.restoreImport(restore) : a.commitBackup(preview, raw))
+      const before = await state()
+      const dates: string[] = []
+      const original = IDBObjectStore.prototype.put
+      const fault = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+        this: IDBObjectStore,
+        v,
+        key,
+      ) {
+        if (this.name === 'days') {
+          dates.push(v.date)
+          if (dates.length === 2) throw new DOMException('合成第二日统计写入失败', 'QuotaExceededError')
+        }
+        return original.call(this, v, key)
+      })
+      await expect(apply()).rejects.toThrow('第二日统计写入失败')
+      fault.mockRestore()
+      expect(dates.sort()).toEqual([feb, leap])
+      await reopen()
+      expect(await state()).toEqual(before)
+      await expectDay(feb, 250, restore ? 0 : 250)
+      await expectDay(leap, 220, restore ? 0 : 220)
+      await apply()
+      await expectDay(feb, 250, restore ? 250 : 0)
+      await expectDay(leap, 220, restore ? 220 : 0)
+      const once = await state()
+      await apply()
+      expect(await state()).toEqual(once)
+    },
+  )
+
+  it('reads a persisted pre-fix day with stale water amounts from its current details after reopening', async () => {
+    await drink(250, 'tea')
+    const db = await a.db
+    const [day] = await db.getAll('days')
+    // Exact shape of a reviewed-build cache left behind by a water-to-tea replacement.
+    const { key, profile, date, totalMl, entryTotalMl, entryCount, goalMl } = day
+    await db.put('days', {
+      key,
+      profile,
+      date,
+      totalMl,
+      entryTotalMl,
+      entryCount,
+      goalMl,
+      amounts: { totalRecordedMl: 250, waterMl: 250, unknownMl: 0 },
+    })
+    const original = await entitiesAndSync()
+    await reopen()
+    await expectDay(feb, 250, 0)
+    expect(await entitiesAndSync()).toEqual(original)
+  })
 })

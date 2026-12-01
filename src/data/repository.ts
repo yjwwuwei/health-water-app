@@ -30,7 +30,13 @@ import {
   type RestoreImpact,
 } from '../core/backup'
 import { planImport, pointPrefix } from './backup-plan'
-import { applyImport, checkBackupOwner, previewRestore, restorePoint } from './backup-transactions'
+import {
+  applyImport,
+  checkBackupOwner,
+  previewRestore,
+  restorePoint,
+  type BackupWrites,
+} from './backup-transactions'
 import { buildCsv } from './backup-csv'
 import {
   readCups,
@@ -235,7 +241,9 @@ export class Repository implements RepositoryPort {
       (e) => !e.deleted && e.kind !== 'goal',
     )
     const day: DaySummary = {
-      ...(this.localEdition ? { amounts: await dayAmounts(tx, profile, date, entries) } : {}),
+      ...(this.localEdition
+        ? { amountsVersion: 1 as const, amounts: await dayAmounts(tx, profile, date, entries) }
+        : {}),
       key: keyFor(profile, date),
       profile,
       date,
@@ -595,8 +603,11 @@ export class Repository implements RepositoryPort {
     const { plans } = await readPlans(tx, profile)
     return Promise.all(
       rows.map(async (d) => {
-        const evaluation = evaluate(plans, d.date, d.amounts ?? (await dayAmounts(tx, profile, d.date)))
-        return { ...d, goalMl: evaluation.goalMl, evaluation }
+        // Unversioned amounts can predate a detail-only import or restore on an earlier build.
+        const amounts =
+          d.amountsVersion === 1 && d.amounts ? d.amounts : await dayAmounts(tx, profile, d.date)
+        const evaluation = evaluate(plans, d.date, amounts)
+        return { ...d, amounts, goalMl: evaluation.goalMl, evaluation }
       }),
     )
   }
@@ -828,7 +839,7 @@ export class Repository implements RepositoryPort {
     const backup = await this.importSource(command.binding.ownerProfileId, raw)
     if ((await sha256(raw)) !== command.digest) throw new Error('文件已变化，请重新预览')
     return this.writeBackup(
-      (tx, put) => applyImport(tx, backup, checked, put),
+      (tx, writes) => applyImport(tx, backup, checked, writes),
       Boolean(checked.hold),
       async (tx) => {
         await checkBackupOwner(tx, command.binding)
@@ -843,19 +854,19 @@ export class Repository implements RepositoryPort {
     )
   }
   private writeBackup<T>(
-    action: (
-      tx: Tx,
-      put: (e: Entity) => Promise<void>,
-    ) => Promise<{ value: T; finish?: () => Promise<unknown> }>,
+    action: (tx: Tx, writes: BackupWrites) => Promise<{ value: T; finish?: () => Promise<unknown> }>,
     hold: boolean,
     preflight: (tx: Tx) => Promise<boolean>,
   ) {
     return this.policyWrite(hold, preflight, async (tx) => {
       const dates = new Set<string>()
       let firstGoal: string | undefined
-      const result = await action(tx, async (e) => {
-        if (e.kind === 'goal' && (!firstGoal || e.date < firstGoal)) firstGoal = e.date
-        await this.put(tx, e, true, dates)
+      const result = await action(tx, {
+        changedDates: dates,
+        putEntity: async (e) => {
+          if (e.kind === 'goal' && (!firstGoal || e.date < firstGoal)) firstGoal = e.date
+          await this.put(tx, e, true, dates)
+        },
       })
       if (firstGoal) {
         const days = await tx
@@ -884,7 +895,7 @@ export class Repository implements RepositoryPort {
   async restoreImport(preview: RestoreImpact) {
     if (!this.localEdition) throw new Error('导入恢复点仅供本地版使用')
     await this.writeBackup(
-      (tx, put) => restorePoint(tx, preview, put),
+      (tx, writes) => restorePoint(tx, preview, writes),
       Boolean(preview.hold),
       async (tx) => {
         const current = await previewRestore(tx, preview.binding, preview.point.id)

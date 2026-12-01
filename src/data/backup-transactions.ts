@@ -23,7 +23,10 @@ import {
 import { cupKey, detailKey, readCups, receiptKey, recoveryKey } from './local-details'
 
 type Writing = IDBPTransaction<WaterDB, typeof stores, 'readwrite'>
-type Put = (e: Entity) => Promise<void>
+export interface BackupWrites {
+  putEntity(entity: Entity): Promise<void>
+  changedDates: Set<string>
+}
 const owner = 'guest'
 export function checkId(id: string) {
   if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,120}$/.test(id)) throw new Error('操作标识无效')
@@ -51,8 +54,10 @@ function affected(delta: Delta): Watch {
     ),
   }
 }
-async function writeFact(tx: Writing, put: Put, previous: Fact | null, next: Fact) {
-  if (!equal(previous?.entity, next.entity)) await put(next.entity)
+async function writeFact(tx: Writing, writes: BackupWrites, previous: Fact | null, next: Fact) {
+  if (!equal(previous?.entity, next.entity)) await writes.putEntity(next.entity)
+  if (next.entity.kind === 'entry' && previous?.detail?.beverage !== next.detail?.beverage)
+    writes.changedDates.add(next.entity.date)
   const meta = tx.objectStore('meta'),
     detail = next.detail,
     key = detailKey(owner, next.entity.id)
@@ -84,7 +89,7 @@ export async function applyImport(
   tx: Writing,
   backup: Backup | LocalBackup | PlanBackup,
   checked: CheckedImport,
-  put: Put,
+  writes: BackupWrites,
 ) {
   const { command } = checked
   checkId(command.id)
@@ -126,7 +131,7 @@ export async function applyImport(
       .objectStore('backups')
       .add({ id: pointKey(pointId), createdAt: point.createdAt, payload: snapshot })
     await appendImportPlans(tx, delta.plans ?? [], backup.version === 5 ? backup.planRevisions : [])
-    for (const row of delta.rows) await writeFact(tx, put, row.before, row.after)
+    for (const row of delta.rows) await writeFact(tx, writes, row.before, row.after)
     await writeCups(tx, delta)
     for (const link of delta.links) await meta.put({ key: recoveryKey(owner, link.originalId), value: link })
     await meta.put({ key: pointKey(pointId) + ':post', value: (await observe(tx, watch)).guard })
@@ -188,7 +193,7 @@ async function readPoint(tx: Reading, binding: ProfileBinding, id: string) {
 export async function previewRestore(tx: Reading, binding: ProfileBinding, id: string) {
   return (await readPoint(tx, binding, id)).impact
 }
-export async function restorePoint(tx: Writing, preview: RestoreImpact, put: Put) {
+export async function restorePoint(tx: Writing, preview: RestoreImpact, writes: BackupWrites) {
   const { snapshot, impact, revisions } = await readPoint(tx, preview.binding, preview.point.id)
   if (impact.point.restored) return { value: undefined }
   if (!equal(impact, preview)) throw new Error('恢复影响已变化，请重新预览')
@@ -203,14 +208,15 @@ export async function restorePoint(tx: Writing, preview: RestoreImpact, put: Put
     if (copy && before) {
       const entity = { ...before.entity, id: copy.entityId, version: 1, updatedAt: now }
       const detail = before.detail && { ...before.detail, entityId: copy.entityId, commandId: copy.commandId }
-      await writeFact(tx, put, null, { entity, detail })
+      await writeFact(tx, writes, null, { entity, detail })
       await meta.add({ key: recoveryKey(owner, e.id), value: { originalId: e.id, entityId: copy.entityId } })
     } else if (before) {
       const entity = equal(before.entity, e)
         ? e
         : { ...before.entity, version: e.version + 1, updatedAt: now }
-      await writeFact(tx, put, after, { entity, detail: before.detail })
-    } else if (!e.deleted) await put({ ...e, deleted: true, version: e.version + 1, updatedAt: now })
+      await writeFact(tx, writes, after, { entity, detail: before.detail })
+    } else if (!e.deleted)
+      await writes.putEntity({ ...e, deleted: true, version: e.version + 1, updatedAt: now })
   }
   await writeCups(tx, delta, true)
   if (revisions.length) await writeJournal(tx, [...(await readJournal(tx)), ...revisions])

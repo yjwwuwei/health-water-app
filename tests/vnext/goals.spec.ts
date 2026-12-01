@@ -4,6 +4,8 @@ import path from 'node:path'
 import os from 'node:os'
 import { createHash } from 'node:crypto'
 import type { PlanBackup } from '../../src/core/plan-backup'
+import { canonical } from '../../src/core/backup'
+import { snapshotBeverage } from '../../src/core/drink-contract'
 
 test.use({ viewport: { width: 360, height: 800 }, timezoneId: 'UTC' })
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
@@ -226,4 +228,75 @@ test('restores a physical v5 download into an empty profile, cold-starts offline
     await ctx.close()
     await rm(folder, { recursive: true, force: true, maxRetries: 3 })
   }
+})
+
+test('C07-R1 home, selected day and monthly count agree after a detail-only file import and targeted restore', async ({
+  page,
+}, info) => {
+  await page.clock.setFixedTime(day(today))
+  await page.goto('./')
+  const nav = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true })
+  async function record(ml: number, beverage: 'water' | 'tea') {
+    await nav('今天').click()
+    await button(page, '＋ 自定义记录').click()
+    await page.getByLabel('饮水量（ml）').fill(String(ml))
+    await page.getByLabel('饮品', { exact: true }).selectOption(beverage)
+    await button(page, '确认保存').click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  async function verifyTotals(total: number, eligible: number, reachedDays: number) {
+    const policy = '白水目标 200 mL · 计入 ' + eligible + ' mL'
+    await nav('今天').click()
+    await expect(page.locator('.water-total strong')).toHaveText(String(total))
+    await expect(page.locator('.daily-overview')).toContainText(policy)
+    await nav('历史').click()
+    await expect(page.getByLabel('查看日期')).toHaveValue(today)
+    await expect(page.locator('.caption').filter({ hasText: '合计' })).toContainText(
+      '合计 ' + total + ' ml · ' + policy,
+    )
+    await expect(page.getByText(/已记录 \d+ 天 ·/)).toContainText(
+      '已记录 1 天 · 已记录的计入量达到目标 ' + reachedDays + ' 天',
+    )
+  }
+
+  await record(250, 'water')
+  await settings(page)
+  await form(page, today, 'target', 'water', '200')
+  await confirm(page)
+  await verifyTotals(250, 250, 1)
+  await settings(page)
+  const source = await external(page, info, 'original-water-v5.json')
+  const { sha256: sourceHash, ...body } = JSON.parse(
+    await readFile(source.location, 'utf8'),
+  ) as PlanBackup & { sha256: string }
+  expect(createHash('sha256').update(canonical(body)).digest('hex')).toBe(sourceHash)
+  expect(body.details).toHaveLength(1)
+  expect(body.details[0]).toMatchObject({ beverage: 'water', cup: null })
+  const changed = {
+    ...body,
+    details: [{ ...body.details[0], beverage: 'tea', beverageSnapshot: snapshotBeverage('tea') }],
+  }
+  const replacement = info.outputPath('classification-tea-v5.json')
+  await writeFile(
+    replacement,
+    JSON.stringify({ ...changed, sha256: createHash('sha256').update(canonical(changed)).digest('hex') }),
+  )
+  await openFile(page, replacement)
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('冲突策略').selectOption('replace')
+  await expect(dialog).toContainText('按当前策略共变更 1 项')
+  await button(page, '确认导入').click()
+  await expect(page.locator('.backup-center [role=status]')).toContainText('已保存本机恢复点')
+  await page.reload()
+  await verifyTotals(250, 0, 0)
+  await page.screenshot({ path: info.outputPath('core07-r1-import-history.png'), fullPage: true })
+
+  await record(10, 'tea')
+  await settings(page)
+  await button(page, '预览撤回导入').click()
+  await button(page, '确认撤回本次导入').click()
+  await expect(page.locator('.backup-center [role=status]')).toHaveText('已撤回本次导入')
+  await page.reload()
+  await verifyTotals(260, 250, 1)
+  await page.screenshot({ path: info.outputPath('core07-r1-restored-history.png'), fullPage: true })
 })
