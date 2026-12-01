@@ -16,7 +16,7 @@
       "successfulJobs": 10
     }
   },
-  "product": "0f61f1dacac190a2e328cfdf3da9d7926776d7b6",
+  "product": "4222220e5c22f044592409f638b255d6fa8f6225",
   "deviceHarness": "205c19d27816eee61d1542c2e96b410d328b3ea4",
   "deliveryHead": "见对应 Draft PR 的 head SHA 与同一提交的 CI 检出记录",
   "acceptance": [
@@ -523,7 +523,9 @@
           "file": "app-debug.apk",
           "sha256": "cad00f141e4edda95236f2eccba149ec97bb47ed7c38855549fba1865322c0cf",
           "artifact": "https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768/artifacts/15479434981",
-          "checksumSource": "runner-apks.json"
+          "checksumSource": "runner-apks.json",
+          "downloadIndependentlyVerified": true,
+          "bytes": 10394297
         }
       }
     }
@@ -578,6 +580,18 @@
       "actual": "uiautomator dump exited 137",
       "systemGrant": "NOT_RUN",
       "evidence": "https://github.com/yjwwuwei/health-water-app/actions/runs/46630392233/artifacts/15478038840"
+    },
+    {
+      "source": "fb02e3c8e53f47bba1ba6853b6da1c9937c2dea1",
+      "event": "pull_request",
+      "run": "46635565779",
+      "failedJob": "142601018878",
+      "unit": {
+        "passed": 107,
+        "failed": 1
+      },
+      "failure": "Immediate revisit used a stale last step. Reproduced independently with subscription delivery paused in the actual component.",
+      "fix": "4222220e5c22f044592409f638b255d6fa8f6225"
     }
   ],
   "otherFailures": [
@@ -599,5 +613,51 @@
       "status": "NOT_RUN",
       "scope": "uncached Web origin unreachable offline; tested first ledger launch after caching the shell"
     }
-  ]
+  ],
+  "firstProduct": "0f61f1dacac190a2e328cfdf3da9d7926776d7b6",
+  "reopenVerification": {
+    "source": "4222220e5c22f044592409f638b255d6fa8f6225",
+    "unit": {
+      "passed": 109,
+      "files": 18,
+      "onboarding": 26
+    },
+    "rulesPassed": 6,
+    "productionBrowser": {
+      "v3": {
+        "startTime": "2026-12-01T11:25:51.441Z",
+        "duration": 10088.508,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "vnext": {
+        "startTime": "2026-12-01T11:26:06.859Z",
+        "duration": 45153.939,
+        "expected": 23,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    "localDirectory": "artifacts/core02/test-4222220/",
+    "packages": [
+      {
+        "file": "health-water-vnext-dev-4222220.apk",
+        "bytes": 10567311,
+        "sha256": "1c96a30ad1df198f5b05ae6320be03036f30ad3b0c042d015087a7fcb513527a"
+      },
+      {
+        "file": "vnext-4222220.zip",
+        "bytes": 5247581,
+        "sha256": "26dd142cdc341acb4b2ee12c77286e92d403b9a964a2ea742dab1a84c3c28be6"
+      },
+      {
+        "file": "web-4222220.zip",
+        "bytes": 5245625,
+        "sha256": "34601dd5aa01efaee1c9303501ede617b184bc0fd1acdd041e2c261a0d709347"
+      }
+    ]
+  }
 }

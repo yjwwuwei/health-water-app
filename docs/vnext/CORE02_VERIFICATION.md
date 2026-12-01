@@ -12,7 +12,21 @@
 | 本机冻结的产品、单元及生产浏览器代码 | `0f61f1dacac190a2e328cfdf3da9d7926776d7b6` | Win x64、Node 24.15.0、npm 11.12.1、JDK 21、Chromium 156.0.8078.4。含 vNext 目标设置生效日和大字体标签修复。下表和三个本机包均来自此版本。 |
 | 设备验证脚本修正 | `205c19d27816eee61d1542c2e96b410d328b3ea4` | 相对冻结版本只改 Android 系统窗口采集脚本。push 10/10 通过，实际系统允许、拒绝、原生计划和文件往返均通过。[验证运行](https://github.com/yjwwuwei/health-water-app/actions/runs/46632454768) |
 
-完整交付 HEAD、PR 合并预览的实际检出 SHA 与各自 CI 归属见本功能 Draft PR 正文。下方保留各阶段原始结果。
+完整交付 HEAD、PR 合并预览的实际检出 SHA 与各自 CI 归属见 [Draft PR #13](https://github.com/yjwwuwei/health-water-app/pull/13)。各次运行按实际被测版本归档。
+
+## 重看入口的补充验证
+
+首次 PR 检查的 head 为 `fb02e3c8e53f47bba1ba6853b6da1c9937c2dea1`。组件测试 107/108，立即重开时实际对话框仍为“饮水提醒”。仓储已经完成一次设置，入口缓存尚未收到订阅刷新时，重看可能读到上一步。另用受控 Promise 暂停订阅分发，在另一操作提交跳过选杯后打开实际组件，在原代码上稳定复现期待目标页却打开选杯页的失败。[首次 PR 检查](https://github.com/yjwwuwei/health-water-app/actions/runs/46635565779/job/142601018878)
+
+修正提交 `4222220e5c22f044592409f638b255d6fa8f6225` 让重看入口在点击时读取当前绑定和已提交进度。用例在订阅仍暂停时要求打开目标对话框。权限用例等待真实完成和迟到授权任务的拒绝结果。修正过程中 jsdom 断言使用了未安装的 matcher，换为校验实际 dialog 的 `open` 属性。[实际入口](../../src/features/onboarding/Onboarding.tsx) · [受控组件回归](../../tests/unit/onboarding-permission.test.tsx)
+
+该提交本机重跑 `npm run check` 109/109（18 文件），引导与权限专项 26/26，`CI=true npm run test:rules` 6/6。v3/vNext 各自执行生产构建、`verify:release` 和 E2E，分别 8/8、23/23，中途跳过、flaky 和未预期失败均为 0。开发 APK 构建和身份核验也通过。下列三个文件仅在本机 `artifacts/core02/test-4222220/`，来源均为该修正提交。
+
+| 文件 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| `health-water-vnext-dev-4222220.apk` | 10567311 | `1c96a30ad1df198f5b05ae6320be03036f30ad3b0c042d015087a7fcb513527a` |
+| `vnext-4222220.zip` | 5247581 | `26dd142cdc341acb4b2ee12c77286e92d403b9a964a2ea742dab1a84c3c28be6` |
+| `web-4222220.zip` | 5245625 | `34601dd5aa01efaee1c9303501ede617b184bc0fd1acdd041e2c261a0d709347` |
 
 ## 八组验收
 

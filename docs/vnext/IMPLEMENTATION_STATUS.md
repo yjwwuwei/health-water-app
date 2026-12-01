@@ -2,7 +2,7 @@
 
 ## CORE-02 · review
 
-可跳过的首次引导已实现，交 Chat 评审。首页可直接记水，老资料由设置页自愿进入；选杯、目标、提醒分别在确认后保存，导入沿用备份中心。基线为 `35df4075e68c866b574905d5b871a09802e41edd`，冻结产品为 `0f61f1dacac190a2e328cfdf3da9d7926776d7b6`。当前 14 项 done、1 项 review、49 项 planned。[派工 #12](https://github.com/yjwwuwei/health-water-app/issues/12) · [八组验收、失败和发行限制](CORE02_VERIFICATION.md) · [证据索引](evidence/core02.json)
+可跳过的首次引导已实现，交 Chat 评审。首页可直接记水，老资料由设置页自愿进入。选杯、目标、提醒分别在确认后保存，导入沿用备份中心。基线为 `35df4075e68c866b574905d5b871a09802e41edd`，补充重看时序回归后的产品与测试提交为 `4222220e5c22f044592409f638b255d6fa8f6225`。当前 14 项 done、1 项 review、49 项 planned。[派工 #12](https://github.com/yjwwuwei/health-water-app/issues/12) · [Draft PR #13](https://github.com/yjwwuwei/health-water-app/pull/13) · [八组验收、失败和发行限制](CORE02_VERIFICATION.md) · [证据索引](evidence/core02.json)
 
 ## CORE-08 · done
 
