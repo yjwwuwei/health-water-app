@@ -1,8 +1,8 @@
 # vNext 实施状态
 
-## CORE-02 · in_progress
+## CORE-02 · review
 
-从 `main@35df4075e68c866b574905d5b871a09802e41edd` 领取可跳过的首次引导。当前 14 项 done、1 项 in_progress、49 项 planned。[派工 #12](https://github.com/yjwwuwei/health-water-app/issues/12)
+可跳过的首次引导已实现，交 Chat 评审。首页可直接记水，老资料由设置页自愿进入；选杯、目标、提醒分别在确认后保存，导入沿用备份中心。基线为 `35df4075e68c866b574905d5b871a09802e41edd`，冻结产品为 `0f61f1dacac190a2e328cfdf3da9d7926776d7b6`。当前 14 项 done、1 项 review、49 项 planned。[派工 #12](https://github.com/yjwwuwei/health-water-app/issues/12) · [八组验收、失败和发行限制](CORE02_VERIFICATION.md) · [证据索引](evidence/core02.json)
 
 ## CORE-08 · done
 

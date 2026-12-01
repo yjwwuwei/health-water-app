@@ -293,7 +293,7 @@
       "title": "轻量引导与模式选择",
       "phase": "M1",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "review",
       "owner": "Codex",
       "depends_on": [
         "CORE-01",
