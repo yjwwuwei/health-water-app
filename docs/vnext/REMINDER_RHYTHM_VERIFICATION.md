@@ -18,7 +18,9 @@ Chat 在 `55a52c11101d60165f248accb76400091f027a24` 提出七日预览与保存�
 | 修正后组件 | `./node_modules/.bin/vitest run tests/unit/reminder-rhythm-editor.test.tsx --reporter=verbose`，6/6 通过。预览携带生成它的草稿对象，渲染确认和提交使用同一对象。测试覆盖预设、星期、起止、区间增删和间隔在读取及保存期间的禁用，另覆盖同批次编辑、重新预览、取消零写入和资料切换。[组件回归](../../tests/unit/reminder-rhythm-editor.test.tsx) |
 | 生产页面 | 离线编辑夜班和跨午夜静音，间隔改为 60 分钟。断言周一候选 22:00、23:00，周二从 01:00 起。保存后离线重开，逐项核对配置，并比较七行完整预览。新截图为 `rhythm-r1-reopened.png`。原跨窗口冲突、草稿保留、大字与焦点断言继续执行。[生产页面测试](../../tests/vnext/reminder-rhythm.spec.ts) |
 
-修正 HEAD、独立 push 和 PR 检出的 CI、设备及截图产物记在[本 PR 回交记录](https://github.com/yjwwuwei/health-water-app/pull/17)。以下八组保留首轮证据。
+Cloud 对修正源码 `7500f61e4258c2c304cb3ff836525cf2a87a327f` 实测单元 168/168、生产 v3 8/8、生产 vNext 27/27。生产用例使用 Debian Chromium 156.0.8078.79。可逐项核对同一测试文件在两版源码上的断言，以及保存后离线重开的页面。[六项红绿对照](evidence/reminder-rhythm/rhy-r1.json) · [离线重开截图](evidence/reminder-rhythm/rhythm-r1-reopened.png)
+
+评审与修正源码的锁文件相同，`npm audit --omit=dev --audit-level=high` 均报告 `websocket-driver@0.7.5` 的 critical 漏洞。Cloud 的 Rules emulator 启动时 8085 已被占用。最终提交的独立 push、PR 检出和设备验证结果见[本 PR 回交记录](https://github.com/yjwwuwei/health-water-app/pull/17)。以下八组保留首轮证据。
 
 ## 八组验收
 
