@@ -492,6 +492,7 @@
 }
 .habits label {
   display: grid;
+  font-size: 0.875rem;
   gap: 0.4rem;
   margin: 0.65rem 0;
 }

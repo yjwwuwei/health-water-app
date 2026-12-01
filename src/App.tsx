@@ -68,7 +68,7 @@ export default function App() {
     [entries, setEntries] = useState<Entity[]>([]),
     [total, setTotal] = useState(0),
     [goal, setGoal] = useState<number | null>(null)
-  const [goalInput, setGoalInput] = useState('2000'),
+  const [goalInput, setGoalInput] = useState(__VNEXT_ENABLED__ ? '' : '2000'),
     [nextGoal, setNextGoal] = useState<number | null>(null)
   const [message, setMessage] = useState(''),
     [editor, setEditor] = useState<Editor>(),
@@ -130,7 +130,7 @@ export default function App() {
       setTotal(0)
       setGoal(null)
       setNextGoal(null)
-      setGoalInput('2000')
+      setGoalInput(__VNEXT_ENABLED__ ? '' : '2000')
       setUndo(undefined)
       setRecovery(undefined)
       setEditor(undefined)
@@ -736,10 +736,11 @@ export default function App() {
                 <button className="primary">保存目标</button>
               </form>
               <p className="caption">
-                今天 {goal ?? '未设置'} ml
+                今天 {goal === null ? '未设置' : goal + ' mL'}
                 {nextGoal !== goal && nextGoal !== null
                   ? ` · 明天起 ${nextGoal} ml`
                   : ' · 修改从次日生效，历史保持原目标'}
+                {features.localEdition && ' · 新设置生效日期 ' + shiftDate(today, 1)}
               </p>
             </section>
             <section className="card">

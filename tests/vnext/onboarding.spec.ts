@@ -86,7 +86,7 @@ test('fresh cached Web opens offline, supports keyboard and skips every option w
   await page.getByRole('button', { name: '跳过选杯' }).click()
   const goal = page.getByRole('dialog', { name: '设置个人目标' })
   await expect(goal.getByLabel('首个目标（mL）')).toHaveValue('')
-  await goal.screenshot({ path: info.outputPath('core02-goal-200.png') })
+  await expect(goal.locator('label')).toHaveCSS('font-size', '28px')
   expect(
     await page.evaluate(
       () =>
@@ -95,6 +95,7 @@ test('fresh cached Web opens offline, supports keyboard and skips every option w
     ),
   ).toBe(true)
   await goal.getByRole('button', { name: '跳过目标' }).focus()
+  await goal.screenshot({ path: info.outputPath('core02-goal-200.png') })
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog')).toContainText('此平台没有可用的原生后台提醒')
   await page.getByRole('button', { name: '完成入门设置' }).click()
@@ -141,6 +142,7 @@ test('two windows keep drafts isolated, retry a failed save, resume and retain a
   await page.getByLabel('常用杯选择').selectOption('custom')
   await page.getByLabel('杯子名称').fill('晨间杯')
   await page.getByLabel('杯子容量（mL）').fill('321')
+  await page.getByRole('dialog').screenshot({ path: info.outputPath('core02-cup-draft.png') })
   expect((await facts(page)).cups).toBeNull()
   expect((await facts(page)).entities).toEqual([])
   await page.evaluate(() => {
@@ -204,6 +206,8 @@ test('an existing legacy guest keeps its records and goal; re-entry is voluntary
   await expect(page.getByRole('dialog')).toContainText('已有目标 1450 mL，生效日期')
   await page.getByRole('button', { name: '查看目标设置' }).click()
   await expect(page.getByRole('heading', { name: '每天的饮水目标' })).toBeFocused()
+  await expect(page.getByLabel('目标（ml）')).toHaveValue('')
+  await expect(page.getByText(/新设置生效日期 \d{4}-\d{2}-\d{2}/)).toBeVisible()
   expect((await facts(page)).entities.map((e) => e.amountMl).sort()).toEqual([1450, 355])
 })
 test('the invitation opens the real backup center and a completed import invalidates the other window draft', async ({
