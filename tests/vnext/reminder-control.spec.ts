@@ -20,13 +20,16 @@ test('offline control center previews limits, saves a redacted diagnostics file,
     await navigator.serviceWorker.ready
   })
   await context.setOffline(true)
-  const external: string[] = []
-  page.on('request', (request) => {
+  const unexpectedRequests: string[] = []
+  context.on('request', (request) => {
+    const url = new URL(request.url())
     if (
-      new URL(request.url()).protocol.startsWith('http') &&
-      new URL(request.url()).origin !== new URL(page.url()).origin
+      url.protocol.startsWith('http') &&
+      (url.origin !== new URL(page.url()).origin ||
+        request.method() !== 'GET' ||
+        ['xhr', 'fetch', 'ping'].includes(request.resourceType()))
     )
-      external.push(request.url())
+      unexpectedRequests.push(request.method() + ' ' + url.pathname)
   })
   await dialog.getByLabel('每日发送上限').selectOption('2')
   await button(page, '预览防打扰调整').press('Enter')
@@ -77,7 +80,7 @@ test('offline control center previews limits, saves a redacted diagnostics file,
   await (await chooser).setFiles(disk)
   await expect(page.locator('.backup-center [role=alert]')).toContainText(/备份|格式/)
   await expect(page.getByRole('dialog', { name: '确认导入备份' })).toHaveCount(0)
-  expect(external).toEqual([])
+  expect(unexpectedRequests).toEqual([])
 })
 test('a second window cannot confirm an outdated frequency preview', async ({ page, context }) => {
   const first = await open(page),

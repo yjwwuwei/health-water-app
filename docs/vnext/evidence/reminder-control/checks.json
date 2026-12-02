@@ -1,7 +1,7 @@
 {
   "issue": 20,
   "base": "1ff39b005b6897549feb7b446cc11f5e4751e368",
-  "localTestedSource": "35c3d4afcad08ddd7c8bc7ef6ad6fda2eff6ab48",
+  "localTestedSource": "dd05e4c43bf83935f397052d5b77d3cb14ca5a93",
   "workBranch": "codex/reminder-control-center",
   "taskState": {
     "REM-04": "review",
@@ -25,7 +25,7 @@
   "checks": {
     "typecheck": "PASS",
     "eslint": "PASS",
-    "vitest": 181,
+    "vitest": 183,
     "rhythmEditorRaceCases": 6,
     "v3Browser": 8,
     "vNextBrowser": 29,
@@ -36,7 +36,10 @@
     "firestoreRules": "BLOCKED_EXTERNAL: required 127.0.0.1:8085 occupied",
     "windowsArgv": "Actions only",
     "manualTalkBack": "NOT_RUN",
-    "OEMDevices": "NOT_RUN"
+    "OEMDevices": "NOT_RUN",
+    "scopeRaceRegression": "PASS: old profile could invalidate once before correction; 0 stale invalidations or configuration writes after correction",
+    "bridgeUnavailable": "PASS: Android bridge failure exposes unavailable diagnosis and browser mode stays distinguishable",
+    "offlineExportNetwork": "PASS: zero external HTTP, fetch/XHR/ping, or mutating method requests during local diagnostic export"
   },
   "firstFailures": [
     {
@@ -63,13 +66,13 @@
   "artifacts": [
     {
       "name": "control-center-360.png",
-      "bytes": 54874,
-      "sha256": "ccfb0f741bb6d2ea60abd9287f6f2f506f73aac859365d41aa365ae39c7f4563"
+      "bytes": 54808,
+      "sha256": "e6a0482763d33d33adae096573a9a7857272b3be12fb28d2475f9d12236f1a85"
     },
     {
       "name": "control-export-200.png",
-      "bytes": 41268,
-      "sha256": "43456378b02f9cac54546bcdee2311984f1f41ed562429c77ba4e6a9ccc84c61"
+      "bytes": 41289,
+      "sha256": "66cca4fc435af5f29b9227abdab7ec2adaa32c19d427fdd2b0b4351c090877c9"
     },
     {
       "name": "reminder-diagnostics.json",
@@ -117,5 +120,6 @@
       "control-paused.png",
       "reminder-diagnostics.json"
     ]
-  }
+  },
+  "rawCloudEvidence": "cloud-checks.txt"
 }
