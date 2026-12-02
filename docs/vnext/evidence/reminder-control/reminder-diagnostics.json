@@ -1,0 +1,13 @@
+{
+  "format": "water-reminder-diagnostics",
+  "version": 1,
+  "events": [
+    {
+      "age": "within-hour",
+      "event": "config",
+      "reason": "SAVED",
+      "submitted": false,
+      "generation": 1
+    }
+  ]
+}
