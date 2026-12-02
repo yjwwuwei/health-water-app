@@ -1,0 +1,183 @@
+package com.yjwwuwei.healthwater;
+
+import static org.junit.Assert.*;
+
+import android.Manifest;
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.SystemClock;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import java.time.*;
+import org.json.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+
+@RunWith(AndroidJUnit4.class)
+public class RhythmReceiverTest {
+  private Context context;
+  private SharedPreferences prefs;
+  private JSONObject config, facts;
+
+  @Before
+  public void setup() throws Exception {
+    context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    assertEquals("com.yjwwuwei.healthwater.dev", context.getPackageName());
+    InstrumentationRegistry.getInstrumentation()
+        .getUiAutomation()
+        .grantRuntimePermission(context.getPackageName(), Manifest.permission.POST_NOTIFICATIONS);
+    prefs = ReminderReceiver.prefs(context);
+    prefs.edit().clear().commit();
+    JSONArray all = new JSONArray("[1,2,3,4,5,6,7]");
+    JSONArray awake =
+        new JSONArray()
+            .put(new JSONObject().put("days", all).put("start", "00:00").put("end", "12:00"))
+            .put(new JSONObject().put("days", all).put("start", "12:00").put("end", "00:00"));
+    config =
+        new JSONObject()
+            .put("enabled", true)
+            .put("intervalMinutes", 30)
+            .put("start", "09:00")
+            .put("end", "21:00")
+            .put("revision", 1)
+            .put(
+                "rhythm",
+                new JSONObject()
+                    .put("version", 1)
+                    .put("awake", awake)
+                    .put("quiet", new JSONArray()));
+    JSONObject days = new JSONObject();
+    for (int d = 0; d < 7; d++) days.put(LocalDate.now().plusDays(d).toString(), "open");
+    facts =
+        new JSONObject()
+            .put("revision", 1)
+            .put("scope", "synthetic/guest/1")
+            .put("hold", false)
+            .put("lastRecordAt", 0)
+            .put("days", days);
+    apply();
+  }
+
+  private void apply() throws Exception {
+    RhythmAlarms.apply(context, config, facts, prefs.getLong("fence", 0), "guest", "");
+  }
+
+  private Intent fire(String id) {
+    return new Intent(ReminderReceiver.FIRE)
+        .setData(
+            new Uri.Builder().scheme("water-rhythm").authority("event").appendPath(id).build());
+  }
+
+  private NotificationManager notifications() {
+    return context.getSystemService(NotificationManager.class);
+  }
+
+  @After
+  public void finish() throws Exception {
+    RhythmAlarms.off(context);
+    prefs.edit().clear().commit();
+  }
+
+  @Test
+  public void pendingSnapshotAndGenerationRejectOldDelivery() throws Exception {
+    assertTrue(RhythmAlarms.armed(context));
+    String old = prefs.getString("nextId", "");
+    RhythmAlarms.invalidate(context);
+    assertFalse(RhythmAlarms.armed(context));
+    try {
+      RhythmAlarms.apply(context, config, facts, 0, "guest", "");
+      fail("accepted stale fence");
+    } catch (IllegalStateException expected) {
+      assertTrue(prefs.getBoolean("dirty", false));
+    }
+    config.put("revision", 2);
+    apply();
+    String next = prefs.getString("nextId", "");
+    assertNotEquals(old, next);
+    new ReminderReceiver().onReceive(context, fire(old));
+    assertEquals(next, prefs.getString("nextId", ""));
+    assertEquals(0, notifications().getActiveNotifications().length);
+    config.getJSONObject("rhythm").put("version", 99);
+    apply();
+    assertFalse(RhythmAlarms.armed(context));
+    assertEquals("VERSION", prefs.getString("reason", ""));
+  }
+
+  @Test
+  public void receiverDropsQuietAndExpiredCallbacksWithoutUpdatingSendHistory() throws Exception {
+    JSONObject rhythm = config.getJSONObject("rhythm");
+    rhythm.put("quiet", rhythm.getJSONArray("awake"));
+    apply();
+    assertFalse(RhythmAlarms.armed(context));
+    injectRememberedCallback(System.currentTimeMillis() - 1000);
+    assertEquals("NO_SLOT", prefs.getString("reason", ""));
+    assertFalse(RhythmAlarms.armed(context));
+    rhythm.put("quiet", new JSONArray());
+    apply();
+    injectRememberedCallback(System.currentTimeMillis() - 11 * 60000L);
+    assertTrue(RhythmAlarms.armed(context));
+    assertTrue(prefs.getLong("nextAt", 0) > System.currentTimeMillis());
+    assertEquals(0, prefs.getInt("count", 0));
+    assertEquals(0, prefs.getLong("lastSentAt", 0));
+    assertEquals(0, notifications().getActiveNotifications().length);
+    long lastSend = System.currentTimeMillis() + 3600000L;
+    prefs.edit().putLong("lastSentAt", lastSend).commit();
+    new ReminderReceiver().onReceive(context, new Intent(Intent.ACTION_TIME_CHANGED));
+    assertEquals("CLOCK", prefs.getString("reason", ""));
+    assertTrue(prefs.getLong("nextAt", 0) > lastSend);
+    assertTrue(RhythmAlarms.armed(context));
+  }
+
+  // Model the already handed-off alarm. The receiver must consult its current snapshot.
+  private void injectRememberedCallback(long at) throws Exception {
+    String id =
+        facts.getString("scope")
+            + "|"
+            + prefs.getLong("generation", 0)
+            + "|"
+            + ZoneId.systemDefault().getId()
+            + "|"
+            + at;
+    prefs.edit().putString("nextId", id).putLong("nextAt", at).commit();
+    new ReminderReceiver().onReceive(context, fire(id));
+  }
+
+  @Test
+  public void actualNotificationActionIsInvalidAfterSaveAndRepeatIsSilent() throws Exception {
+    // Inject a due snooze callback into the real receiver; this is not an OS delivery timing
+    // measurement.
+    long due = System.currentTimeMillis() + 2500;
+    prefs.edit().putLong("snoozeAt", due).commit();
+    RhythmAlarms.schedule(context);
+    assertEquals(due, prefs.getLong("nextAt", 0));
+    String id = prefs.getString("nextId", "");
+    SystemClock.sleep(Math.max(0, due - System.currentTimeMillis()) + 30);
+    ReminderReceiver receiver = new ReminderReceiver();
+    receiver.onReceive(context, fire(id));
+    receiver.onReceive(context, fire(id));
+    assertEquals(1, prefs.getInt("count", 0));
+    assertEquals(id, prefs.getString("lastId", ""));
+    long limit = SystemClock.elapsedRealtime() + 5000;
+    while (notifications().getActiveNotifications().length == 0
+        && SystemClock.elapsedRealtime() < limit) SystemClock.sleep(50);
+    assertEquals(1, notifications().getActiveNotifications().length);
+    PendingIntent oldAction =
+        notifications().getActiveNotifications()[0].getNotification().actions[1].actionIntent;
+    config.put("revision", 2);
+    apply();
+    try {
+      oldAction.send();
+    } catch (PendingIntent.CanceledException expected) {
+      /* OS canceled the old token. */
+    }
+    InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    assertEquals(0, prefs.getLong("snoozeAt", 0));
+    facts.put("hold", true);
+    config.put("enabled", false);
+    apply();
+    receiver.onReceive(context, new Intent(Intent.ACTION_BOOT_COMPLETED));
+    assertFalse(RhythmAlarms.armed(context));
+    assertEquals(0, prefs.getLong("nextAt", -1));
+  }
+}

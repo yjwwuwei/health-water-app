@@ -4,11 +4,13 @@ test('small screen at 200% supports keyboard recording, focus return and setting
 }, testInfo) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.clock.setFixedTime(new Date('2026-11-30T10:29:59Z'))
   await page.goto('./')
   await expect(page.locator('.vnext')).toBeVisible()
   await page.addStyleTag({ content: 'html { font-size:200% !important }' })
   const add = page.getByRole('button', { name: '＋ 自定义记录' })
   await add.focus()
+  await page.clock.setFixedTime(new Date('2026-11-30T10:30:01Z'))
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.getByLabel('饮水量（ml）').fill('185')

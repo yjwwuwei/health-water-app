@@ -6,7 +6,7 @@ import { _android } from 'playwright'
 import { expect } from '@playwright/test'
 import { historyDeviceJourney } from './core06-device-journey.ts'
 
-const [serial, dir, previousApk, currentApk] = process.argv.slice(2)
+const [serial, dir, previousApk, currentApk, baselineApk] = process.argv.slice(2)
 if (!/^emulator-\d+$/.test(serial ?? '') || !dir || Boolean(previousApk) !== Boolean(currentApk))
   throw new Error(
     'Usage: node scripts/smoke-android.mjs <test-emulator> <evidence-dir> [v3-dev.apk vnext-dev.apk]',
@@ -86,6 +86,26 @@ try {
     .toBe(true)
   shell('am', 'force-stop', pkg)
   let previousFacts
+  const readReminder = (p) => p.evaluate(() => window.Capacitor.nativePromise('WaterReminders', 'status', {}))
+  if (baselineApk) {
+    install(baselineApk)
+    shell('pm', 'grant', pkg, 'android.permission.POST_NOTIFICATIONS')
+    const old = await start(false)
+    await old.evaluate(() =>
+      window.Capacitor.nativePromise('WaterReminders', 'configure', {
+        enabled: true,
+        start: '10:15',
+        end: '20:45',
+        intervalMinutes: 120,
+        profile: 'guest',
+        goalMetDay: '',
+      }),
+    )
+    const status = await readReminder(old)
+    assert.ok(status.enabled && status.pendingAlarm && status.nextAt > 0)
+    report.legacyReminder = status.config
+    shell('am', 'force-stop', pkg)
+  }
   if (previousApk) {
     install(previousApk)
     const v3 = await start(false)
@@ -97,6 +117,22 @@ try {
     install(currentApk)
   }
   let page = await start()
+  if (baselineApk) {
+    await expect
+      .poll(async () => {
+        const s = await readReminder(page)
+        return (
+          s.enabled &&
+          s.pendingAlarm &&
+          s.config.start === '10:15' &&
+          s.config.end === '20:45' &&
+          s.config.intervalMinutes === 120
+        )
+      })
+      .toBe(true)
+    report.upgradedReminder = (await readReminder(page)).config
+    report.scenarios.push('pre-rhythm development binary native-only settings survived both package upgrades')
+  }
   if (previousFacts) {
     assert.deepEqual(await facts(page), previousFacts)
     report.scenarios.push('in-place v3 debug APK upgrade preserves every entity, outbox row and backup')

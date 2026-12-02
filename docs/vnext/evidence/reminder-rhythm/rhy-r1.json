@@ -1,0 +1,61 @@
+{
+  "reviewedSource": "55a52c11101d60165f248accb76400091f027a24",
+  "fixedSource": "7500f61e4258c2c304cb3ff836525cf2a87a327f",
+  "environment": "Codex Cloud",
+  "component": {
+    "runner": "Vitest 5.0.5 / Testing Library / jsdom",
+    "test": "tests/unit/reminder-rhythm-editor.test.tsx",
+    "testFileSha256": "dca407e69aeb88fa6d9075c39e841b95fbc08da0922d304d7ff5a63121ae9f6b",
+    "cases": [
+      {
+        "case": "confirms the displayed 09:00 schedule after edits attempted while reminderView is pending",
+        "reviewed": "failed",
+        "fixed": "passed",
+        "reviewedAssertion": "AssertionError: expected { start: '22:00', interval: 30 } to deeply equal { start: '09:00', interval: 60 }"
+      },
+      {
+        "case": "confirms the displayed 09:00 schedule after edits attempted while reminderStatus is pending",
+        "reviewed": "failed",
+        "fixed": "passed",
+        "reviewedAssertion": "AssertionError: expected { start: '22:00', interval: 30 } to deeply equal { start: '09:00', interval: 60 }"
+      },
+      {
+        "case": "discards a late result when an edit was accepted before the busy state painted",
+        "reviewed": "failed",
+        "fixed": "passed",
+        "reviewedAssertion": "AssertionError: expected <button class=\"primary\"></button> to be null"
+      },
+      {
+        "case": "keeps the confirmed draft intact while its save is pending",
+        "reviewed": "failed",
+        "fixed": "passed",
+        "reviewedAssertion": "AssertionError: expected { start: '22:00', interval: '30' } to deeply equal { start: '09:00', interval: '60' }"
+      },
+      {
+        "case": "invalidates a completed preview on edits, cancels without writing, and saves the newly previewed windows",
+        "reviewed": "passed",
+        "fixed": "passed"
+      },
+      {
+        "case": "discards the late preview of a closed profile editor",
+        "reviewed": "passed",
+        "fixed": "passed"
+      }
+    ]
+  },
+  "productionWeb": {
+    "browser": "Debian Chromium 156.0.8078.79",
+    "playwright": "1.64.1",
+    "case": "seven-day rhythm preview cancels without writes and saves editable weekday and weekend windows offline",
+    "status": "passed",
+    "retry": 0,
+    "screenshot": "rhythm-r1-reopened.png",
+    "screenshotSha256": "fde59e76a8669046953e65c44edd5300401a5c914f27dcb87d5f4353deed1d91",
+    "vNext": {
+      "expected": 27,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    }
+  }
+}

@@ -15,7 +15,8 @@ vi.mock('../../src/app/services', async () => {
 vi.mock('../../src/app/capabilities', () => ({
   capabilities: () => ({ localEdition: true, reminders: true }),
 }))
-vi.mock('../../src/platform/reminders', () => ({
+vi.mock(import('../../src/platform/reminders'), async (original) => ({
+  ...(await original()),
   reminderStatus: vi.fn(),
   requestNotifications: vi.fn(),
   configureReminders: vi.fn(),

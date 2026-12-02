@@ -29,6 +29,10 @@ public class ReminderReceiver extends BroadcastReceiver {
         return PendingIntent.getBroadcast(context, 30, new Intent(context, ReminderReceiver.class).setAction(FIRE), flags | PendingIntent.FLAG_IMMUTABLE);
     }
     static void schedule(Context context) {
+        if (RhythmAlarms.managed(context)) {
+            try { RhythmAlarms.schedule(context); } catch (Exception e) { RhythmAlarms.failClosed(context); }
+            return;
+        }
         SharedPreferences p = prefs(context); AlarmManager alarms = context.getSystemService(AlarmManager.class);
         PendingIntent pending = alarmIntent(context, PendingIntent.FLAG_UPDATE_CURRENT);
         alarms.cancel(pending);
@@ -40,6 +44,11 @@ public class ReminderReceiver extends BroadcastReceiver {
         if (now.toLocalDate().toString().equals(goalMetDay)) context.getSystemService(NotificationManager.class).cancel(30);
     }
     @Override public void onReceive(Context context, Intent intent) {
+        if (!RhythmAlarms.unlocked(context)) return;
+        if (RhythmAlarms.managed(context)) {
+            try { RhythmAlarms.receive(context,intent); } catch (Exception e) { RhythmAlarms.failClosed(context); }
+            return;
+        }
         String action = intent.getAction(); SharedPreferences p = prefs(context);
         if (SNOOZE.equals(action)) {
             p.edit().putLong("snoozeAt", System.currentTimeMillis() + 15 * 60 * 1000).commit();
@@ -52,13 +61,16 @@ public class ReminderReceiver extends BroadcastReceiver {
         if (FIRE.equals(action) || Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_TIME_CHANGED.equals(action) || Intent.ACTION_TIMEZONE_CHANGED.equals(action) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) schedule(context);
     }
     private void show(Context context) {
+        PendingIntent snooze = PendingIntent.getBroadcast(context, 32, new Intent(context, ReminderReceiver.class).setAction(SNOOZE), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        show(context,snooze);
+    }
+    static void show(Context context, PendingIntent snooze) {
         NotificationManager notifications = context.getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26) notifications.createNotificationChannel(new NotificationChannel(CHANNEL, "饮水提醒", NotificationManager.IMPORTANCE_DEFAULT));
         Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (open == null) return;
         open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent content = PendingIntent.getActivity(context, 31, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        PendingIntent snooze = PendingIntent.getBroadcast(context, 32, new Intent(context, ReminderReceiver.class).setAction(SNOOZE), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         notifications.notify(30, new NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_water_notification).setContentTitle("给自己一点水分")
             .setContentText("歇一歇，按自己的节奏补充水分。").setAutoCancel(true).setContentIntent(content)
             .addAction(0, "去记录", content).addAction(0, "15 分钟后提醒", snooze).build());

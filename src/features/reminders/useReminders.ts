@@ -1,3 +1,5 @@
+import { reconcileExecution } from '../../application/reminder-execution'
+import { rhythmDevice } from '../../platform/rhythm'
 import { capabilities } from '../../app/capabilities'
 import { useEffect, useState } from 'react'
 import { DEFAULT_REMINDER, type Profile, type ReminderConfig } from '../../core/types'
@@ -34,24 +36,37 @@ export function useReminders(
   useEffect(() => {
     if (!ready || !capabilities().reminders) return
     let active = true
-    void lockReminders(async () => {
-      if (!active) return
-      const current = await authoritative()
-      if (!active || current.profile !== profile) return
-      const status = await syncReminder(current.config, profile, current.day)
-      if (active) {
-        setNativeOnly(current.config ? undefined : status.config)
-        setReminderMessage(reminderSummary(status, current.config ?? status.config ?? DEFAULT_REMINDER))
-      }
-    }).catch((e) => {
-      if (active) setReminderMessage(errorMessage(e))
-    })
+    const modern = rhythmDevice
+    const refresh = () =>
+      void lockReminders(async () => {
+        if (!active) return
+        let status: Awaited<ReturnType<typeof reminderStatus>>, saved: ReminderConfig | null
+        if (modern) {
+          status = await reconcileExecution(repo, profile)
+          saved = await repo.setting<ReminderConfig | null>('reminders', null)
+        } else {
+          const current = await authoritative()
+          if (!active || current.profile !== profile) return
+          saved = current.config
+          status = await syncReminder(saved, profile, current.day)
+        }
+        if (active) {
+          setNativeOnly(saved ? undefined : status.config)
+          setReminderMessage(reminderSummary(status, saved ?? status.config ?? DEFAULT_REMINDER))
+        }
+      }).catch((e) => {
+        if (active) setReminderMessage('系统提醒等待协调。' + errorMessage(e))
+      })
+    refresh()
+    const unsubscribe = modern ? repo.subscribe(refresh) : undefined
     return () => {
+      unsubscribe?.()
       active = false
     }
   }, [
     ready,
     profile,
+    reminders.revision,
     reminders.enabled,
     reminders.start,
     reminders.end,
@@ -66,6 +81,7 @@ export function useReminders(
   ) {
     if (!capabilities().reminders) throw new Error('此设备没有可用的原生提醒')
     const expected = habit?.view.reminders ?? nativeOnly ?? reminders
+    if (expected.rhythm && !capabilities().localEdition) throw new Error('请使用新版作息设置')
     const binding = habit?.view.binding ?? (await repo.currentBinding(profile))
     await lockReminders(async () => {
       const current = await authoritative()
@@ -92,6 +108,7 @@ export function useReminders(
         }
       }
       await changeReminder({
+        reconcileCommitted: rhythmDevice ? () => reconcileExecution(repo, profile) : undefined,
         expected,
         next,
         profile,

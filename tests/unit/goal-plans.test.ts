@@ -6,6 +6,7 @@ import { createDrinkCommand } from '../../src/application/record-drink'
 import { withMedicalSilence } from '../../src/application/medical-reminders'
 import { canonical, sha256 } from '../../src/core/backup'
 import { localDate, shiftDate } from '../../src/core/dates'
+import { dailyRhythm, decideRhythm, emptyHistory } from '../../src/core/reminder-rhythm'
 import {
   evaluate,
   emptyAmounts,
@@ -148,6 +149,36 @@ it('previews today with existing drinks, switches scopes, pauses unambiguously a
     [2, false],
     [3, true],
   ])
+})
+it('changes the next reminder after committed cups and undo under water-only and known-drink plans', async () => {
+  await create(ordinary(feb, 'water'))
+  await create(ordinary(leap, 'known'))
+  async function decision() {
+    const now = Date.now()
+    const { facts } = await b.reminderView('guest', now, 'UTC')
+    return decideRhythm({
+      now,
+      zone: 'UTC',
+      generation: 1,
+      enabled: true,
+      permission: true,
+      channel: true,
+      rhythm: dailyRhythm('09:00', '18:00'),
+      interval: 60,
+      facts,
+      history: emptyHistory,
+    })
+  }
+  const nextHour = () => Date.now() + 3600000
+  await sample()
+  expect(await decision()).toMatchObject({ reason: 'COOLDOWN', nextAt: nextHour() })
+  setDay(leap)
+  const { tea, water } = await sample()
+  expect(await decision()).toMatchObject({ reason: 'GOAL', nextAt: Date.parse(march + 'T09:00:00Z') })
+  await a.remove('guest', tea)
+  expect(await decision()).toMatchObject({ reason: 'COOLDOWN', nextAt: nextHour() })
+  await a.remove('guest', water)
+  expect(await decision()).toMatchObject({ reason: 'WAIT', nextAt: nextHour() })
 })
 it('preserves old goal IDs, tombstones, UTC and unknown amounts in caches, single/bulk previews and decision reads', async () => {
   const db = await a.db
@@ -602,6 +633,8 @@ describe('C07-R1 detail-only backup projections', () => {
       reached: water >= 200,
       complete: unknown === 0,
     })
+    const execution = await a.reminderView('guest', Date.parse(date + 'T12:00:00Z'), 'UTC')
+    expect(execution.facts.days[date]).toBe(water >= 200 ? 'reached' : unknown ? 'unknown' : 'open')
     const days = await a.days('guest', date, date)
     expect(days).toHaveLength(1)
     expect(days[0].evaluation).toEqual(raw)
