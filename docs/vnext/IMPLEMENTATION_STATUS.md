@@ -1,8 +1,8 @@
 # vNext 实施状态
 
-## CORE-10 · in_progress
+## CORE-10 · review
 
-专属 Cloud 正在处理启动、离线更新与恢复。原 main 失败保留，诊断阶段和恢复边界见本轮 ADR。[派工 #22](https://github.com/yjwwuwei/health-water-app/issues/22) · [ADR 0006](../adr/0006-offline-recovery.md)
+启动安全出口、两版本确认更新和保留数据恢复已提交评审。64 项中 22 项 done、1 项 review、41 项 planned。原 main 第三台 AVD 的具体挂起环节仍未知。[验收与原失败证据](CORE10_VERIFICATION.md) · [派工 #22](https://github.com/yjwwuwei/health-water-app/issues/22) · [ADR 0006](../adr/0006-offline-recovery.md)
 
 ## REM-04、REM-05、REM-07 · done
 
