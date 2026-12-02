@@ -86,6 +86,7 @@ export default function App() {
   const [poseEnabled, setPoseEnabled] = useState(false),
     [poseOpen, setPoseOpen] = useState(false)
   const [storedReminders, setReminders] = useState<ReminderConfig>(DEFAULT_REMINDER)
+  const controlTrigger = useRef<HTMLButtonElement>(null)
   const [controlOpen, setControlOpen] = useState(false)
   const [resumeRevision, setResumeRevision] = useState(0)
   const [cloudDialog, setCloudDialog] = useState<{ kind: 'login' | 'legacy'; target: ImportTarget }>(),
@@ -742,12 +743,15 @@ export default function App() {
             {features.localEdition && (
               <section className="card">
                 <h2>提醒控制中心</h2>
-                <button onClick={() => setControlOpen(true)}>查看提醒状态与暂停</button>
+                <button ref={controlTrigger} onClick={() => setControlOpen(true)}>
+                  查看提醒状态与暂停
+                </button>
                 {controlOpen && (
                   <ControlCenter
                     key={profile}
                     profile={profile}
                     native={features.reminders}
+                    returnFocus={controlTrigger}
                     close={() => setControlOpen(false)}
                   />
                 )}

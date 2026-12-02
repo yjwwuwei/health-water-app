@@ -68,6 +68,7 @@ test('offline control center previews limits, saves a redacted diagnostics file,
   await expect(dialog).toContainText('暂无决策记录')
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
+  await expect(button(page, '查看提醒状态与暂停')).toBeFocused()
   await button(page, '查看提醒状态与暂停').click()
   await expect(dialog).toContainText('每天最多 2 条普通提醒')
   await page.keyboard.press('Escape')

@@ -151,6 +151,38 @@ public class RhythmReceiverTest {
     ReminderJournal.access(context,command("repair-log","log").put("op","clear").put("revision",logRevision+3));
   }
 
+  private PendingIntent postDueAction() throws Exception {
+    long due = System.currentTimeMillis() - 1;
+    prefs.edit().putLong("snoozeAt", due).commit();
+    injectRememberedCallback(due);
+    long deadline = SystemClock.elapsedRealtime() + 5000;
+    while (!"visible".equals(NotificationDiagnostics.active(context,30)) && SystemClock.elapsedRealtime()<deadline)
+      SystemClock.sleep(30);
+    return java.util.Arrays.stream(notifications().getActiveNotifications()).filter(n -> n.getId()==30)
+        .findFirst().get().getNotification().actions[1].actionIntent;
+  }
+
+  @Test public void subsequentRealSnoozeActionsRemainUsableButAHandedOffActionCannotUndoPause() throws Exception {
+    for (int i = 1; i <= 2; i++) {
+      PendingIntent action = postDueAction();
+      long before = System.currentTimeMillis();
+      action.send();
+      long deadline = SystemClock.elapsedRealtime() + 5000;
+      while (prefs.getLong("snoozeAt",0) < before && SystemClock.elapsedRealtime()<deadline) SystemClock.sleep(30);
+      long target = prefs.getLong("snoozeAt", 0);
+      assertTrue(target >= before + 15 * 60000L);
+      try { action.send(); } catch (PendingIntent.CanceledException expected) {}
+      InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+      assertEquals(target,prefs.getLong("snoozeAt",0)); assertEquals(i,prefs.getInt("count",0));
+      ReminderControls.execute(context,command("cancel-"+i,"cancelSnooze"));
+    }
+    PendingIntent late = postDueAction();
+    ReminderControls.execute(context, command("replace","hour").put("zone",ZoneId.systemDefault().getId()));
+    try { late.send(); } catch (PendingIntent.CanceledException expected) {}
+    InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    assertEquals(0,prefs.getLong("snoozeAt",0)); assertTrue(prefs.getLong("pausedUntil",0)>System.currentTimeMillis());
+  }
+
   private Intent fire(String id) {
     return new Intent(ReminderReceiver.FIRE)
         .setData(

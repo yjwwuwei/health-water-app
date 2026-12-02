@@ -37,10 +37,12 @@ export function ControlCenter({
   profile,
   native,
   close,
+  returnFocus,
 }: {
   profile: Profile
   native: boolean
   close: () => void
+  returnFocus?: React.RefObject<HTMLElement | null>
 }) {
   const [snapshot, setSnapshot] = useState<ControlSnapshot>()
   const [error, setError] = useState('')
@@ -118,7 +120,7 @@ export function ControlCenter({
     d = s?.status?.diagnostics
   const status = s?.bound ? s.status : undefined
   return (
-    <Modal title="提醒控制中心" onClose={close} focusHeading>
+    <Modal title="提醒控制中心" onClose={close} returnFocus={returnFocus} focusHeading>
       <div className="reminder-control">
         <p>
           检测时间 {localInstant(d?.checkedAt ?? s?.now)}{' '}
