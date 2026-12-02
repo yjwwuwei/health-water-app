@@ -47,7 +47,7 @@ export function StartupScreen({ boot }: { boot: ReturnType<typeof useLedgerStart
       )}
       {(!waiting || boot.slow || stage === 'blocked') && (
         <section className="card startup-actions" aria-label="启动与恢复">
-          {waiting && <p>仍在等待 · {bootLabels[stage]}。可以留在此页继续等待。</p>}
+          {waiting && <p role="status">仍在等待 · {bootLabels[stage]}。可以留在此页继续等待。</p>}
           {stage === 'blocked' && <p>请先保存并关闭使用此账本的旧标签页。</p>}
           {boot.problem === 'identity' && boot.state === 'failed' ? (
             <RecoveryPanel retry={boot.retry} />

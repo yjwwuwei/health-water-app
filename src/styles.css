@@ -707,6 +707,10 @@ strong {
   text-align: center;
   font-size: 14px;
 }
+.startup p,
+.update-banner {
+  font-size: 1rem;
+}
 .boot button {
   max-width: 300px;
 }

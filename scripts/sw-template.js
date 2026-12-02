@@ -25,13 +25,16 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE)
+      const retained = await cache.match(META)
+      // A rollback may reuse a fingerprint still needed by an open window.
+      if (retained && (await Promise.all(CORE.map((url) => cache.match(url)))).every(Boolean)) return
       try {
         await cache.addAll(CORE.map((url) => new Request(url, { cache: 'reload' })))
         const html = await cache.match(BASE + 'index.html')
         if (!html || !(await html.text()).includes(ENTRY)) throw new Error('incomplete shell')
         await mark(cache, false, 0)
       } catch (error) {
-        await caches.delete(CACHE)
+        if (!retained) await caches.delete(CACHE)
         throw error
       }
       for (const row of await generations())
