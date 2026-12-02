@@ -1,5 +1,5 @@
 import type { ProfileBinding } from './drink-contract'
-import { LedgerIdentityError } from './error'
+import { LedgerIdentityError, LedgerProtocolError } from './error'
 
 export const bootLabels = {
   shell: '启动页面',
@@ -16,6 +16,7 @@ export const bootLabels = {
 export type BootStage = keyof typeof bootLabels
 export const slowBootMs = 4000
 export function storageProblem(e: unknown): keyof typeof storageHelp {
+  if (e instanceof LedgerProtocolError) return e.protocol
   if (e instanceof LedgerIdentityError) return 'identity'
   switch ((e as { name?: string } | null)?.name) {
     case 'QuotaExceededError':
@@ -33,6 +34,8 @@ export function storageProblem(e: unknown): keyof typeof storageHelp {
   }
 }
 export const storageHelp = {
+  planProtocol: '此账本包含 v5 目标计划，请在支持新计划的本地版本中打开。',
+  rhythmProtocol: '此账本已保存新版作息，请使用新版游客账本。',
   identity: '本机账本标识异常，已暂停打开。请先核对原有资料。',
   quota: '存储空间不足。请在保留本应用数据的前提下腾出设备空间，然后重试。',
   abort: '存储事务已中止。请保留此页，稍后重试。',

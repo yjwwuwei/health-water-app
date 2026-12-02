@@ -3,7 +3,7 @@ import { rhythmDevice, withWriteFence } from '../platform/rhythm'
 import { writeResult } from '../core/storage-health'
 import { withPendingWrite } from '../platform/update-activity'
 import type { BootAttempt } from '../core/startup'
-import { ReminderScopeChanged, LedgerIdentityError } from '../core/error'
+import { ReminderScopeChanged, LedgerProtocolError, LedgerIdentityError } from '../core/error'
 import { readReminderView, storeRhythm, type ReminderView } from './reminder-rhythm'
 import { validGuard, type Rhythm } from '../core/reminder-rhythm'
 import { medicalHold, evaluate, policyOn, type PlanCommand, type PlanPreview } from '../core/plans'
@@ -197,9 +197,8 @@ export class Repository implements RepositoryPort {
     boot?.signal.throwIfAborted()
     if (!this.localEdition) {
       if (await (await this.db).getKey('meta', 'rhythm:original'))
-        throw new Error('此账本已保存新版作息，请使用新版游客账本')
-      if (await (await this.db).getKey('meta', planKey))
-        throw new Error('此账本使用 v5 目标计划，请使用支持新计划的本地版本')
+        throw new LedgerProtocolError('rhythmProtocol')
+      if (await (await this.db).getKey('meta', planKey)) throw new LedgerProtocolError('planProtocol')
       return
     }
     const db = await this.db

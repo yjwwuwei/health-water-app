@@ -39,9 +39,16 @@ export async function observeLaunch(condition, observations, shell, pkg, open, a
             reactMounted: !!el,
             traceSinceMountMs: trace,
             optional: ['ready', 'degraded'].includes(el?.dataset.optional) ? el.dataset.optional : 'pending',
-            problem: ['quota', 'abort', 'version', 'identity', 'unreadable', 'unknown'].includes(
-              el?.dataset.bootProblem,
-            )
+            problem: [
+              'quota',
+              'abort',
+              'version',
+              'identity',
+              'unreadable',
+              'unknown',
+              'planProtocol',
+              'rhythmProtocol',
+            ].includes(el?.dataset.bootProblem)
               ? el.dataset.bootProblem
               : null,
           }
