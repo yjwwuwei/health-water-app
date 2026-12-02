@@ -163,7 +163,7 @@ git fetch --no-tags --depth=1 origin "$baseline"
 git archive "$baseline" | tar -x -C "$baseline_dir"
 (
   cd "$baseline_dir"
-  npm ci --offline
+  npm ci --prefer-offline
   mkdir -p public/models
   cp -R "$GITHUB_WORKSPACE/public/models/movenet" public/models/
   npm run assets:pose
