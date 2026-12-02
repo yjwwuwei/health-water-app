@@ -1,0 +1,2461 @@
+{
+  "scope": "SEC-DEV-01",
+  "report": "../../SEC_DEV_01_VERIFICATION.md",
+  "audit": {
+    "before": {
+      "source": "81b7b999c92406e23f43e6c70d12e5710271cf93",
+      "lockBlob": "b2b8dd45b6bc28ad472997544a8a3788a1046179",
+      "cleanInstallExit": 0,
+      "startedUTC": "2026-12-02T07:18:14Z",
+      "node": "v24.22.3",
+      "npm": "11.19.1",
+      "results": {
+        "production": {
+          "command": "npm audit --omit=dev --json",
+          "exit": 0,
+          "finishedUTC": "2026-12-02T07:19:34.653Z",
+          "sha256": "aa3f253ac20971cc4b806a780d5a9162fd92057a81bcc5282827a8f74a036cc8",
+          "counts": {
+            "info": 0,
+            "low": 0,
+            "moderate": 0,
+            "high": 0,
+            "critical": 0,
+            "total": 0
+          }
+        },
+        "full": {
+          "command": "npm audit --json",
+          "exit": 1,
+          "finishedUTC": "2026-12-02T07:19:39.708Z",
+          "sha256": "2a16a6ebc1b5452f97fb8e7dd86b25b800d59f31f49b44ef30773b09f7a78c53",
+          "counts": {
+            "info": 0,
+            "low": 0,
+            "moderate": 26,
+            "high": 4,
+            "critical": 1,
+            "total": 31
+          }
+        }
+      },
+      "uniqueAdvisories": 35,
+      "propagatedEntries": [
+        {
+          "name": "@capacitor/cli",
+          "severity": "moderate",
+          "via": [
+            "xcode"
+          ],
+          "nodes": [
+            "node_modules/@capacitor/cli"
+          ]
+        },
+        {
+          "name": "@eslint/config-array",
+          "severity": "moderate",
+          "via": [
+            "minimatch"
+          ],
+          "nodes": [
+            "node_modules/@eslint/config-array"
+          ]
+        },
+        {
+          "name": "@google-cloud/pubsub",
+          "severity": "moderate",
+          "via": [
+            "@opentelemetry/core"
+          ],
+          "nodes": [
+            "node_modules/@google-cloud/pubsub"
+          ]
+        },
+        {
+          "name": "@typescript-eslint/eslint-plugin",
+          "severity": "moderate",
+          "via": [
+            "@typescript-eslint/type-utils",
+            "@typescript-eslint/utils"
+          ],
+          "nodes": [
+            "node_modules/@typescript-eslint/eslint-plugin"
+          ]
+        },
+        {
+          "name": "@typescript-eslint/parser",
+          "severity": "moderate",
+          "via": [
+            "@typescript-eslint/typescript-estree"
+          ],
+          "nodes": [
+            "node_modules/@typescript-eslint/parser"
+          ]
+        },
+        {
+          "name": "@typescript-eslint/type-utils",
+          "severity": "moderate",
+          "via": [
+            "@typescript-eslint/typescript-estree",
+            "@typescript-eslint/utils"
+          ],
+          "nodes": [
+            "node_modules/@typescript-eslint/type-utils"
+          ]
+        },
+        {
+          "name": "@typescript-eslint/typescript-estree",
+          "severity": "moderate",
+          "via": [
+            "minimatch"
+          ],
+          "nodes": [
+            "node_modules/@typescript-eslint/typescript-estree"
+          ]
+        },
+        {
+          "name": "@typescript-eslint/utils",
+          "severity": "moderate",
+          "via": [
+            "@typescript-eslint/typescript-estree"
+          ],
+          "nodes": [
+            "node_modules/@typescript-eslint/utils"
+          ]
+        },
+        {
+          "name": "archiver",
+          "severity": "moderate",
+          "via": [
+            "archiver-utils",
+            "zip-stream"
+          ],
+          "nodes": [
+            "node_modules/archiver"
+          ]
+        },
+        {
+          "name": "archiver-utils",
+          "severity": "moderate",
+          "via": [
+            "glob"
+          ],
+          "nodes": [
+            "node_modules/archiver-utils"
+          ]
+        },
+        {
+          "name": "eslint",
+          "severity": "moderate",
+          "via": [
+            "minimatch"
+          ],
+          "nodes": [
+            "node_modules/eslint"
+          ]
+        },
+        {
+          "name": "exegesis",
+          "severity": "moderate",
+          "via": [
+            "glob"
+          ],
+          "nodes": [
+            "node_modules/exegesis"
+          ]
+        },
+        {
+          "name": "firebase-tools",
+          "severity": "moderate",
+          "via": [
+            "@google-cloud/pubsub",
+            "archiver",
+            "exegesis",
+            "gaxios",
+            "glob"
+          ],
+          "nodes": [
+            "node_modules/firebase-tools"
+          ]
+        },
+        {
+          "name": "gaxios",
+          "severity": "moderate",
+          "via": [
+            "rimraf",
+            "uuid"
+          ],
+          "nodes": [
+            "node_modules/gaxios",
+            "node_modules/google-gax/node_modules/gcp-metadata/node_modules/gaxios"
+          ]
+        },
+        {
+          "name": "gcp-metadata",
+          "severity": "moderate",
+          "via": [
+            "gaxios"
+          ],
+          "nodes": [
+            "node_modules/google-gax/node_modules/gcp-metadata"
+          ]
+        },
+        {
+          "name": "google-gax",
+          "severity": "moderate",
+          "via": [
+            "rimraf"
+          ],
+          "nodes": [
+            "node_modules/google-gax"
+          ]
+        },
+        {
+          "name": "rimraf",
+          "severity": "moderate",
+          "via": [
+            "glob"
+          ],
+          "nodes": [
+            "node_modules/google-gax/node_modules/rimraf"
+          ]
+        },
+        {
+          "name": "typescript-eslint",
+          "severity": "moderate",
+          "via": [
+            "@typescript-eslint/eslint-plugin",
+            "@typescript-eslint/parser",
+            "@typescript-eslint/typescript-estree",
+            "@typescript-eslint/utils"
+          ],
+          "nodes": [
+            "node_modules/typescript-eslint"
+          ]
+        },
+        {
+          "name": "xcode",
+          "severity": "moderate",
+          "via": [
+            "uuid"
+          ],
+          "nodes": [
+            "node_modules/xcode"
+          ]
+        },
+        {
+          "name": "zip-stream",
+          "severity": "moderate",
+          "via": [
+            "archiver-utils"
+          ],
+          "nodes": [
+            "node_modules/zip-stream"
+          ]
+        }
+      ]
+    },
+    "after": {
+      "source": "771c8abd85c15e0106beb22c168c839d6c2aee31",
+      "lockBlob": "09e148a30731920dea23c3ea26be98ec1cbe7ad6",
+      "cleanInstallExit": 0,
+      "startedUTC": "2026-12-02T07:36:20Z",
+      "node": "v24.22.3",
+      "npm": "11.19.1",
+      "results": {
+        "production": {
+          "command": "npm audit --omit=dev --json",
+          "exit": 0,
+          "finishedUTC": "2026-12-02T07:36:21.633Z",
+          "sha256": "4caa7803bac423b7cc20a363cbcb8c4d7e99e53da7a0f03b8d8da225ed36fc29",
+          "counts": {
+            "info": 0,
+            "low": 0,
+            "moderate": 0,
+            "high": 0,
+            "critical": 0,
+            "total": 0
+          }
+        },
+        "full": {
+          "command": "npm audit --json",
+          "exit": 1,
+          "finishedUTC": "2026-12-02T07:36:24.968Z",
+          "sha256": "3c415ba00addb9990382ecb266b3e9ddf1637f59691e959b139307847dbae904",
+          "counts": {
+            "info": 0,
+            "low": 0,
+            "moderate": 24,
+            "high": 1,
+            "critical": 0,
+            "total": 25
+          }
+        }
+      },
+      "uniqueAdvisories": 23,
+      "propagatedEntries": [
+        {
+          "name": "@capacitor/cli",
+          "severity": "moderate",
+          "via": [
+            "xcode"
+          ],
+          "nodes": [
+            "node_modules/@capacitor/cli"
+          ]
+        },
+        {
+          "name": "@eslint/config-array",
+          "severity": "moderate",
+          "via": [
+            "minimatch"
+          ],
+          "nodes": [
+            "node_modules/@eslint/config-array"
+          ]
+        },
+        {
+          "name": "@google-cloud/pubsub",
+          "severity": "moderate",
+          "via": [
+            "@opentelemetry/core"
+          ],
+          "nodes": [
+            "node_modules/@google-cloud/pubsub"
+          ]
+        },
+        {
+          "name": "@typescript-eslint/eslint-plugin",
+          "severity": "moderate",
+          "via": [
+            "@typescript-eslint/type-utils",
+            "@typescript-eslint/utils"
+          ],
+          "nodes": [
+            "node_modules/@typescript-eslint/eslint-plugin"
+          ]
+        },
+        {
+          "name": "@typescript-eslint/parser",
+          "severity": "moderate",
+          "via": [
+            "@typescript-eslint/typescript-estree"
+          ],
+          "nodes": [
+            "node_modules/@typescript-eslint/parser"
+          ]
+        },
+        {
+          "name": "@typescript-eslint/type-utils",
+          "severity": "moderate",
+          "via": [
+            "@typescript-eslint/typescript-estree",
+            "@typescript-eslint/utils"
+          ],
+          "nodes": [
+            "node_modules/@typescript-eslint/type-utils"
+          ]
+        },
+        {
+          "name": "@typescript-eslint/typescript-estree",
+          "severity": "moderate",
+          "via": [
+            "minimatch"
+          ],
+          "nodes": [
+            "node_modules/@typescript-eslint/typescript-estree"
+          ]
+        },
+        {
+          "name": "@typescript-eslint/utils",
+          "severity": "moderate",
+          "via": [
+            "@typescript-eslint/typescript-estree"
+          ],
+          "nodes": [
+            "node_modules/@typescript-eslint/utils"
+          ]
+        },
+        {
+          "name": "archiver",
+          "severity": "moderate",
+          "via": [
+            "archiver-utils",
+            "zip-stream"
+          ],
+          "nodes": [
+            "node_modules/archiver"
+          ]
+        },
+        {
+          "name": "archiver-utils",
+          "severity": "moderate",
+          "via": [
+            "glob"
+          ],
+          "nodes": [
+            "node_modules/archiver-utils"
+          ]
+        },
+        {
+          "name": "eslint",
+          "severity": "moderate",
+          "via": [
+            "minimatch"
+          ],
+          "nodes": [
+            "node_modules/eslint"
+          ]
+        },
+        {
+          "name": "exegesis",
+          "severity": "moderate",
+          "via": [
+            "glob"
+          ],
+          "nodes": [
+            "node_modules/exegesis"
+          ]
+        },
+        {
+          "name": "firebase-tools",
+          "severity": "moderate",
+          "via": [
+            "@google-cloud/pubsub",
+            "archiver",
+            "exegesis",
+            "gaxios",
+            "glob"
+          ],
+          "nodes": [
+            "node_modules/firebase-tools"
+          ]
+        },
+        {
+          "name": "gaxios",
+          "severity": "moderate",
+          "via": [
+            "rimraf",
+            "uuid"
+          ],
+          "nodes": [
+            "node_modules/gaxios",
+            "node_modules/google-gax/node_modules/gcp-metadata/node_modules/gaxios"
+          ]
+        },
+        {
+          "name": "gcp-metadata",
+          "severity": "moderate",
+          "via": [
+            "gaxios"
+          ],
+          "nodes": [
+            "node_modules/google-gax/node_modules/gcp-metadata"
+          ]
+        },
+        {
+          "name": "google-gax",
+          "severity": "moderate",
+          "via": [
+            "rimraf"
+          ],
+          "nodes": [
+            "node_modules/google-gax"
+          ]
+        },
+        {
+          "name": "rimraf",
+          "severity": "moderate",
+          "via": [
+            "glob"
+          ],
+          "nodes": [
+            "node_modules/google-gax/node_modules/rimraf"
+          ]
+        },
+        {
+          "name": "typescript-eslint",
+          "severity": "moderate",
+          "via": [
+            "@typescript-eslint/eslint-plugin",
+            "@typescript-eslint/parser",
+            "@typescript-eslint/typescript-estree",
+            "@typescript-eslint/utils"
+          ],
+          "nodes": [
+            "node_modules/typescript-eslint"
+          ]
+        },
+        {
+          "name": "xcode",
+          "severity": "moderate",
+          "via": [
+            "uuid"
+          ],
+          "nodes": [
+            "node_modules/xcode"
+          ]
+        },
+        {
+          "name": "zip-stream",
+          "severity": "moderate",
+          "via": [
+            "archiver-utils"
+          ],
+          "nodes": [
+            "node_modules/zip-stream"
+          ]
+        }
+      ]
+    }
+  },
+  "verifiedPackages": [
+    {
+      "path": "node_modules/@hono/node-server",
+      "before": "2.1.5",
+      "after": "2.1.11",
+      "registry": "https://registry.npmjs.org/@hono%2Fnode-server/2.1.11",
+      "tarball": "https://registry.npmjs.org/@hono/node-server/-/node-server-2.1.11.tgz",
+      "bytes": 38576,
+      "verifiedIntegrity": "sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog=="
+    },
+    {
+      "path": "node_modules/@modelcontextprotocol/sdk/node_modules/body-parser",
+      "before": "2.3.0",
+      "after": "2.4.0",
+      "registry": "https://registry.npmjs.org/body-parser/2.4.0",
+      "tarball": "https://registry.npmjs.org/body-parser/-/body-parser-2.4.0.tgz",
+      "bytes": 11417,
+      "verifiedIntegrity": "sha512-Ifk1KcLrxaGt1occQagQNFNNOqRt1LFuehEnHHzB8Z6cRgIxRU1TBaiIsUiCdA+gy5PL7Y1IX31DNKkRmxtXjQ=="
+    },
+    {
+      "path": "node_modules/@oxc-project/types",
+      "before": "0.155.0",
+      "after": "0.160.0",
+      "registry": "https://registry.npmjs.org/@oxc-project%2Ftypes/0.160.0",
+      "tarball": "https://registry.npmjs.org/@oxc-project/types/-/types-0.160.0.tgz",
+      "bytes": 7643,
+      "verifiedIntegrity": "sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA=="
+    },
+    {
+      "path": "node_modules/@playwright/test",
+      "before": "1.64.1",
+      "after": "1.65.2",
+      "registry": "https://registry.npmjs.org/@playwright%2Ftest/1.65.2",
+      "tarball": "https://registry.npmjs.org/@playwright/test/-/test-1.65.2.tgz",
+      "bytes": 8742,
+      "verifiedIntegrity": "sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-android-arm-eabi",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-android-arm-eabi/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.3.4.tgz",
+      "bytes": 7807514,
+      "verifiedIntegrity": "sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-android-arm64",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-android-arm64/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.3.4.tgz",
+      "bytes": 8909795,
+      "verifiedIntegrity": "sha512-5lifIO+b/prcM9sx/bkPN4w6UEToEfQ3gjhx0+0neuL+dkYskI792CfAq03T51jc8JFcaYXs2hi3l8RjiH/VWQ=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-darwin-arm64",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-darwin-arm64/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.3.4.tgz",
+      "bytes": 8585628,
+      "verifiedIntegrity": "sha512-RCgxTI4AJQxhVF//BI3ImQOsXTHrF4Eg+f99jBy8WoETA2kSEGFxpnrVmW0leQq/2aBR4R5AC6csmy3rc66e3Q=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-darwin-x64",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-darwin-x64/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.3.4.tgz",
+      "bytes": 9026502,
+      "verifiedIntegrity": "sha512-zNPJVVPUaDEj+L0lImoK3rFv2b+Z5gNijI6DWu/fcD3/1TfmRXKb9ZyxbSN+2AhlctqjbNzUvCsMa+EBhnEM4Q=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-freebsd-x64",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-freebsd-x64/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.3.4.tgz",
+      "bytes": 9401089,
+      "verifiedIntegrity": "sha512-upP6g7ZIRy5by1RDQ/EphHIdJ5xK0eUD7sUgfZFWJ49s4XdbYsIvIlAPtrFpayR70Hhf9J22lb4Pm8/9FhrZmg=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-arm-gnueabihf",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-linux-arm-gnueabihf/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.3.4.tgz",
+      "bytes": 8670265,
+      "verifiedIntegrity": "sha512-SAX5C5+poMLCxu8dkPF6h5yst40rkzs+9Y3cbPn2OFSydmHjAEprrGi64zGgnYyPIVZfdGUFqJ2fJbfbnHI+mA=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-arm64-gnu",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-linux-arm64-gnu/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.3.4.tgz",
+      "bytes": 8917053,
+      "verifiedIntegrity": "sha512-nwHqdlRZS6GWBef3dG5/pMY6RNTBBUjj7s0Da+m6xsFpe7jx6IC46SLZcCu8f46JOfCovZmwnrz51EzGE+7Fyw=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-arm64-musl",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-linux-arm64-musl/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.3.4.tgz",
+      "bytes": 8926463,
+      "verifiedIntegrity": "sha512-Gr78X2ur/AgLCkmZgHffk/FerIX8S5zb/eII4bCcvJo0ANzeXhTShahdNbpnY6bpiszIAgIfiuKS9ziziWsamw=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-ppc64-gnu",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-linux-ppc64-gnu/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.3.4.tgz",
+      "bytes": 10399109,
+      "verifiedIntegrity": "sha512-o9Wcn8nWrsQasaBRYM4d//FwhlBsTJYWkPVlhlt6FwzpwEoovY4IopRZjk5Fq3+ntRuSDORJjF/nA8sFeF2q6w=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-s390x-gnu",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-linux-s390x-gnu/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.3.4.tgz",
+      "bytes": 9675473,
+      "verifiedIntegrity": "sha512-UDWu4jkVcx2kiBKm3Ec//4lVCbeTWj8gmJ9SyLWCdLWtTlyq7fQVeVV/14nXvRtSLErvJ2+yA/Ux5taS31Y17Q=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-x64-gnu",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-linux-x64-gnu/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.3.4.tgz",
+      "bytes": 9446400,
+      "verifiedIntegrity": "sha512-W9mGtTa0w4fWh8RLMNPyaEhhcuqUfO07Q4I1bBc4PDMNg7gQSw0yPQNQ3D0qwbkXwxbyL4YrIzc8n6k1vuFExQ=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-x64-musl",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-linux-x64-musl/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.3.4.tgz",
+      "bytes": 9419196,
+      "verifiedIntegrity": "sha512-8B+ofyQZ7/aCmkqnyMonPr5zKLqMVNczhRGFNtdIuItiwNn8iQWJawMq2E58r7bxD1XEbtRRsULY/eCWwZQ01Q=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-openharmony-arm64",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-openharmony-arm64/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.3.4.tgz",
+      "bytes": 8802383,
+      "verifiedIntegrity": "sha512-TlD0FSZaC7o2B4NCe9V5N11ugTnhzTM9ksj4sgRLvrKosDzjEkvlsTX3ehkw4ZlPv8AADimZZTvJGEa16pfXug=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-wasm32-wasi",
+      "before": null,
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-wasm32-wasi/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.3.4.tgz",
+      "bytes": 4846383,
+      "verifiedIntegrity": "sha512-jwO8P3o53ygo7b5061B7BeaJ1BGv3BKZ6jroFdw/01qWry7Z+qNBlDvulzbTle5s/A0Fc1FRgsTxrke9DvsSbA=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-win32-arm64-msvc",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-win32-arm64-msvc/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.3.4.tgz",
+      "bytes": 9059526,
+      "verifiedIntegrity": "sha512-8adGMrNtrdzi2WD1ozhYapER59gD8Q/DV6SCKJlyG2HqULPdeQUBvMa33lTsiEYwIqTZUaIU2MmvPp5f1wbtXA=="
+    },
+    {
+      "path": "node_modules/@rolldown/binding-win32-x64-msvc",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/@rolldown%2Fbinding-win32-x64-msvc/1.3.4",
+      "tarball": "https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.3.4.tgz",
+      "bytes": 9537070,
+      "verifiedIntegrity": "sha512-rIMjtESdXJCIoOiUTroQ1Y1rjVDZkuUVRUxs3APX2vNv175D7TDWvzdELiIhzGq9cUNUFat+co+PTmPHPqSREg=="
+    },
+    {
+      "path": "node_modules/@vitest/mocker",
+      "before": "5.0.5",
+      "after": "5.1.2",
+      "registry": "https://registry.npmjs.org/@vitest%2Fmocker/5.1.2",
+      "tarball": "https://registry.npmjs.org/@vitest/mocker/-/mocker-5.1.2.tgz",
+      "bytes": 62407,
+      "verifiedIntegrity": "sha512-UGc97wUIy0Ji2+9GxzHEJiOhiwkaukgE7VYcUNnjpX3sWnwQ8XogmNXX4WyOukxYgKb8Nh2XFa7KId0ZjpmVhQ=="
+    },
+    {
+      "path": "node_modules/@vitest/spy",
+      "before": "5.0.5",
+      "after": "5.1.2",
+      "registry": "https://registry.npmjs.org/@vitest%2Fspy/5.1.2",
+      "tarball": "https://registry.npmjs.org/@vitest/spy/-/spy-5.1.2.tgz",
+      "bytes": 11076,
+      "verifiedIntegrity": "sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA=="
+    },
+    {
+      "path": "node_modules/body-parser",
+      "before": "1.20.8",
+      "after": "1.20.9",
+      "registry": "https://registry.npmjs.org/body-parser/1.20.9",
+      "tarball": "https://registry.npmjs.org/body-parser/-/body-parser-1.20.9.tgz",
+      "bytes": 15353,
+      "verifiedIntegrity": "sha512-FISIQxV5u91Y9gvuFq3q/tA/qTqLJn3AhRcEvyozyhJTh5OBFFtv827AdHU7Rbyct4r+Ba1/99oFa1Y3yuFsdw=="
+    },
+    {
+      "path": "node_modules/cross-spawn",
+      "before": "7.0.6",
+      "after": "7.1.2",
+      "registry": "https://registry.npmjs.org/cross-spawn/7.1.2",
+      "tarball": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz",
+      "bytes": 8790,
+      "verifiedIntegrity": "sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg=="
+    },
+    {
+      "path": "node_modules/glob",
+      "before": "13.0.6",
+      "after": "13.0.7",
+      "registry": "https://registry.npmjs.org/glob/13.0.7",
+      "tarball": "https://registry.npmjs.org/glob/-/glob-13.0.7.tgz",
+      "bytes": 364666,
+      "verifiedIntegrity": "sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g=="
+    },
+    {
+      "path": "node_modules/hono",
+      "before": "4.13.13",
+      "after": "4.13.23",
+      "registry": "https://registry.npmjs.org/hono/4.13.23",
+      "tarball": "https://registry.npmjs.org/hono/-/hono-4.13.23.tgz",
+      "bytes": 250948,
+      "verifiedIntegrity": "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg=="
+    },
+    {
+      "path": "node_modules/magic-string",
+      "before": "1.4.3",
+      "after": "1.4.5",
+      "registry": "https://registry.npmjs.org/magic-string/1.4.5",
+      "tarball": "https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz",
+      "bytes": 25636,
+      "verifiedIntegrity": "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w=="
+    },
+    {
+      "path": "node_modules/napi-windows-process-start-time",
+      "before": null,
+      "after": "0.1.0",
+      "registry": "https://registry.npmjs.org/napi-windows-process-start-time/0.1.0",
+      "tarball": "https://registry.npmjs.org/napi-windows-process-start-time/-/napi-windows-process-start-time-0.1.0.tgz",
+      "bytes": 4790,
+      "verifiedIntegrity": "sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw=="
+    },
+    {
+      "path": "node_modules/playwright",
+      "before": "1.64.1",
+      "after": "1.65.2",
+      "registry": "https://registry.npmjs.org/playwright/1.65.2",
+      "tarball": "https://registry.npmjs.org/playwright/-/playwright-1.65.2.tgz",
+      "bytes": 909830,
+      "verifiedIntegrity": "sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w=="
+    },
+    {
+      "path": "node_modules/playwright-core",
+      "before": "1.64.1",
+      "after": "1.65.2",
+      "registry": "https://registry.npmjs.org/playwright-core/1.65.2",
+      "tarball": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.2.tgz",
+      "bytes": 3232971,
+      "verifiedIntegrity": "sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA=="
+    },
+    {
+      "path": "node_modules/postcss",
+      "before": "8.5.31",
+      "after": "8.5.34",
+      "registry": "https://registry.npmjs.org/postcss/8.5.34",
+      "tarball": "https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz",
+      "bytes": 53240,
+      "verifiedIntegrity": "sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw=="
+    },
+    {
+      "path": "node_modules/rolldown",
+      "before": "1.2.15",
+      "after": "1.3.4",
+      "registry": "https://registry.npmjs.org/rolldown/1.3.4",
+      "tarball": "https://registry.npmjs.org/rolldown/-/rolldown-1.3.4.tgz",
+      "bytes": 236948,
+      "verifiedIntegrity": "sha512-p2rq4bfBmF0M6yaR8+A89fbkBQynZI2fxUW4G07eq9kpctAkpo7q5BZ4X4Mo4XZ7HHROu33cX9PeopUFN6u+2Q=="
+    },
+    {
+      "path": "node_modules/source-map-js",
+      "before": "1.2.2",
+      "after": "1.3.0",
+      "registry": "https://registry.npmjs.org/source-map-js/1.3.0",
+      "tarball": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz",
+      "bytes": 42223,
+      "verifiedIntegrity": "sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q=="
+    },
+    {
+      "path": "node_modules/tar",
+      "before": "7.5.22",
+      "after": "7.5.24",
+      "registry": "https://registry.npmjs.org/tar/7.5.24",
+      "tarball": "https://registry.npmjs.org/tar/-/tar-7.5.24.tgz",
+      "bytes": 472688,
+      "verifiedIntegrity": "sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w=="
+    },
+    {
+      "path": "node_modules/tinybench",
+      "before": "6.2.2",
+      "after": "6.2.5",
+      "registry": "https://registry.npmjs.org/tinybench/6.2.5",
+      "tarball": "https://registry.npmjs.org/tinybench/-/tinybench-6.2.5.tgz",
+      "bytes": 27951,
+      "verifiedIntegrity": "sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA=="
+    },
+    {
+      "path": "node_modules/vite",
+      "before": "8.3.5",
+      "after": "8.4.0",
+      "registry": "https://registry.npmjs.org/vite/8.4.0",
+      "tarball": "https://registry.npmjs.org/vite/-/vite-8.4.0.tgz",
+      "bytes": 619762,
+      "verifiedIntegrity": "sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw=="
+    },
+    {
+      "path": "node_modules/vitest",
+      "before": "5.0.5",
+      "after": "5.1.2",
+      "registry": "https://registry.npmjs.org/vitest/5.1.2",
+      "tarball": "https://registry.npmjs.org/vitest/-/vitest-5.1.2.tgz",
+      "bytes": 734789,
+      "verifiedIntegrity": "sha512-VIa2wXV208WraXUbzH+dQUrGcFpPuaiRA8HlhXS8R6/sy9cynw6OMqGj8fmAlH1hot7huTCtWUE14+FdXU3eLw=="
+    },
+    {
+      "path": "node_modules/ws",
+      "before": "8.22.0",
+      "after": "8.23.1",
+      "registry": "https://registry.npmjs.org/ws/8.23.1",
+      "tarball": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
+      "bytes": 35940,
+      "verifiedIntegrity": "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA=="
+    },
+    {
+      "path": "node_modules/zod",
+      "before": "4.4.3",
+      "after": "4.6.7",
+      "registry": "https://registry.npmjs.org/zod/4.6.7",
+      "tarball": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz",
+      "bytes": 1141941,
+      "verifiedIntegrity": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="
+    }
+  ],
+  "installations": {
+    "node_modules/@hono/node-server": {
+      "package": "@hono/node-server",
+      "before": "2.1.5",
+      "after": "2.1.11",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/@modelcontextprotocol/sdk",
+          "version": "1.32.1",
+          "range": "^1.19.9 || ^2.0.5",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → @modelcontextprotocol/sdk@1.32.1 → @hono/node-server@2.1.11"
+      ],
+      "rootPathsBefore": [
+        "firebase-tools@15.34.0 → @modelcontextprotocol/sdk@1.32.1 → @hono/node-server@2.1.5"
+      ]
+    },
+    "node_modules/@modelcontextprotocol/sdk/node_modules/body-parser": {
+      "package": "body-parser",
+      "before": "2.3.0",
+      "after": "2.4.0",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/@modelcontextprotocol/sdk/node_modules/express",
+          "version": "5.3.0",
+          "range": "^2.3.0",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → @modelcontextprotocol/sdk@1.32.1 → express@5.3.0 → body-parser@2.4.0"
+      ],
+      "rootPathsBefore": [
+        "firebase-tools@15.34.0 → @modelcontextprotocol/sdk@1.32.1 → express@5.3.0 → body-parser@2.3.0"
+      ]
+    },
+    "node_modules/@opentelemetry/core": {
+      "package": "@opentelemetry/core",
+      "before": "1.30.1",
+      "after": "1.30.1",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/@google-cloud/pubsub",
+          "version": "5.3.1",
+          "range": "^1.30.1",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → @google-cloud/pubsub@5.3.1 → @opentelemetry/core@1.30.1"
+      ]
+    },
+    "node_modules/@tensorflow-models/pose-detection/node_modules/glob": {
+      "package": "glob",
+      "before": "7.2.3",
+      "after": "7.2.3",
+      "lockDev": false,
+      "parents": [
+        {
+          "from": "node_modules/@tensorflow-models/pose-detection/node_modules/rimraf",
+          "version": "3.0.2",
+          "range": "^7.1.3",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "@tensorflow-models/pose-detection@2.1.3 → rimraf@3.0.2 → glob@7.2.3"
+      ]
+    },
+    "node_modules/@tensorflow-models/pose-detection/node_modules/minimatch": {
+      "package": "minimatch",
+      "before": "3.1.5",
+      "after": "3.1.5",
+      "lockDev": false,
+      "parents": [
+        {
+          "from": "node_modules/@tensorflow-models/pose-detection/node_modules/glob",
+          "version": "7.2.3",
+          "range": "^3.1.1",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "@tensorflow-models/pose-detection@2.1.3 → rimraf@3.0.2 → glob@7.2.3 → minimatch@3.1.5"
+      ]
+    },
+    "node_modules/archiver-utils/node_modules/glob": {
+      "package": "glob",
+      "before": "10.5.0",
+      "after": "10.5.0",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/archiver-utils",
+          "version": "5.0.2",
+          "range": "^10.0.0",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → archiver@7.0.1 → archiver-utils@5.0.2 → glob@10.5.0"
+      ]
+    },
+    "node_modules/archiver-utils/node_modules/minimatch": {
+      "package": "minimatch",
+      "before": "9.0.9",
+      "after": "9.0.9",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/archiver-utils/node_modules/glob",
+          "version": "10.5.0",
+          "range": "^9.0.4",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → archiver@7.0.1 → archiver-utils@5.0.2 → glob@10.5.0 → minimatch@9.0.9"
+      ]
+    },
+    "node_modules/body-parser": {
+      "package": "body-parser",
+      "before": "1.20.8",
+      "after": "1.20.9",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/exegesis",
+          "version": "4.3.0",
+          "range": "^1.18.3",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/express",
+          "version": "4.22.3",
+          "range": "~1.20.5",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/firebase-tools",
+          "version": "15.34.0",
+          "range": "^1.19.0",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → body-parser@1.20.9"
+      ],
+      "rootPathsBefore": [
+        "firebase-tools@15.34.0 → body-parser@1.20.8"
+      ]
+    },
+    "node_modules/cross-spawn": {
+      "package": "cross-spawn",
+      "before": "7.0.6",
+      "after": "7.1.2",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "(project)",
+          "version": "3.0.0",
+          "range": "7.1.2",
+          "type": "dev"
+        },
+        {
+          "from": "node_modules/@ionic/utils-subprocess",
+          "version": "3.0.1",
+          "range": "^7.0.3",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/@modelcontextprotocol/sdk",
+          "version": "1.32.1",
+          "range": "^7.0.5",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/cross-env",
+          "version": "7.0.3",
+          "range": "^7.0.1",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/eslint",
+          "version": "10.4.0",
+          "range": "^7.0.6",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/firebase-tools",
+          "version": "15.34.0",
+          "range": "^7.0.5",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/foreground-child",
+          "version": "3.3.1",
+          "range": "^7.0.6",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "@capacitor/cli@8.5.3 → @ionic/utils-subprocess@3.0.1 → cross-spawn@7.1.2",
+        "@eslint/js@10.0.1 → eslint@10.4.0 → cross-spawn@7.1.2",
+        "cross-spawn@7.1.2",
+        "eslint-plugin-react-hooks@7.1.1 → eslint@10.4.0 → cross-spawn@7.1.2",
+        "eslint-plugin-react-refresh@0.5.2 → eslint@10.4.0 → cross-spawn@7.1.2",
+        "eslint@10.4.0 → cross-spawn@7.1.2",
+        "firebase-tools@15.34.0 → cross-spawn@7.1.2",
+        "typescript-eslint@8.72.0 → eslint@10.4.0 → cross-spawn@7.1.2"
+      ],
+      "parentsBefore": [
+        {
+          "from": "node_modules/@ionic/utils-subprocess",
+          "version": "3.0.1",
+          "range": "^7.0.3",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/@modelcontextprotocol/sdk",
+          "version": "1.32.1",
+          "range": "^7.0.5",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/cross-env",
+          "version": "7.0.3",
+          "range": "^7.0.1",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/eslint",
+          "version": "10.4.0",
+          "range": "^7.0.6",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/firebase-tools",
+          "version": "15.34.0",
+          "range": "^7.0.5",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/foreground-child",
+          "version": "3.3.1",
+          "range": "^7.0.6",
+          "type": "prod"
+        }
+      ],
+      "rootPathsBefore": [
+        "@capacitor/cli@8.5.3 → @ionic/utils-subprocess@3.0.1 → cross-spawn@7.0.6",
+        "@eslint/js@10.0.1 → eslint@10.4.0 → cross-spawn@7.0.6",
+        "eslint-plugin-react-hooks@7.1.1 → eslint@10.4.0 → cross-spawn@7.0.6",
+        "eslint-plugin-react-refresh@0.5.2 → eslint@10.4.0 → cross-spawn@7.0.6",
+        "eslint@10.4.0 → cross-spawn@7.0.6",
+        "firebase-tools@15.34.0 → cross-spawn@7.0.6",
+        "typescript-eslint@8.72.0 → eslint@10.4.0 → cross-spawn@7.0.6"
+      ]
+    },
+    "node_modules/exegesis/node_modules/glob": {
+      "package": "glob",
+      "before": "10.5.0",
+      "after": "10.5.0",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/exegesis",
+          "version": "4.3.0",
+          "range": "^10.3.10",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → exegesis@4.3.0 → glob@10.5.0"
+      ]
+    },
+    "node_modules/exegesis/node_modules/minimatch": {
+      "package": "minimatch",
+      "before": "9.0.9",
+      "after": "9.0.9",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/exegesis/node_modules/glob",
+          "version": "10.5.0",
+          "range": "^9.0.4",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → exegesis@4.3.0 → glob@10.5.0 → minimatch@9.0.9"
+      ]
+    },
+    "node_modules/firebase-tools/node_modules/glob": {
+      "package": "glob",
+      "before": "10.5.0",
+      "after": "10.5.0",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/firebase-tools",
+          "version": "15.34.0",
+          "range": "^10.5.0",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → glob@10.5.0"
+      ]
+    },
+    "node_modules/firebase-tools/node_modules/glob/node_modules/minimatch": {
+      "package": "minimatch",
+      "before": "9.0.9",
+      "after": "9.0.9",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/firebase-tools/node_modules/glob",
+          "version": "10.5.0",
+          "range": "^9.0.4",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → glob@10.5.0 → minimatch@9.0.9"
+      ]
+    },
+    "node_modules/firebase-tools/node_modules/minimatch": {
+      "package": "minimatch",
+      "before": "3.1.5",
+      "after": "3.1.5",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/firebase-tools",
+          "version": "15.34.0",
+          "range": "^3.0.4",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → minimatch@3.1.5"
+      ]
+    },
+    "node_modules/glob": {
+      "package": "glob",
+      "before": "13.0.6",
+      "after": "13.0.7",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/rimraf",
+          "version": "6.1.3",
+          "range": "^13.0.3",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "@capacitor/cli@8.5.3 → rimraf@6.1.3 → glob@13.0.7"
+      ],
+      "rootPathsBefore": [
+        "@capacitor/cli@8.5.3 → rimraf@6.1.3 → glob@13.0.6"
+      ]
+    },
+    "node_modules/google-gax/node_modules/glob": {
+      "package": "glob",
+      "before": "10.5.0",
+      "after": "10.5.0",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/google-gax/node_modules/rimraf",
+          "version": "5.0.10",
+          "range": "^10.3.7",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → @google-cloud/pubsub@5.3.1 → google-gax@5.0.8 → rimraf@5.0.10 → glob@10.5.0"
+      ]
+    },
+    "node_modules/google-gax/node_modules/minimatch": {
+      "package": "minimatch",
+      "before": "9.0.9",
+      "after": "9.0.9",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/google-gax/node_modules/glob",
+          "version": "10.5.0",
+          "range": "^9.0.4",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → @google-cloud/pubsub@5.3.1 → google-gax@5.0.8 → rimraf@5.0.10 → glob@10.5.0 → minimatch@9.0.9"
+      ]
+    },
+    "node_modules/hono": {
+      "package": "hono",
+      "before": "4.13.13",
+      "after": "4.13.23",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/@hono/node-server",
+          "version": "2.1.11",
+          "range": "^4 || ^5.0.0-0",
+          "type": "peer"
+        },
+        {
+          "from": "node_modules/@modelcontextprotocol/sdk",
+          "version": "1.32.1",
+          "range": "^4.11.4",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → @modelcontextprotocol/sdk@1.32.1 → hono@4.13.23"
+      ],
+      "parentsBefore": [
+        {
+          "from": "node_modules/@hono/node-server",
+          "version": "2.1.5",
+          "range": "^4 || ^5.0.0-0",
+          "type": "peer"
+        },
+        {
+          "from": "node_modules/@modelcontextprotocol/sdk",
+          "version": "1.32.1",
+          "range": "^4.11.4",
+          "type": "prod"
+        }
+      ],
+      "rootPathsBefore": [
+        "firebase-tools@15.34.0 → @modelcontextprotocol/sdk@1.32.1 → hono@4.13.13"
+      ]
+    },
+    "node_modules/minimatch": {
+      "package": "minimatch",
+      "before": "10.2.5",
+      "after": "10.2.5",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/@eslint/config-array",
+          "version": "0.23.5",
+          "range": "^10.2.4",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/@typescript-eslint/typescript-estree",
+          "version": "8.72.0",
+          "range": "^10.2.2",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/eslint",
+          "version": "10.4.0",
+          "range": "^10.2.4",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/glob",
+          "version": "13.0.7",
+          "range": "^10.2.2",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "@capacitor/cli@8.5.3 → rimraf@6.1.3 → glob@13.0.7 → minimatch@10.2.5",
+        "@eslint/js@10.0.1 → eslint@10.4.0 → minimatch@10.2.5",
+        "eslint-plugin-react-hooks@7.1.1 → eslint@10.4.0 → minimatch@10.2.5",
+        "eslint-plugin-react-refresh@0.5.2 → eslint@10.4.0 → minimatch@10.2.5",
+        "eslint@10.4.0 → minimatch@10.2.5",
+        "typescript-eslint@8.72.0 → eslint@10.4.0 → minimatch@10.2.5"
+      ],
+      "parentsBefore": [
+        {
+          "from": "node_modules/@eslint/config-array",
+          "version": "0.23.5",
+          "range": "^10.2.4",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/@typescript-eslint/typescript-estree",
+          "version": "8.72.0",
+          "range": "^10.2.2",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/eslint",
+          "version": "10.4.0",
+          "range": "^10.2.4",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/glob",
+          "version": "13.0.6",
+          "range": "^10.2.2",
+          "type": "prod"
+        }
+      ],
+      "rootPathsBefore": [
+        "@capacitor/cli@8.5.3 → rimraf@6.1.3 → glob@13.0.6 → minimatch@10.2.5",
+        "@eslint/js@10.0.1 → eslint@10.4.0 → minimatch@10.2.5",
+        "eslint-plugin-react-hooks@7.1.1 → eslint@10.4.0 → minimatch@10.2.5",
+        "eslint-plugin-react-refresh@0.5.2 → eslint@10.4.0 → minimatch@10.2.5",
+        "eslint@10.4.0 → minimatch@10.2.5",
+        "typescript-eslint@8.72.0 → eslint@10.4.0 → minimatch@10.2.5"
+      ]
+    },
+    "node_modules/readdir-glob/node_modules/minimatch": {
+      "package": "minimatch",
+      "before": "5.1.9",
+      "after": "5.1.9",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/readdir-glob",
+          "version": "1.1.3",
+          "range": "^5.1.0",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → archiver@7.0.1 → readdir-glob@1.1.3 → minimatch@5.1.9"
+      ]
+    },
+    "node_modules/superstatic/node_modules/minimatch": {
+      "package": "minimatch",
+      "before": "6.2.3",
+      "after": "6.2.3",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/superstatic",
+          "version": "10.0.0",
+          "range": "^6.1.6",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → superstatic@10.0.0 → minimatch@6.2.3"
+      ]
+    },
+    "node_modules/tar": {
+      "package": "tar",
+      "before": "7.5.22",
+      "after": "7.5.24",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/@capacitor/cli",
+          "version": "8.5.3",
+          "range": "^7.5.3",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/firebase-tools",
+          "version": "15.34.0",
+          "range": "^7.5.21",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/node-gyp",
+          "version": "13.1.0",
+          "range": "^7.5.7",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "@capacitor/cli@8.5.3 → tar@7.5.24",
+        "firebase-tools@15.34.0 → tar@7.5.24"
+      ],
+      "rootPathsBefore": [
+        "@capacitor/cli@8.5.3 → tar@7.5.22",
+        "firebase-tools@15.34.0 → tar@7.5.22"
+      ]
+    },
+    "node_modules/uuid": {
+      "package": "uuid",
+      "before": "9.0.1",
+      "after": "9.0.1",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/gaxios",
+          "version": "6.7.1",
+          "range": "^9.0.1",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → gaxios@6.7.1 → uuid@9.0.1"
+      ]
+    },
+    "node_modules/ws": {
+      "package": "ws",
+      "before": "8.22.0",
+      "after": "8.23.1",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/firebase-tools",
+          "version": "15.34.0",
+          "range": "^8.21.1",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/jsdom",
+          "version": "27.4.0",
+          "range": "^8.18.3",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "firebase-tools@15.34.0 → ws@8.23.1",
+        "jsdom@27.4.0 → ws@8.23.1",
+        "vitest@5.1.2 → jsdom@27.4.0 → ws@8.23.1"
+      ],
+      "rootPathsBefore": [
+        "firebase-tools@15.34.0 → ws@8.22.0",
+        "jsdom@27.4.0 → ws@8.22.0",
+        "vitest@5.0.5 → jsdom@27.4.0 → ws@8.22.0"
+      ]
+    },
+    "node_modules/xcode/node_modules/uuid": {
+      "package": "uuid",
+      "before": "7.0.3",
+      "after": "7.0.3",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/xcode",
+          "version": "3.0.1",
+          "range": "^7.0.3",
+          "type": "prod"
+        }
+      ],
+      "rootPaths": [
+        "@capacitor/cli@8.5.3 → xcode@3.0.1 → uuid@7.0.3"
+      ]
+    },
+    "node_modules/zod": {
+      "package": "zod",
+      "before": "4.4.3",
+      "after": "4.6.7",
+      "lockDev": true,
+      "parents": [
+        {
+          "from": "node_modules/@modelcontextprotocol/sdk",
+          "version": "1.32.1",
+          "range": "^3.25 || ^4.0",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/eslint-plugin-react-hooks",
+          "version": "7.1.1",
+          "range": "^3.25.0 || ^4.0.0",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/firebase-tools",
+          "version": "15.34.0",
+          "range": "^4.0.0",
+          "type": "prod"
+        },
+        {
+          "from": "node_modules/zod-to-json-schema",
+          "version": "3.25.2",
+          "range": "^3.25.28 || ^4",
+          "type": "peer"
+        },
+        {
+          "from": "node_modules/zod-validation-error",
+          "version": "4.0.2",
+          "range": "^3.25.0 || ^4.0.0",
+          "type": "peer"
+        }
+      ],
+      "rootPaths": [
+        "eslint-plugin-react-hooks@7.1.1 → zod@4.6.7",
+        "firebase-tools@15.34.0 → zod@4.6.7"
+      ],
+      "rootPathsBefore": [
+        "eslint-plugin-react-hooks@7.1.1 → zod@4.4.3",
+        "firebase-tools@15.34.0 → zod@4.4.3"
+      ]
+    }
+  },
+  "advisories": [
+    {
+      "ghsa": "GHSA-25mm-r35j-6hgm",
+      "cve": "CVE-2026-140252",
+      "url": "https://github.com/advisories/GHSA-25mm-r35j-6hgm",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance)",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        ">=7.5.22 <8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "sync unpack, failing entry"
+    },
+    {
+      "ghsa": "GHSA-27r3-jxmh-p828",
+      "cve": "CVE-2026-111181",
+      "url": "https://github.com/advisories/GHSA-27r3-jxmh-p828",
+      "package": "body-parser",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body",
+      "beforeAffected": [
+        "node_modules/@modelcontextprotocol/sdk/node_modules/body-parser",
+        "node_modules/body-parser"
+      ],
+      "afterAffected": [],
+      "fixedBranches": [
+        "2.4.0",
+        "1.20.9"
+      ],
+      "auditRanges": [
+        "<1.20.9",
+        ">=2.0.0 <2.4.0"
+      ],
+      "disposition": "fixed",
+      "validationAndOwnerRef": "useAndValidationByPackage.body-parser"
+    },
+    {
+      "ghsa": "GHSA-37g9-w4hg-h9qr",
+      "cve": "CVE-2026-140009",
+      "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+      "package": "ws",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "ws: Memory exhaustion DoS via unbounded automatic pong responses",
+      "beforeAffected": [
+        "node_modules/ws"
+      ],
+      "afterAffected": [],
+      "fixedBranches": [
+        "5.2.8",
+        "6.2.7",
+        "7.5.14",
+        "8.23.0"
+      ],
+      "auditRanges": [
+        ">=8.0.0 <8.23.0"
+      ],
+      "disposition": "fixed",
+      "validationAndOwnerRef": "useAndValidationByPackage.ws"
+    },
+    {
+      "ghsa": "GHSA-3g3m-2fjr-6pw4",
+      "cve": "CVE-2026-118773",
+      "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
+      "package": "glob",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+      "beforeAffected": [
+        "node_modules/archiver-utils/node_modules/glob",
+        "node_modules/exegesis/node_modules/glob",
+        "node_modules/firebase-tools/node_modules/glob",
+        "node_modules/glob",
+        "node_modules/google-gax/node_modules/glob"
+      ],
+      "afterAffected": [
+        "node_modules/archiver-utils/node_modules/glob",
+        "node_modules/exegesis/node_modules/glob",
+        "node_modules/firebase-tools/node_modules/glob",
+        "node_modules/google-gax/node_modules/glob"
+      ],
+      "fixedBranches": [
+        "14.0.2",
+        "13.0.7"
+      ],
+      "auditRanges": [
+        ">=9.0.0 <13.0.7"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.glob"
+    },
+    {
+      "ghsa": "GHSA-3gg2-335m-rxc6",
+      "cve": "CVE-2026-126359",
+      "url": "https://github.com/advisories/GHSA-3gg2-335m-rxc6",
+      "package": "hono",
+      "registrySeverity": "low",
+      "globalSeverity": "low",
+      "condition": "Hono: `css` helper does not escape a closing tag split between the template and an interpolated value, allowing HTML injection",
+      "beforeAffected": [
+        "node_modules/hono"
+      ],
+      "afterAffected": [],
+      "fixedBranches": [
+        "4.13.16"
+      ],
+      "auditRanges": [
+        ">=3.12.0 <=4.13.15"
+      ],
+      "disposition": "fixed",
+      "validationAndOwnerRef": "useAndValidationByPackage.hono"
+    },
+    {
+      "ghsa": "GHSA-3wwj-8j6r-q339",
+      "cve": "CVE-2026-140250",
+      "url": "https://github.com/advisories/GHSA-3wwj-8j6r-q339",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5)",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        ">=7.5.5 <8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "extract with chained symbolic links"
+    },
+    {
+      "ghsa": "GHSA-46wx-v44x-9hh2",
+      "cve": "CVE-2026-126355",
+      "url": "https://github.com/advisories/GHSA-46wx-v44x-9hh2",
+      "package": "hono",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "Hono: `csrf()` does not check requests sent by hyperlink auditing (`text/ping`)",
+      "beforeAffected": [
+        "node_modules/hono"
+      ],
+      "afterAffected": [],
+      "fixedBranches": [
+        "4.13.16"
+      ],
+      "auditRanges": [
+        "<4.13.16"
+      ],
+      "disposition": "fixed",
+      "validationAndOwnerRef": "useAndValidationByPackage.hono"
+    },
+    {
+      "ghsa": "GHSA-4h7h-rv7c-7m2v",
+      "cve": "CVE-2026-126356",
+      "url": "https://github.com/advisories/GHSA-4h7h-rv7c-7m2v",
+      "package": "hono",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "Hono: `validator('form')` skips validation for `multipart/form-data` requests with extra parameters",
+      "beforeAffected": [
+        "node_modules/hono"
+      ],
+      "afterAffected": [],
+      "fixedBranches": [
+        "4.13.16"
+      ],
+      "auditRanges": [
+        ">=4.5.1 <=4.13.15"
+      ],
+      "disposition": "fixed",
+      "validationAndOwnerRef": "useAndValidationByPackage.hono"
+    },
+    {
+      "ghsa": "GHSA-4m76-xfj5-7975",
+      "cve": "CVE-2026-126357",
+      "url": "https://github.com/advisories/GHSA-4m76-xfj5-7975",
+      "package": "hono",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "Hono: `mount()` and `app.mount()` can forward a path that bypasses middleware scoped inside the mount prefix",
+      "beforeAffected": [
+        "node_modules/hono"
+      ],
+      "afterAffected": [],
+      "fixedBranches": [
+        "4.13.16"
+      ],
+      "auditRanges": [
+        "<4.13.16"
+      ],
+      "disposition": "fixed",
+      "validationAndOwnerRef": "useAndValidationByPackage.hono"
+    },
+    {
+      "ghsa": "GHSA-4pf9-5fpx-xmr6",
+      "cve": "CVE-2026-140249",
+      "url": "https://github.com/advisories/GHSA-4pf9-5fpx-xmr6",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: Symlink target escapes the extraction directory through an in-archive symlink chain",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        ">=7.5.5 <8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "extract with a chain of in-archive link targets"
+    },
+    {
+      "ghsa": "GHSA-6wwr-g865-f46r",
+      "cve": "CVE-2026-140248",
+      "url": "https://github.com/advisories/GHSA-6wwr-g865-f46r",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: Nested symlink target can escape node-tar extraction root",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        ">=7.5.22 <8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "extract nested symlink targets"
+    },
+    {
+      "ghsa": "GHSA-72fp-85cc-g945",
+      "cve": "CVE-2026-140241",
+      "url": "https://github.com/advisories/GHSA-72fp-85cc-g945",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar crashes the process with an uncaught exception on a 4-byte zstd magic header when the Node runtime lacks native zstd",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        ">=7.5.22 <8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "archive detection on Node builds without native zstd"
+    },
+    {
+      "ghsa": "GHSA-7c32-79xj-j3jp",
+      "cve": "CVE-2026-140240",
+      "url": "https://github.com/advisories/GHSA-7c32-79xj-j3jp",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.2"
+      ],
+      "auditRanges": [
+        "<8.0.2"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "async unpack, path-reservation storage and scheduling"
+    },
+    {
+      "ghsa": "GHSA-8988-4f7v-96qf",
+      "cve": "CVE-2026-54285",
+      "url": "https://github.com/advisories/GHSA-8988-4f7v-96qf",
+      "package": "@opentelemetry/core",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "OpenTelemetry Core: Unbounded memory allocation in W3C Baggage propagation",
+      "beforeAffected": [
+        "node_modules/@opentelemetry/core"
+      ],
+      "afterAffected": [
+        "node_modules/@opentelemetry/core"
+      ],
+      "fixedBranches": [
+        "2.8.0"
+      ],
+      "auditRanges": [
+        "<2.8.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.@opentelemetry/core"
+    },
+    {
+      "ghsa": "GHSA-98v3-7xjr-fg83",
+      "cve": "CVE-2026-140251",
+      "url": "https://github.com/advisories/GHSA-98v3-7xjr-fg83",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar async extraction deadlocks permanently when an entry's linkpath is a hierarchical relative of its own path",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        ">=7.5.22 <8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "async extraction, overlapping path and linkpath"
+    },
+    {
+      "ghsa": "GHSA-c859-jr93-m5j4",
+      "cve": "CVE-2026-140006",
+      "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+      "package": "minimatch",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "minimatch: minimatch.escape() output matches more or less than the literal input",
+      "beforeAffected": [
+        "node_modules/archiver-utils/node_modules/minimatch",
+        "node_modules/exegesis/node_modules/minimatch",
+        "node_modules/firebase-tools/node_modules/glob/node_modules/minimatch",
+        "node_modules/google-gax/node_modules/minimatch",
+        "node_modules/minimatch"
+      ],
+      "afterAffected": [
+        "node_modules/archiver-utils/node_modules/minimatch",
+        "node_modules/exegesis/node_modules/minimatch",
+        "node_modules/firebase-tools/node_modules/glob/node_modules/minimatch",
+        "node_modules/google-gax/node_modules/minimatch",
+        "node_modules/minimatch"
+      ],
+      "fixedBranches": [
+        "11.0.8"
+      ],
+      "auditRanges": [
+        ">=7.4.0 <=11.0.7"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.minimatch"
+    },
+    {
+      "ghsa": "GHSA-ffhw-4r4q-5cwv",
+      "cve": "CVE-2026-140239",
+      "url": "https://github.com/advisories/GHSA-ffhw-4r4q-5cwv",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        "<8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "PAX global extended header and linkpath interpretation"
+    },
+    {
+      "ghsa": "GHSA-g3hv-75wg-m249",
+      "cve": "CVE-2026-118764",
+      "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+      "package": "minimatch",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "minimatch has potential denial of service via globparts amplification",
+      "beforeAffected": [
+        "node_modules/archiver-utils/node_modules/minimatch",
+        "node_modules/exegesis/node_modules/minimatch",
+        "node_modules/firebase-tools/node_modules/glob/node_modules/minimatch",
+        "node_modules/google-gax/node_modules/minimatch",
+        "node_modules/minimatch"
+      ],
+      "afterAffected": [
+        "node_modules/archiver-utils/node_modules/minimatch",
+        "node_modules/exegesis/node_modules/minimatch",
+        "node_modules/firebase-tools/node_modules/glob/node_modules/minimatch",
+        "node_modules/google-gax/node_modules/minimatch",
+        "node_modules/minimatch"
+      ],
+      "fixedBranches": [
+        "11.0.1"
+      ],
+      "auditRanges": [
+        ">=7.0.0 <11.0.1"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.minimatch"
+    },
+    {
+      "ghsa": "GHSA-ghv9-86vm-4v8m",
+      "cve": "CVE-2026-137199",
+      "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+      "package": "cross-spawn",
+      "registrySeverity": "critical",
+      "globalSeverity": "critical",
+      "condition": "cross-spawn: Command injection on Windows when spawning batch files",
+      "beforeAffected": [
+        "node_modules/cross-spawn"
+      ],
+      "afterAffected": [],
+      "fixedBranches": [
+        "7.1.0",
+        "6.0.7"
+      ],
+      "auditRanges": [
+        ">=7.0.0 <7.1.0"
+      ],
+      "disposition": "fixed",
+      "maintainerSeverity": "high",
+      "validationAndOwnerRef": "useAndValidationByPackage.cross-spawn"
+    },
+    {
+      "ghsa": "GHSA-gvrf-jx37-rjv5",
+      "cve": "CVE-2026-140247",
+      "url": "https://github.com/advisories/GHSA-gvrf-jx37-rjv5",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: Symlink linkpath escape check is lexical: '..' after an in-archive symlink creates symlinks outside the extraction directory",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        "<8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "lexical linkpath containment when extracting linked paths"
+    },
+    {
+      "ghsa": "GHSA-h7mg-cq63-vhpq",
+      "cve": "CVE-2026-126358",
+      "url": "https://github.com/advisories/GHSA-h7mg-cq63-vhpq",
+      "package": "hono",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "Hono: RegExpRouter skips wildcard middleware for some route sets and for paths with an encoded line terminator",
+      "beforeAffected": [
+        "node_modules/hono"
+      ],
+      "afterAffected": [],
+      "fixedBranches": [
+        "4.13.16"
+      ],
+      "auditRanges": [
+        ">=4.1.4 <=4.13.15"
+      ],
+      "disposition": "fixed",
+      "validationAndOwnerRef": "useAndValidationByPackage.hono"
+    },
+    {
+      "ghsa": "GHSA-hqgx-p3r3-2cfg",
+      "cve": "CVE-2026-140246",
+      "url": "https://github.com/advisories/GHSA-hqgx-p3r3-2cfg",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differential",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        "<8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "non-Windows linkpath separator handling"
+    },
+    {
+      "ghsa": "GHSA-jmj2-9c5q-vw73",
+      "cve": "CVE-2026-140245",
+      "url": "https://github.com/advisories/GHSA-jmj2-9c5q-vw73",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: Symlink linkpath containment bypass via entry paths ending in '/.'",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        ">=7.5.5 <8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "symlink extraction with dot-terminated path"
+    },
+    {
+      "ghsa": "GHSA-jpvv-r467-5p4w",
+      "cve": "CVE-2026-126210",
+      "url": "https://github.com/advisories/GHSA-jpvv-r467-5p4w",
+      "package": "@hono/node-server",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "@hono/node-server: Backslash in the request path is parsed as a path separator, bypassing path-based access control at a reverse proxy",
+      "beforeAffected": [
+        "node_modules/@hono/node-server"
+      ],
+      "afterAffected": [],
+      "fixedBranches": [
+        "2.1.6",
+        "1.19.18"
+      ],
+      "auditRanges": [
+        ">=2.0.0 <2.1.6"
+      ],
+      "disposition": "fixed",
+      "validationAndOwnerRef": "useAndValidationByPackage.@hono/node-server"
+    },
+    {
+      "ghsa": "GHSA-mhqm-9wj8-w7r4",
+      "cve": "CVE-2026-140244",
+      "url": "https://github.com/advisories/GHSA-mhqm-9wj8-w7r4",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: Symlink containment bypass via nested symlink + '..' (lexical linkpath check)",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        "<8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "extract nested relative links"
+    },
+    {
+      "ghsa": "GHSA-mpg7-vg3p-wc3m",
+      "cve": "CVE-2026-140238",
+      "url": "https://github.com/advisories/GHSA-mpg7-vg3p-wc3m",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows)",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        "<8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "PAX header parsing; upstream calls out Windows npm postinstall consequence"
+    },
+    {
+      "ghsa": "GHSA-mrhx-c7xc-m3w5",
+      "cve": "CVE-2023-54404",
+      "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+      "package": "zod",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "Zod can exhaust memory while validating oversized constrained collections",
+      "beforeAffected": [
+        "node_modules/zod"
+      ],
+      "afterAffected": [],
+      "fixedBranches": [
+        "4.6.6"
+      ],
+      "auditRanges": [
+        "<4.6.6"
+      ],
+      "disposition": "fixed",
+      "validationAndOwnerRef": "useAndValidationByPackage.zod"
+    },
+    {
+      "ghsa": "GHSA-p96f-8xj2-g85p",
+      "cve": "CVE-2026-140237",
+      "url": "https://github.com/advisories/GHSA-p96f-8xj2-g85p",
+      "package": "tar",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "node-tar: ReadEntry pending PAX size reapplication permits metadata-body file smuggling ",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        ">=7.0.0 <8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "ReadEntry consumption of metadata bytes and legacy PAX sizes"
+    },
+    {
+      "ghsa": "GHSA-ph3c-p786-j4rp",
+      "cve": "CVE-2026-140242",
+      "url": "https://github.com/advisories/GHSA-ph3c-p786-j4rp",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: Non-finite PAX size (Infinity) bypasses validation, causing extraction entry loss and an uncaught exception when re-packing",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [],
+      "fixedBranches": [
+        "7.5.24"
+      ],
+      "auditRanges": [
+        ">=7.0.0 <7.5.24"
+      ],
+      "disposition": "fixed",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "re-packing or reading invalid PAX size; fixed in 7.5.24"
+    },
+    {
+      "ghsa": "GHSA-qv2w-fc3h-pm27",
+      "cve": "CVE-2026-140236",
+      "url": "https://github.com/advisories/GHSA-qv2w-fc3h-pm27",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and related size/precedence inconsistencies",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        "<8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "GNU/PAX metadata framing and size precedence"
+    },
+    {
+      "ghsa": "GHSA-qv5m-9pm6-hqp3",
+      "cve": "CVE-2026-126343",
+      "url": "https://github.com/advisories/GHSA-qv5m-9pm6-hqp3",
+      "package": "@hono/node-server",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "@hono/node-server: Unhandled `ECONNRESET` on the socket during an asynchronous WebSocket upgrade crashes the process",
+      "beforeAffected": [
+        "node_modules/@hono/node-server"
+      ],
+      "afterAffected": [],
+      "fixedBranches": [
+        "2.1.6"
+      ],
+      "auditRanges": [
+        ">=2.0.0 <2.1.6"
+      ],
+      "disposition": "fixed",
+      "validationAndOwnerRef": "useAndValidationByPackage.@hono/node-server"
+    },
+    {
+      "ghsa": "GHSA-qxr8-q827-836c",
+      "cve": "CVE-2026-137196",
+      "url": "https://github.com/advisories/GHSA-qxr8-q827-836c",
+      "package": "glob",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern`",
+      "beforeAffected": [
+        "node_modules/glob"
+      ],
+      "afterAffected": [
+        "node_modules/glob"
+      ],
+      "fixedBranches": [
+        "14.0.6"
+      ],
+      "auditRanges": [
+        ">=13.0.5 <=14.0.5"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.glob"
+    },
+    {
+      "ghsa": "GHSA-rgjp-p5j7-w36x",
+      "cve": "CVE-2026-140235",
+      "url": "https://github.com/advisories/GHSA-rgjp-p5j7-w36x",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        ">=7.5.0 <8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "PAX metadata parsing and record length interpretation"
+    },
+    {
+      "ghsa": "GHSA-w5hq-g745-h8pq",
+      "cve": "CVE-2026-41907",
+      "url": "https://github.com/advisories/GHSA-w5hq-g745-h8pq",
+      "package": "uuid",
+      "registrySeverity": "moderate",
+      "globalSeverity": "medium",
+      "condition": "uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided",
+      "beforeAffected": [
+        "node_modules/uuid",
+        "node_modules/xcode/node_modules/uuid"
+      ],
+      "afterAffected": [
+        "node_modules/uuid",
+        "node_modules/xcode/node_modules/uuid"
+      ],
+      "fixedBranches": [
+        "12.0.1",
+        "13.0.1",
+        "11.1.1"
+      ],
+      "auditRanges": [
+        "<11.1.1"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.uuid"
+    },
+    {
+      "ghsa": "GHSA-wpwg-r92p-fjjh",
+      "cve": "CVE-2026-140234",
+      "url": "https://github.com/advisories/GHSA-wpwg-r92p-fjjh",
+      "package": "tar",
+      "registrySeverity": "high",
+      "globalSeverity": "high",
+      "condition": "node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes",
+      "beforeAffected": [
+        "node_modules/tar"
+      ],
+      "afterAffected": [
+        "node_modules/tar"
+      ],
+      "fixedBranches": [
+        "8.0.0"
+      ],
+      "auditRanges": [
+        "<8.0.0"
+      ],
+      "disposition": "open for review",
+      "validationAndOwnerRef": "useAndValidationByPackage.tar",
+      "inputCondition": "ustar, GNU or PAX filenames; async parser crashes"
+    }
+  ],
+  "bundledReview": "bundled-tools.json",
+  "scopeOfDisposition": "advisories[].beforeAffected, afterAffected and disposition describe npm-managed installations; bundled copies and their independent dispositions are recorded in bundled-tools.json.",
+  "useAndValidationByPackage": {
+    "cross-spawn": {
+      "stageAndInput": "Windows only, CLI and test/build process creation",
+      "verificationOrRecheck": "repository Gradle wrapper, Capacitor/Ionic fixture and Playwright stdio on Windows and Linux",
+      "owner": "Development-tool maintainer; Chat reviews disposition before release"
+    },
+    "tar": {
+      "stageAndInput": "Template, tool and native header archive extraction at build/install time",
+      "verificationOrRecheck": "safe local archive roundtrip and Android builds; 8.x node-gyp stream migration remains blocked",
+      "owner": "Development-tool maintainer; Chat reviews disposition before release",
+      "inputControl": "Only integrity-checked trusted upstream archives and repository-owned templates; build in disposable low-privilege directories. Untrusted archives or custom mirrors remain blocked.",
+      "recheck": "A compatible 7.x backport for all open advisories or Capacitor CLI, Firebase Tools and node-gyp consuming a supported fixed tar API; exercise archives, Gradle/native builds and Rules before release."
+    },
+    "body-parser": {
+      "stageAndInput": "Firebase/Express and SDK local HTTP parsers, all server platforms",
+      "verificationOrRecheck": "actual Express 4 and 5 loopback ordinary JSON requests",
+      "owner": "Development-tool maintainer; Chat reviews disposition before release"
+    },
+    "ws": {
+      "stageAndInput": "Firebase/jsdom, local browser and tool WebSocket endpoints on all server platforms",
+      "verificationOrRecheck": "loopback echo plus published Vite, Vitest and Playwright bundles; remaining Playwright high in bundled-tools.json",
+      "owner": "Development-tool maintainer; Chat reviews disposition before release"
+    },
+    "zod": {
+      "stageAndInput": "ESLint/Firebase/MCP collection schemas in tooling, all platforms",
+      "verificationOrRecheck": "MCP schema accepts the expected type and rejects a normal mismatched input; code is absent from eight application bundle graphs",
+      "owner": "Development-tool maintainer; Chat reviews disposition before release"
+    },
+    "hono": {
+      "stageAndInput": "MCP HTTP tool router and middleware, all server platforms",
+      "verificationOrRecheck": "local Hono route and published Playwright JS module inventory",
+      "owner": "Development-tool maintainer; Chat reviews disposition before release"
+    },
+    "@hono/node-server": {
+      "stageAndInput": "MCP Node HTTP adapter, all server platforms",
+      "verificationOrRecheck": "isolated Rules and Playwright source review; bundled HTTP adapter remains open",
+      "owner": "Development-tool maintainer; Chat reviews disposition before release"
+    },
+    "glob": {
+      "stageAndInput": "Build, lint and Firebase filesystem traversal, all platforms",
+      "verificationOrRecheck": "trusted fixed patterns; update constrained parents then retest lint, tool archives and Rules",
+      "owner": "Development-tool maintainer; Chat reviews disposition before release"
+    },
+    "minimatch": {
+      "stageAndInput": "Build/lint path matching, all platforms",
+      "verificationOrRecheck": "trusted patterns; review skip/ignore behavior after parents accept fixed branches",
+      "owner": "Development-tool maintainer; Chat reviews disposition before release"
+    },
+    "@opentelemetry/core": {
+      "stageAndInput": "Google Pub/Sub development tooling and remote trace headers, all tracing platforms",
+      "verificationOrRecheck": "loopback demo and no external propagation; check when Google tooling supports a fixed core",
+      "owner": "Development-tool maintainer; Chat reviews disposition before release"
+    },
+    "uuid": {
+      "stageAndInput": "Google auth tooling and Capacitor xcode helper, caller-supplied buffers, host tooling",
+      "verificationOrRecheck": "no external buffers in project commands; review gaxios and xcode compatibility with patched uuid",
+      "owner": "Development-tool maintainer; Chat reviews disposition before release"
+    }
+  }
+}

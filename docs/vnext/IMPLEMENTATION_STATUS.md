@@ -1,10 +1,14 @@
 # vNext 实施状态
 
-## REM-01、REM-02、REM-03 · review
+## SEC-DEV-01 · review（发行安全处置受阻）
 
-从 `main@cf96a55492d7c61966016ba695f839412ac74d22` 按派工顺序实施。REM-01 提交了确定性决策和 TS/JVM 共享向量，REM-02 提交了工作日、休息日、夜班和多静音区间的本机编辑及七日预览，REM-03 将已提交的作息与 CORE-07 求值接入 Android 闹钟、通知动作和系统恢复。三项均交 Chat 评审。当前 16 项 done、3 项 review、45 项 planned。[派工 #16](https://github.com/yjwwuwei/health-water-app/issues/16) · [八组验收与证据](REMINDER_RHYTHM_VERIFICATION.md) · [配置与执行 ADR](../adr/0004-reminder-rhythm.md)
+本轮为原 64 项功能之外的开发工具链安全维护。Windows 子进程参数、全量审计逐项处置和待评审的发行条件见[核验报告](SEC_DEV_01_VERIFICATION.md)。[派工 #18](https://github.com/yjwwuwei/health-water-app/issues/18#issuecomment-7337235028)
 
-RHY-R1 已在原 PR 追加组件修正和回归。旧版预览与保存错配已在实际挂载的组件上复现，修正后提交与确认使用同一份草稿。三项保持 review，等待 Chat 复评。[RHY-R1 红绿证据](REMINDER_RHYTHM_VERIFICATION.md#rhy-r1) · [行内意见](https://github.com/yjwwuwei/health-water-app/pull/17#discussion_r4762257558)
+## REM-01、REM-02、REM-03 · done
+
+Chat 对 `f142efdc7c038dc0fb19a17c4a3bbdeb11777d8c` 复评通过，维护者经 PR #17 合入 main，真实 merge 为 `81b7b999c92406e23f43e6c70d12e5710271cf93`。合并前 PR CI 为 10/10。合并后 main CI 46825851393 为 9/10，Web/Rules 和八个变体通过，Android 在 `core07-native-cancel-and-files` 等待“确认导入备份”对话框时超时。当前功能清单为 19 项 done、45 项 planned。[Chat 复评](https://github.com/yjwwuwei/health-water-app/pull/17#pullrequestreview-6145697715) · [合并记录](https://github.com/yjwwuwei/health-water-app/pull/17) · [合并前 PR CI](https://github.com/yjwwuwei/health-water-app/actions/runs/46816325972) · [合并后 Android 日志](https://github.com/yjwwuwei/health-water-app/actions/runs/46825851393/job/143270600680)
+
+REM-01 实施了确定性决策和 TS/JVM 共享向量，REM-02 实施了作息编辑及七日预览，REM-03 将已提交的配置与 CORE-07 求值接入 Android 闹钟、通知动作和系统恢复。RHY-R1 的预览/保存草稿一致性已复评并解决。[派工 #16](https://github.com/yjwwuwei/health-water-app/issues/16) · [八组验收与红绿证据](REMINDER_RHYTHM_VERIFICATION.md) · [配置与执行 ADR](../adr/0004-reminder-rhythm.md)
 
 ## CORE-07 · done
 
