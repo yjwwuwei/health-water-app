@@ -67,8 +67,12 @@ test('tool argument compatibility', async (t) => {
       env: { ...env, WATER_ARGV_RPC: '1' },
     })
     let received
-    const closed = new Promise((resolve) => { transport.onclose = resolve })
-    transport.onmessage = (message) => { received = message }
+    const closed = new Promise((resolve) => {
+      transport.onclose = resolve
+    })
+    transport.onmessage = (message) => {
+      received = message
+    }
     try {
       await transport.start()
       await closed
