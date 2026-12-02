@@ -1,3 +1,4 @@
+import { ReminderScopeChanged } from '../core/error'
 import { canonical, equal } from '../core/backup'
 import { localDate, shiftDate } from '../core/dates'
 import type { ProfileBinding } from '../core/drink-contract'
@@ -29,7 +30,8 @@ export async function readReminderView(
     readPlans(tx, profile),
   ])
   const binding = owner?.value as ProfileBinding | undefined
-  if (!binding || binding.ownerProfileId !== profile) throw new Error('资料已切换，请重新查看作息')
+  if (!binding) throw new Error('作息资料绑定缺失')
+  if (binding.ownerProfileId !== profile) throw new ReminderScopeChanged()
   const date = localDate(now, zone)
   const days: Record<string, DayGate> = {}
   let lastRecordAt = 0

@@ -15,7 +15,15 @@ describe('local explanation copies', () => {
     )
     const poisoned = { ...row(now), scope: 'private-profile', ml: 300, notes: 'private' }
     const invalid = { ...poisoned, reason: 'private' } as unknown as JournalRow
-    const text = diagnosticFile([poisoned, invalid], now)
+    const text = diagnosticFile(
+      [
+        poisoned,
+        invalid,
+        null as unknown as JournalRow,
+        { ...poisoned, event: ['config'] } as unknown as JournalRow,
+      ],
+      now,
+    )
     expect(JSON.parse(text)).toEqual({
       format: 'water-reminder-diagnostics',
       version: 1,

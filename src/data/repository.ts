@@ -389,8 +389,12 @@ export class Repository implements RepositoryPort {
     await tx.done
     return binding
   }
-  private async write<T>(action: (tx: Tx) => Promise<T>, affectsReminders = true): Promise<T> {
-    return withWriteFence(affectsReminders, () => this.commitWrite(action))
+  private async write<T>(
+    action: (tx: Tx) => Promise<T>,
+    affectsReminders = true,
+    checkOwner?: () => Promise<void>,
+  ): Promise<T> {
+    return withWriteFence(affectsReminders, () => this.commitWrite(action), checkOwner)
   }
   private async commitWrite<T>(action: (tx: Tx) => Promise<T>): Promise<T> {
     const tx = (await this.db).transaction(stores, 'readwrite', { durability: 'strict' })
@@ -829,51 +833,66 @@ export class Repository implements RepositoryPort {
     next: ReminderConfig,
     command?: import('../core/reminder-control').GuardReceiptInput,
   ) {
-    const changed = await this.write(async (tx) => {
-      if (next.enabled && this.localEdition && medicalHold((await readPlans(tx, 'guest')).plans, localDate()))
-        throw new Error('医嘱计划已暂停普通提醒')
-      const meta = tx.objectStore('meta')
-      const current = (await meta.get(this.bindingKey))?.value as ProfileBinding | undefined
-      if (
-        current?.ownerProfileId !== binding.ownerProfileId ||
-        current.profileGeneration !== binding.profileGeneration
-      )
-        throw new Error('资料已切换，请重新打开设置')
-      const stored = (await meta.get('reminders'))?.value as ReminderConfig | undefined
-      if (command) {
-        const identity = (await meta.get('vnext:identity'))?.value ?? 'legacy'
-        const scope = [this.bindingKey, identity, binding.ownerProfileId, binding.profileGeneration].join('/')
-        if (command.scope !== scope || !/^[a-zA-Z0-9_-]{1,100}$/.test(command.id))
-          throw new Error('资料或控制标识已变化')
-        const signature = canonical([command, expected, next])
-        const receipts = ((await meta.get('guard:receipts'))?.value ?? []) as {
-          id: string
-          signature: string
-        }[]
-        const prior = receipts.find((r) => r.id === command.id)
-        if (prior) {
-          if (prior.signature !== signature) throw new Error('防打扰命令标识重复且内容不同')
-          return false
+    const changed = await this.write(
+      async (tx) => {
+        if (
+          next.enabled &&
+          this.localEdition &&
+          medicalHold((await readPlans(tx, 'guest')).plans, localDate())
+        )
+          throw new Error('医嘱计划已暂停普通提醒')
+        const meta = tx.objectStore('meta')
+        const current = (await meta.get(this.bindingKey))?.value as ProfileBinding | undefined
+        if (
+          current?.ownerProfileId !== binding.ownerProfileId ||
+          current.profileGeneration !== binding.profileGeneration
+        )
+          throw new Error('资料已切换，请重新打开设置')
+        const stored = (await meta.get('reminders'))?.value as ReminderConfig | undefined
+        if (command) {
+          const identity = (await meta.get('vnext:identity'))?.value ?? 'legacy'
+          const scope = [this.bindingKey, identity, binding.ownerProfileId, binding.profileGeneration].join(
+            '/',
+          )
+          if (command.scope !== scope || !/^[a-zA-Z0-9_-]{1,100}$/.test(command.id))
+            throw new Error('资料或控制标识已变化')
+          const signature = canonical([command, expected, next])
+          const receipts = ((await meta.get('guard:receipts'))?.value ?? []) as {
+            id: string
+            signature: string
+          }[]
+          const prior = receipts.find((r) => r.id === command.id)
+          if (prior) {
+            if (prior.signature !== signature) throw new Error('防打扰命令标识重复且内容不同')
+            return false
+          }
+          if (!next.guard || !validGuard(next.guard)) throw new Error('防打扰配置无效')
+          await meta.put({
+            key: 'guard:receipts',
+            value: [...receipts.slice(-31), { id: command.id, signature }],
+          })
         }
-        if (!next.guard || !validGuard(next.guard)) throw new Error('防打扰配置无效')
+        if (stored?.rhythm && (!this.localEdition || !equal(stored.rhythm, next.rhythm)))
+          throw new Error('请使用新版作息设置')
+        if (expected ? !stored || !sameReminder(stored, expected) : stored !== undefined)
+          throw new Error('提醒设置已变化，请重新确认')
         await meta.put({
-          key: 'guard:receipts',
-          value: [...receipts.slice(-31), { id: command.id, signature }],
+          key: 'reminders',
+          value:
+            stored?.rhythm && next.enabled !== stored.enabled
+              ? { ...next, revision: (stored.revision ?? 0) + 1 }
+              : next,
         })
-      }
-      if (stored?.rhythm && (!this.localEdition || !equal(stored.rhythm, next.rhythm)))
-        throw new Error('请使用新版作息设置')
-      if (expected ? !stored || !sameReminder(stored, expected) : stored !== undefined)
-        throw new Error('提醒设置已变化，请重新确认')
-      await meta.put({
-        key: 'reminders',
-        value:
-          stored?.rhythm && next.enabled !== stored.enabled
-            ? { ...next, revision: (stored.revision ?? 0) + 1 }
-            : next,
-      })
-      return true
-    })
+        return true
+      },
+      true,
+      async () => {
+        const current = await this.currentBinding(binding.ownerProfileId)
+        if (current.profileGeneration !== binding.profileGeneration) throw new Error('资料已变化，请重新确认')
+        if (command && (await this.reminderView(binding.ownerProfileId)).facts.scope !== command.scope)
+          throw new Error('资料已切换，请重新打开控制中心')
+      },
+    )
     if (changed && !rhythmDevice && this.localEdition) {
       try {
         const view = await this.reminderView(binding.ownerProfileId)

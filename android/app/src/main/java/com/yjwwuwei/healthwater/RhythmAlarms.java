@@ -19,7 +19,7 @@ final class RhythmAlarms {
   }
 
   static boolean managed(Context c) {
-    return prefs(c).contains("rhythmConfig") || prefs(c).contains("controlVersion") || prefs(c).contains("controlRevision") || prefs(c).getBoolean("dirty", false);
+    return prefs(c).contains("rhythmConfig") || prefs(c).contains("controlVersion") || prefs(c).contains("controlRevision") || prefs(c).contains("pausedUntil") || prefs(c).getBoolean("dirty", false);
   }
 
   static boolean unlocked(Context c) {

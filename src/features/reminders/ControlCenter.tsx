@@ -48,7 +48,12 @@ export function ControlCenter({
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [submitted, setSubmitted] = useState<{ scope: string; id: string }>()
+  const [submitted, setSubmitted] = useState<{
+    scope: string
+    id: string
+    generation: number
+    revision: number
+  }>()
   const live = useRef(false),
     serial = useRef(0),
     submitting = useRef(false)
@@ -219,7 +224,7 @@ export function ControlCenter({
                     disabled={busy}
                     onClick={() =>
                       void run(async () => {
-                        await lockReminders(() => reconcileExecution(ledger, profile))
+                        await lockReminders(() => reconcileExecution(ledger, s.view))
                         return '已重新读取本机偏好与原生执行摘要'
                       })
                     }
@@ -243,7 +248,12 @@ export function ControlCenter({
                         generation: status!.generation!,
                       })
                       if (live.current && result.receipt === 'submitted')
-                        setSubmitted({ scope: s.view.facts.scope, id })
+                        setSubmitted({
+                          scope: s.view.facts.scope,
+                          id,
+                          generation: status!.generation!,
+                          revision: status!.control!.revision,
+                        })
                       return receiptText[result.receipt]
                     })
                   }
@@ -251,31 +261,33 @@ export function ControlCenter({
                   发送测试通知
                 </button>
                 <p>测试通知回读 · {word(d?.test)}</p>
-                {submitted?.scope === s.view.facts.scope && (
-                  <div className="control-buttons">
-                    {['我看到了', '没看到'].map((label) => (
-                      <button
-                        key={label}
-                        disabled={busy}
-                        onClick={() =>
-                          void run(async () => {
-                            await reminderPlugin.testFeedback({
-                              scope: s.view.facts.scope,
-                              generation: status!.generation!,
-                              revision: status!.control!.revision,
-                              testId: submitted.id,
-                              value: label === '我看到了' ? 'SEEN' : 'UNSEEN',
+                {submitted?.scope === s.view.facts.scope &&
+                  submitted.generation === status?.generation &&
+                  submitted.revision === status?.control?.revision && (
+                    <div className="control-buttons">
+                      {['我看到了', '没看到'].map((label) => (
+                        <button
+                          key={label}
+                          disabled={busy}
+                          onClick={() =>
+                            void run(async () => {
+                              await reminderPlugin.testFeedback({
+                                scope: s.view.facts.scope,
+                                generation: status!.generation!,
+                                revision: status!.control!.revision,
+                                testId: submitted.id,
+                                value: label === '我看到了' ? 'SEEN' : 'UNSEEN',
+                              })
+                              setSubmitted(undefined)
+                              return '本机反馈：' + label
                             })
-                            setSubmitted(undefined)
-                            return '本机反馈：' + label
-                          })
-                        }
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                          }
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
               </>
             ) : (
               <p>系统权限、渠道和后台投递需在 Android 安装版检查。网页可离线记录和预览作息。</p>

@@ -11,7 +11,7 @@ import {
   validGuard,
 } from '../../core/reminder-rhythm'
 import { DEFAULT_REMINDER, type Profile } from '../../core/types'
-import { reconcileExecution } from '../../application/reminder-execution'
+import { matchesExecution, reconcileExecution } from '../../application/reminder-execution'
 import type { ControlCommand } from '../../core/reminder-control'
 import { lockReminders } from './reminder-settings'
 import { errorMessage } from '../../core/error'
@@ -25,7 +25,7 @@ export async function readControl(profile: Profile, native: boolean) {
     const status = native ? await reminderStatus() : undefined
     const bound = !!status && status.scope === view.facts.scope
     const config = view.saved ?? (bound ? status?.config : undefined) ?? DEFAULT_REMINDER
-    const synced = !!(bound && !status?.dirty && status?.config && sameReminder(config, status.config))
+    const synced = !!(status && matchesExecution(status, view, config))
     const input = {
       now,
       zone: view.zone,
@@ -147,7 +147,7 @@ export async function saveGuard(
       if (s.status) {
         try {
           await verifyControl(s)
-          await reconcileExecution(ledger, s.view.binding.ownerProfileId)
+          await reconcileExecution(ledger, s.view)
         } catch {
           throw new Error('防打扰偏好保存失败，原生执行也待核对。' + errorMessage(error), { cause: error })
         }
@@ -156,7 +156,7 @@ export async function saveGuard(
     }
     if (!s.status) return '本机防打扰偏好已保存，网页仅供预览'
     try {
-      const actual = await reconcileExecution(ledger, s.view.binding.ownerProfileId)
+      const actual = await reconcileExecution(ledger, s.view)
       if (
         actual.config?.guard?.cooldownMinutes !== guard.cooldownMinutes ||
         actual.config?.guard?.dailyLimit !== guard.dailyLimit

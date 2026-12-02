@@ -70,6 +70,9 @@ export function recentRows(rows: JournalRow[], now: number) {
     .slice(-journalLimit)
     .filter(
       (r) =>
+        !!r &&
+        typeof r.event === 'string' &&
+        typeof r.reason === 'string' &&
         Number.isSafeInteger(r.at) &&
         r.at <= now &&
         r.at > now - journalWeek &&
