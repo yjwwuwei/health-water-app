@@ -21,6 +21,11 @@ final class ReminderControls {
     if (p.getLong("pausedUntil", 0) < 0 || p.getLong("snoozeAt", 0) < 0 ||
         p.getInt("count", 0) < 0 || p.getLong("controlRevision", 0) < 0)
       throw new IllegalStateException("控制状态损坏");
+    if (p.contains("controlVersion") && !p.contains("controlRevision"))
+      throw new IllegalStateException("控制修订缺失");
+    if (p.contains("pauseKind") && !(p.contains("pauseZone") && p.contains("pausedUntil") &&
+        java.util.Arrays.asList("hour","today","until").contains(p.getString("pauseKind", ""))))
+      throw new IllegalStateException("暂停来源缺失");
     if ("hour".equals(p.getString("pauseKind", "")) &&
         !(p.contains("pausedUntil") && p.contains("pauseElapsed") && p.contains("pauseBoot")))
       throw new IllegalStateException("时长暂停状态不完整");
@@ -54,6 +59,7 @@ final class ReminderControls {
     long until = pausedUntil(c, now);
     if (!p.contains("pausedUntil")) return;
     if (until == 0) {
+      ReminderJournal.record(c, "control", "EXPIRED", false);
       RhythmAlarms.commit(clearPause(p.edit()).putLong("controlRevision", p.getLong("controlRevision", 0) + 1)
           .putInt("controlVersion", 1));
     } else if ("hour".equals(p.getString("pauseKind", ""))) {
@@ -134,8 +140,16 @@ final class ReminderControls {
       long result = revision + 1;
       while (receipts.length() >= 32) receipts.remove(0);
       receipts.put(new JSONObject().put("id", id).put("signature", signature).put("result", result));
-      RhythmAlarms.commit(edit.putInt("controlVersion", 1).putLong("controlRevision", result)
-          .putString("controlReceipts", receipts.toString()));
+      try {
+        RhythmAlarms.commit(edit.putInt("controlVersion", 1).putLong("controlRevision", result)
+            .putString("controlReceipts", receipts.toString()));
+      } catch (IllegalStateException writeFailure) {
+        RhythmAlarms.failClosed(c);
+        throw writeFailure;
+      }
+      String reason = kind.equals("resume") ? "RESUMED" : kind.equals("snooze") ? "SNOOZE" :
+          kind.equals("cancelSnooze") ? "CANCELLED" : "PAUSED";
+      ReminderJournal.record(c, "control", reason, false);
       try {
         RhythmAlarms.withdraw(c);
         RhythmAlarms.schedule(c);

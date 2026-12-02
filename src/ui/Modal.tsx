@@ -4,10 +4,12 @@ export function Modal({
   onClose,
   children,
   returnFocus,
+  focusHeading,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
+  focusHeading?: boolean
   returnFocus?: RefObject<HTMLElement | null>
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -16,14 +18,14 @@ export function Modal({
     const d = ref.current!
     const trigger = returnFocus?.current ?? (document.activeElement as HTMLElement | null)
     d.showModal()
-    d.querySelector<HTMLElement>('input, select, textarea')?.focus()
+    d.querySelector<HTMLElement>(focusHeading ? 'h2' : 'input, select, textarea')?.focus()
     return () => {
       d.close()
       queueMicrotask(() => {
         if (trigger?.isConnected) trigger.focus()
       })
     }
-  }, [returnFocus])
+  }, [returnFocus, focusHeading])
   return (
     <dialog
       ref={ref}
@@ -38,7 +40,9 @@ export function Modal({
     >
       <section className="modal-content">
         <header className="section-heading">
-          <h2 id={titleId}>{title}</h2>
+          <h2 id={titleId} tabIndex={focusHeading ? -1 : undefined}>
+            {title}
+          </h2>
           <button className="icon-button" onClick={onClose} aria-label="关闭对话框">
             ×
           </button>

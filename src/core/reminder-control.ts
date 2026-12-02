@@ -2,6 +2,12 @@ import { localDate } from './dates'
 import { resolveWallTime } from './wall-time'
 
 export type ControlKind = 'hour' | 'today' | 'until' | 'resume' | 'snooze' | 'cancelSnooze'
+export interface GuardReceiptInput {
+  id: string
+  scope: string
+  generation: number
+  revision: number
+}
 export interface ControlCommand {
   kind: ControlKind
   id: string

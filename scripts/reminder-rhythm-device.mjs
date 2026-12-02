@@ -60,7 +60,7 @@ export async function deviceRhythm({ page, launch, serial, directory, pkg, shell
     info.stages.push('saved advanced rhythm and read system alarm')
     await button(page, '查看提醒状态与暂停').click()
     const controls = page.getByRole('dialog', { name: '提醒控制中心' })
-    await controls.getByLabel('当地日期和时刻').fill(new Date(slot - 60000).toISOString().slice(0,16))
+    await controls.getByLabel('当地日期和时刻').fill(new Date(slot - 60000).toISOString().slice(0, 16))
     await button(controls, '暂停到指定时刻').click()
     await button(controls, '确认控制').click()
     await expect(controls.getByText('原生控制已确认')).toBeVisible()
@@ -68,7 +68,11 @@ export async function deviceRhythm({ page, launch, serial, directory, pkg, shell
     assert.equal(paused.history.pausedUntil, slot - 60000)
     assert.equal(paused.enabled, true)
     await writeFile(path.join(directory, 'control-paused.png'), adb('exec-out', 'screencap', '-p'))
-    info.pause = { end: paused.history.pausedUntil, revision: paused.control.revision, count: paused.history.count }
+    info.pause = {
+      end: paused.history.pausedUntil,
+      revision: paused.control.revision,
+      count: paused.history.count,
+    }
     shell('input', 'keyevent', 'KEYCODE_HOME')
     await expect
       .poll(

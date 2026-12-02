@@ -55,6 +55,8 @@ final class RhythmRule {
   private void calendar() throws JSONException {
     if (input.has("guard")) {
       JSONObject guard = input.getJSONObject("guard");
+      if (!(guard.get("cooldownMinutes") instanceof Number) || !(guard.get("dailyLimit") instanceof Number))
+        throw new IllegalArgumentException("invalid guard type");
       double minutes = guard.getDouble("cooldownMinutes"), limit = guard.getDouble("dailyLimit");
       if (!(minutes == 30 || minutes == 60 || minutes == 120) || limit < 1 || limit > 4 || limit != Math.floor(limit))
         throw new IllegalArgumentException("invalid guard");

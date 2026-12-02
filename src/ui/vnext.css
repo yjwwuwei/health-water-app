@@ -541,48 +541,19 @@
   min-inline-size: 0;
   padding-inline: clamp(12px, 4vw, 23px);
 }
-.rhythm-presets,
-.rhythm-days,
-.rhythm-times {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-}
-.rhythm-window {
-  margin: 0.7rem 0;
-  min-width: 0;
-  padding: min(0.7rem, 12px);
-  border: 1px solid var(--line, #9baaa8);
-  border-radius: 0.75rem;
-}
-.rhythm-days label {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-  min-height: 2.75rem;
-}
-.rhythm-days input {
-  width: 1.1rem;
-  height: 1.1rem;
-}
+.rhythm-presets, .rhythm-days, .rhythm-times { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.rhythm-window { margin: .7rem 0; min-width: 0; padding: min(.7rem, 12px); border: 1px solid var(--line, #9baaa8); border-radius: .75rem; }
+.rhythm-days label { display: inline-flex; gap: .25rem; align-items: center; min-height: 2.75rem; }
+.rhythm-days input { width: 1.1rem; height: 1.1rem; }
 .rhythm-times label {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   flex: 1 1 11rem;
   min-inline-size: 0;
 }
-.rhythm-times input {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-.rhythm-preview {
-  padding-inline-start: 1.6rem;
-  overflow-wrap: anywhere;
-}
-.rhythm-preview li {
-  margin-block: 0.5rem;
-}
+.rhythm-times input { min-inline-size: 0; max-inline-size: 100%; }
+.rhythm-preview { padding-inline-start: 1.6rem; overflow-wrap: anywhere; }
+.rhythm-preview li { margin-block: .5rem; }
 
 .reminder-control {
   min-width: 0;
@@ -617,3 +588,7 @@
     margin-bottom: 0.6em;
   }
 }
+.reminder-control fieldset { min-inline-size: 0; margin: .7em 0; }
+.reminder-control label { display: grid; gap: .25em; margin-bottom: .7em; }
+.control-export pre { max-height: 14em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.control-log { max-height: 18em; overflow: auto; padding-inline-start: 1.6em; }

@@ -15,7 +15,7 @@ const labels = {
 }
 const fmt = (at: number) => new Date(at).toLocaleString('zh-CN')
 type Preview = { snapshot: ControlSnapshot; text: string } & (
-  { command: ControlCommand } | { guard: typeof defaultGuard }
+  { command: ControlCommand } | { guard: typeof defaultGuard; id: string }
 )
 
 export function ControlActions({
@@ -98,7 +98,9 @@ export function ControlActions({
           </p>
           <p>
             稍后 · {snooze > 0 ? fmt(snooze) + ' 起重新判断' : state ? '未设置' : '状态未知'}
-            {snooze > 0 && s.status?.reason && ' · ' + reasons[s.status.reason]}
+            {snooze > 0 &&
+              (s.snoozeReason || s.status?.reason) &&
+              ' · ' + reasons[(s.snoozeReason ?? s.status!.reason)!]}
           </p>
           <fieldset disabled={busy || !state || !s.synced}>
             <legend>选择操作后确认</legend>
@@ -161,6 +163,9 @@ export function ControlActions({
         <p>暂停与稍后控制可在 Android 安装版使用。</p>
       )}
       <h3>防打扰</h3>
+      {history && history.countDay === s.view.date && history.count >= guard.dailyLimit && (
+        <p>今日发送已达上限，等下一允许窗口后再提醒。</p>
+      )}
       <p>
         每次明确记水后冷却 {guard.cooldownMinutes} 分钟，每天最多 {guard.dailyLimit}{' '}
         条普通提醒。稍后也受静音与上限约束。未点通知不会被记为忽略。
@@ -204,6 +209,7 @@ export function ControlActions({
             setProblem('')
             setDraft({
               snapshot: s,
+              id: crypto.randomUUID(),
               guard: { cooldownMinutes: minutes, dailyLimit: limit },
               text: '记水后冷却 ' + minutes + ' 分钟，每天最多 ' + limit + ' 条；已用次数继续计入。',
             })
@@ -223,7 +229,7 @@ export function ControlActions({
                 const text =
                   'command' in preview
                     ? await executeControl(preview.snapshot, preview.command, active)
-                    : await saveGuard(preview.snapshot, preview.guard, active)
+                    : await saveGuard(preview.snapshot, preview.guard, preview.id, active)
                 setDraft(undefined)
                 return text
               })

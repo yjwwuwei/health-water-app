@@ -11,6 +11,7 @@ import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 import androidx.core.app.NotificationCompat;
 import com.getcapacitor.JSObject;
+import org.json.*;
 
 /** Only the explicit test and production posting paths may create the production channel. */
 final class NotificationDiagnostics {
@@ -75,27 +76,75 @@ final class NotificationDiagnostics {
     c.startActivity(intent);
   }
 
-  // Serialized with profile changes, notification commands and safety-state transitions.
-  static String postTest(Context c, String scope, long generation) {
+  static void feedback(Context c, JSONObject command) throws JSONException {
     synchronized (RhythmAlarms.class) {
       SharedPreferences p = ReminderReceiver.prefs(c);
+      String value = command.getString("value");
+      if (!p.getString("rhythmScope","").equals(command.getString("scope")) ||
+          p.getLong("generation",0) != command.getLong("generation") ||
+          p.getLong("controlRevision",0) != command.getLong("revision") ||
+          !command.getString("testId").equals(p.getString("lastTestId","")) ||
+          !(value.equals("SEEN") || value.equals("UNSEEN"))) throw new IllegalArgumentException("反馈已失效");
+      if (p.contains("testFeedback")) {
+        if (!value.equals(p.getString("testFeedback",""))) throw new IllegalArgumentException("反馈已记录");
+        return;
+      }
+      RhythmAlarms.commit(p.edit().putString("testFeedback",value));
+      ReminderJournal.record(c, "feedback", value, false);
+    }
+  }
+
+  // Serialized with profile changes, notification commands and safety-state transitions.
+  static String postTest(Context c, JSONObject command) throws JSONException {
+    synchronized (RhythmAlarms.class) {
+      SharedPreferences p = ReminderReceiver.prefs(c);
+      String id = command.getString("id"), scope = command.getString("scope");
+      long generation = command.getLong("generation"), revision = command.getLong("revision");
+      if (!id.matches("[A-Za-z0-9_-]{1,100}")) throw new IllegalArgumentException("测试标识无效");
       if (scope.isEmpty() || !scope.equals(p.getString("rhythmScope", "")) ||
           generation != p.getLong("generation", 0) || p.getBoolean("dirty", false))
         throw new IllegalStateException("资料或代际已变化，请刷新");
-      if (!RhythmAlarms.permission(c)) return "permission";
-      if (!ReminderReceiver.allowed(c)) return "blocked";
+      JSONArray receipts = new JSONArray(p.getString("controlReceipts", "[]"));
+      String signature = new JSONArray().put("test").put(generation).put(revision).toString();
+      for (int i = 0; i < receipts.length(); i++) {
+        JSONObject old = receipts.getJSONObject(i);
+        if (!id.equals(old.getString("id"))) continue;
+        if (!signature.equals(old.getString("signature"))) throw new IllegalArgumentException("测试标识内容冲突");
+        return old.getString("result");
+      }
+      if (revision != p.getLong("controlRevision", 0)) throw new IllegalStateException("控制已变化，请刷新");
+      String result = !RhythmAlarms.permission(c) ? "permission" : !ReminderReceiver.allowed(c) ? "blocked" : "unknown";
       long now = System.currentTimeMillis(), elapsed = SystemClock.elapsedRealtime();
       int boot = Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, -1);
-      if (p.contains("testWall") && (boot >= 0 && p.getInt("testBoot", -2) == boot
+      if (result.equals("unknown") && p.contains("testWall") && (boot >= 0 && p.getInt("testBoot", -2) == boot
           ? elapsed - p.getLong("testElapsed", elapsed) : now - p.getLong("testWall", now)) < TEST_COOLDOWN)
-        return "cooldown";
+        result = "cooldown";
+      while (receipts.length() >= 32) receipts.remove(0);
+      JSONObject item = new JSONObject().put("id", id).put("signature", signature).put("result", result);
+      receipts.put(item);
+      SharedPreferences.Editor reserve = p.edit();
+      if ("unknown".equals(result)) reserve.putLong("testWall", now).putLong("testElapsed", elapsed).putInt("testBoot", boot);
+      RhythmAlarms.commit(reserve.putString("controlReceipts", receipts.toString()));
+      if (!"unknown".equals(result)) {
+        ReminderJournal.record(c, "test", result.equals("permission") ? "PERMISSION" :
+            result.equals("blocked") ? "CHANNEL" : "COOLDOWN", false);
+        return result;
+      }
       ensureProductionChannel(c);
-      if (!ReminderReceiver.allowed(c)) return "blocked";
-      RhythmAlarms.commit(p.edit().putLong("testWall", now).putLong("testElapsed", elapsed).putInt("testBoot", boot));
+      if (!ReminderReceiver.allowed(c)) {
+        item.put("result","blocked");
+        RhythmAlarms.commit(p.edit().putString("controlReceipts",receipts.toString()));
+        ReminderJournal.record(c, "test", "CHANNEL", false);
+        return "blocked";
+      }
       c.getSystemService(NotificationManager.class).notify(TEST_ID,
           new NotificationCompat.Builder(c, ReminderReceiver.CHANNEL)
               .setSmallIcon(R.drawable.ic_water_notification).setContentTitle("提醒通道测试")
               .setContentText("这是一条由你主动发送的测试通知。").setAutoCancel(true).build());
+      item.put("result","submitted");
+      RhythmAlarms.commit(p.edit().putString("controlReceipts",receipts.toString()).putString("lastTestId",id)
+          .remove("testFeedback"));
+      ReminderJournal.record(c, "test", "SUBMITTED", true);
       return "submitted";
     }
   }

@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { _android } from 'playwright'
 import { expect } from '@playwright/test'
+import { deviceControl } from './reminder-control-device.mjs'
 import { androidPlans } from './core07-android-plans.mjs'
 import { androidWindowHierarchy } from './android-window-hierarchy.mjs'
 
@@ -229,6 +230,21 @@ try {
       tombstones: result.entities.filter((e) => e.deleted).length,
     }
   }
+  if (mode === 'target-plans' && process.env.GITHUB_ACTIONS === 'true')
+    await deviceControl({
+      serial,
+      start,
+      shell,
+      adb,
+      pkg,
+      directory,
+      systemNode,
+      tap,
+      downloads,
+      stage,
+      report,
+      sha,
+    })
   delete report.lastPicker
   report.status = 'PASS'
 } catch (error) {

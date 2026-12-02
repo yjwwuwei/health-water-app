@@ -2,16 +2,32 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { Profile, ReminderConfig } from '../core/types'
 import type { RhythmBridge } from './rhythm'
 interface ReminderPlugin {
+  addListener(
+    name: 'settingsReturned',
+    listener: () => void,
+  ): Promise<import('@capacitor/core').PluginListenerHandle>
   configure(
     options: ReminderConfig & { profile: Profile; goalMetDay: string },
   ): Promise<{ permission: string }>
   requestPermissions(): Promise<{ notifications: string }>
+  journal(
+    options: import('../core/reminder-journal').JournalRequest,
+  ): Promise<import('../core/reminder-journal').JournalView>
   control(options: import('../core/reminder-control').ControlCommand): Promise<{ revision: number }>
   openSettings(options: { target: 'app' | 'channel' }): Promise<void>
-  testNotification(options: {
+  testFeedback(options: {
     scope: string
     generation: number
-  }): Promise<{ receipt: 'submitted' | 'permission' | 'blocked' | 'cooldown' }>
+    revision: number
+    testId: string
+    value: 'SEEN' | 'UNSEEN'
+  }): Promise<void>
+  testNotification(options: {
+    id: string
+    revision: number
+    scope: string
+    generation: number
+  }): Promise<{ receipt: 'submitted' | 'permission' | 'blocked' | 'cooldown' | 'unknown' }>
   status(): Promise<NativeReminderStatus>
 }
 export interface NativeReminderStatus {

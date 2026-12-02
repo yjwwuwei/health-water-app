@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { JournalPanel } from './JournalPanel'
+import { reconcileExecution } from '../../application/reminder-execution'
+import { lockReminders } from './reminder-settings'
 import { ControlActions } from './ControlActions'
 import { ledger } from '../../app/services'
 import { errorMessage } from '../../core/error'
@@ -24,6 +27,7 @@ const word = (key?: keyof typeof words) => words[key ?? 'unknown']
 export const localInstant = (at?: number | null) => (at ? new Date(at).toLocaleString('zh-CN') : '无')
 const receiptText = {
   submitted: '测试通知已提交系统',
+  unknown: '测试提交结果未知，可查看系统活动回读',
   permission: '请先申请系统通知权限',
   blocked: '应用通知或渠道已关闭，请检查系统设置',
   cooldown: '一分钟内已测试过，请稍后再试',
@@ -42,7 +46,7 @@ export function ControlCenter({
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [submitted, setSubmitted] = useState<string>()
+  const [submitted, setSubmitted] = useState<{ scope: string; id: string }>()
   const live = useRef(false),
     serial = useRef(0),
     submitting = useRef(false)
@@ -66,6 +70,9 @@ export function ControlCenter({
     const foreground = () => {
       if (document.visibilityState === 'visible') void refresh()
     }
+    const systemReturn = native
+      ? reminderPlugin.addListener('settingsReturned', () => void refresh()).catch(() => undefined)
+      : undefined
     queueMicrotask(foreground)
     window.addEventListener('water-reminder-synced', foreground)
     const unsubscribe = ledger.subscribe(foreground)
@@ -73,12 +80,19 @@ export function ControlCenter({
     document.addEventListener('visibilitychange', foreground)
     return () => {
       live.current = false
+      void systemReturn?.then((listener) => listener?.remove())
       window.removeEventListener('water-reminder-synced', foreground)
       unsubscribe()
       window.removeEventListener('focus', foreground)
       document.removeEventListener('visibilitychange', foreground)
     }
-  }, [refresh])
+  }, [refresh, native])
+  useEffect(() => {
+    const at = snapshot?.status?.history?.pausedUntil
+    if (!at || !snapshot || at <= snapshot.now) return
+    const timer = window.setTimeout(() => void refresh(), Math.min(at - Date.now() + 50, 86400000))
+    return () => clearTimeout(timer)
+  }, [snapshot, refresh])
   async function run(work: (s: ControlSnapshot) => Promise<string>) {
     if (submitting.current || !snapshot) return
     submitting.current = true
@@ -104,7 +118,7 @@ export function ControlCenter({
     d = s?.status?.diagnostics
   const status = s?.bound ? s.status : undefined
   return (
-    <Modal title="提醒控制中心" onClose={close}>
+    <Modal title="提醒控制中心" onClose={close} focusHeading>
       <div className="reminder-control">
         <p>
           检测时间 {localInstant(d?.checkedAt ?? s?.now)}{' '}
@@ -198,19 +212,36 @@ export function ControlCenter({
                     提醒渠道设置
                   </button>
                 </div>
+                {!s.synced && (
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        await lockReminders(() => reconcileExecution(ledger, profile))
+                        return '已重新读取本机偏好与原生执行摘要'
+                      })
+                    }
+                  >
+                    重新同步已存作息
+                  </button>
+                )}
                 <h3>测试通知</h3>
                 <p>
                   使用普通提醒的渠道，每分钟最多一次。暂停和医嘱保护期间也可自愿测试，普通提醒开关及发送次数保持原值。
                 </p>
                 <button
-                  disabled={busy || !s.synced}
+                  disabled={busy || !s.synced || !status?.control}
                   onClick={() =>
                     void run(async () => {
+                      const id = crypto.randomUUID()
                       const result = await reminderPlugin.testNotification({
+                        id,
+                        revision: status!.control!.revision,
                         scope: s.view.facts.scope,
                         generation: status!.generation!,
                       })
-                      if (live.current && result.receipt === 'submitted') setSubmitted(s.view.facts.scope)
+                      if (live.current && result.receipt === 'submitted')
+                        setSubmitted({ scope: s.view.facts.scope, id })
                       return receiptText[result.receipt]
                     })
                   }
@@ -218,7 +249,7 @@ export function ControlCenter({
                   发送测试通知
                 </button>
                 <p>测试通知回读 · {word(d?.test)}</p>
-                {submitted === s.view.facts.scope && (
+                {submitted?.scope === s.view.facts.scope && (
                   <div className="control-buttons">
                     {['我看到了', '没看到'].map((label) => (
                       <button
@@ -226,6 +257,13 @@ export function ControlCenter({
                         disabled={busy}
                         onClick={() =>
                           void run(async () => {
+                            await reminderPlugin.testFeedback({
+                              scope: s.view.facts.scope,
+                              generation: status!.generation!,
+                              revision: status!.control!.revision,
+                              testId: submitted.id,
+                              value: label === '我看到了' ? 'SEEN' : 'UNSEEN',
+                            })
                             setSubmitted(undefined)
                             return '本机反馈：' + label
                           })
@@ -247,6 +285,7 @@ export function ControlCenter({
               run={run}
               active={() => live.current}
             />
+            <JournalPanel key={'log-' + s.view.facts.scope} s={s} busy={busy} run={run} />
           </>
         )}
         <p role="status" aria-live="polite">

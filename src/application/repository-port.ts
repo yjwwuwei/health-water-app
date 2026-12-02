@@ -57,6 +57,7 @@ export interface RepositoryPort extends SyncPort {
     binding: ProfileBinding,
     expected: ReminderConfig | null,
     next: ReminderConfig,
+    command?: import('../core/reminder-control').GuardReceiptInput,
   ): Promise<void>
   initialize(): Promise<void>
   subscribe(listener: () => void): () => void
@@ -97,6 +98,10 @@ export interface RepositoryPort extends SyncPort {
   historySnapshots(profile: Profile): Promise<SnapshotInfo[]>
   cups(profile: Profile): Promise<CupTemplate[]>
   saveCup(profile: Profile, cup: CupTemplate): Promise<void>
+  webJournal(
+    profile: Profile,
+    request: import('../core/reminder-journal').JournalRequest,
+  ): Promise<import('../core/reminder-journal').JournalView>
   exportFile(profile: Profile): Promise<Backup | ((LocalBackup | PlanBackup) & { sha256: string })>
   prepareBackup(binding: ProfileBinding, raw: string, policy: ImportPolicy): Promise<CheckedImport>
   commitBackup(preview: CheckedImport, raw: string): Promise<string | null>

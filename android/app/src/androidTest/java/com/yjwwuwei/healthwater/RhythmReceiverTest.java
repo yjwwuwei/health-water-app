@@ -62,16 +62,16 @@ public class RhythmReceiverTest {
   @Test public void testNotificationUsesProductionChannelWithoutChangingExecution() throws Exception {
     NotificationManager manager = context.getSystemService(NotificationManager.class);
     manager.cancel(NotificationDiagnostics.TEST_ID);
-    String scope = facts.getString("scope");
     config.put("enabled", false); facts.put("hold", true); apply();
-    long generation = prefs.getLong("generation", 0);
     prefs.edit().putLong("pausedUntil", System.currentTimeMillis() + 3600000)
         .putInt("count", 4).putLong("snoozeAt", 123).commit();
     String history = RhythmAlarms.history(context).toString();
     NotificationDiagnostics.read(context);
     assertFalse(prefs.contains("askedNotifications"));
     try {
-      assertEquals("submitted", NotificationDiagnostics.postTest(context, scope, generation));
+      JSONObject testCommand = command("first-test","test");
+      assertEquals("submitted", NotificationDiagnostics.postTest(context, testCommand));
+      assertEquals("submitted", NotificationDiagnostics.postTest(context, testCommand));
       long deadline = SystemClock.elapsedRealtime() + 5000;
       while (!"visible".equals(NotificationDiagnostics.active(context, NotificationDiagnostics.TEST_ID))
           && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(50);
@@ -80,7 +80,7 @@ public class RhythmReceiverTest {
           .filter(n -> n.getId() == NotificationDiagnostics.TEST_ID).findFirst().get();
       assertEquals(ReminderReceiver.CHANNEL, test.getNotification().getChannelId());
       assertEquals("提醒通道测试", test.getNotification().extras.getString(Notification.EXTRA_TITLE));
-      assertEquals("cooldown", NotificationDiagnostics.postTest(context, scope, generation));
+      assertEquals("cooldown", NotificationDiagnostics.postTest(context, command("second-test","test")));
       assertEquals(history, RhythmAlarms.history(context).toString());
       assertFalse(prefs.getBoolean("enabled", true)); assertFalse(RhythmAlarms.armed(context));
     } finally { manager.cancel(NotificationDiagnostics.TEST_ID); }
@@ -123,6 +123,32 @@ public class RhythmReceiverTest {
     facts.put("hold", true); config.put("enabled", false); apply();
     ReminderControls.execute(context, command("six", "resume"));
     assertFalse(prefs.getBoolean("enabled", true)); assertFalse(RhythmAlarms.armed(context));
+  }
+
+  @Test public void journalClearAndFailureCannotEraseLimitsOrCommandReceipts() throws Exception {
+    JSONObject pause = command("persistent-pause","hour").put("zone",ZoneId.systemDefault().getId());
+    long result = ReminderControls.execute(context, pause);
+    prefs.edit().putInt("count",4).putString("countDay",LocalDate.now().toString()).putString("lastId","synthetic-event").commit();
+    java.util.Map<String,?> safety = prefs.getAll();
+    JSONObject request = command("clear-log","log").put("op","read");
+    long logRevision = ReminderJournal.access(context,request).getLong("revision");
+    request.put("op","clear").put("revision",logRevision);
+    assertEquals(0,ReminderJournal.access(context,request).getJSONArray("rows").length());
+    assertEquals(safety,prefs.getAll());
+    assertEquals(result,ReminderControls.execute(context,pause));
+    JSONObject disabled = command("disable-log","log").put("op","disable").put("revision",logRevision+1);
+    ReminderJournal.access(context,disabled);
+    ReminderJournal.record(context,"fault","FAILED",false);
+    request.put("op","read");
+    assertEquals(0,ReminderJournal.access(context,request).getJSONArray("rows").length());
+    assertEquals(safety,prefs.getAll());
+    ReminderJournal.access(context,command("enable-log","log").put("op","enable").put("revision",logRevision+2));
+    context.getSharedPreferences("water-reminder-explanations-v1",Context.MODE_PRIVATE)
+        .edit().putString("entries","broken").commit();
+    ReminderControls.execute(context,command("still-works","resume"));
+    assertTrue(ReminderJournal.access(context,request).getBoolean("degraded"));
+    assertEquals(4,prefs.getInt("count",0)); assertEquals("synthetic-event",prefs.getString("lastId",""));
+    ReminderJournal.access(context,command("repair-log","log").put("op","clear").put("revision",logRevision+3));
   }
 
   private Intent fire(String id) {

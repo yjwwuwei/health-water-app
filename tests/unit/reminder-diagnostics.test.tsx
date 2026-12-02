@@ -16,7 +16,11 @@ vi.mock('../../src/platform/reminders', () => ({
   configureReminders: vi.fn(),
   reminderStatus: vi.fn(),
   requestNotifications: vi.fn(),
-  reminderPlugin: { testNotification: vi.fn(), openSettings: vi.fn() },
+  reminderPlugin: {
+    addListener: vi.fn(async () => ({ remove: vi.fn() })),
+    testNotification: vi.fn(),
+    openSettings: vi.fn(),
+  },
 }))
 const view = {
   binding: { ownerProfileId: 'guest' as const, profileGeneration: 1 },
@@ -33,6 +37,7 @@ const state: NativeReminderStatus = {
   nextAt: 0,
   scope: view.facts.scope,
   generation: 3,
+  control: { revision: 0, kind: '', zone: '', event: '' },
   fresh: true,
   history: emptyHistory,
   config: DEFAULT_REMINDER,

@@ -1,7 +1,8 @@
-import { withWriteFence } from '../platform/rhythm'
+import { recentRows, type JournalRow, type JournalRequest, type JournalView } from '../core/reminder-journal'
+import { rhythmDevice, withWriteFence } from '../platform/rhythm'
 import { LedgerIdentityError } from '../core/error'
 import { readReminderView, storeRhythm, type ReminderView } from './reminder-rhythm'
-import type { Rhythm } from '../core/reminder-rhythm'
+import { validGuard, type Rhythm } from '../core/reminder-rhythm'
 import { medicalHold, evaluate, policyOn, type PlanCommand, type PlanPreview } from '../core/plans'
 import { validatePlanBackup, type PlanBackup } from '../core/plan-backup'
 import { canonical, equal } from '../core/backup'
@@ -97,6 +98,7 @@ export class Repository implements RepositoryPort {
       throw error
     }))
   }
+  private journalDegraded = false
   private initPromise?: Promise<void>
   private listeners = new Set<() => void>()
   private channel?: BroadcastChannel
@@ -223,6 +225,70 @@ export class Repository implements RepositoryPort {
   async setting<T>(key: string, fallback: T): Promise<T> {
     return ((await (await this.db).get('meta', key))?.value as T | undefined) ?? fallback
   }
+  async webJournal(profile: Profile, request: JournalRequest, entry?: JournalRow): Promise<JournalView> {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(request.scope))
+    const ownerKey = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+    const tx = (await this.db).transaction('meta', 'readwrite')
+    const [binding, identity, saved, config] = await Promise.all([
+      tx.store.get(this.bindingKey),
+      tx.store.get('vnext:identity'),
+      tx.store.get('reminder:journal'),
+      tx.store.get('reminders'),
+    ])
+    const owner = binding?.value as ProfileBinding | undefined
+    const scope = [this.bindingKey, identity?.value ?? 'legacy', profile, owner?.profileGeneration].join('/')
+    if (!owner || owner.ownerProfileId !== profile || request.scope !== scope) throw new Error('资料已切换')
+    const previous = saved?.value as
+      (JournalView & { ownerKey: string; id?: string; signature?: string }) | undefined
+    const log: NonNullable<typeof previous> =
+      previous?.ownerKey === ownerKey
+        ? previous
+        : { ownerKey, rows: [], enabled: true, revision: 0, degraded: false }
+    const now = Date.now()
+    const rows = Array.isArray(log.rows) ? recentRows(log.rows, now) : []
+    let changed = rows.length !== log.rows?.length
+    log.rows = rows
+    if (entry && log.enabled) {
+      log.rows = recentRows([...rows, entry], now)
+      changed = true
+    }
+    if (request.op !== 'read') {
+      if (request.generation !== ((config?.value as ReminderConfig | undefined)?.revision ?? 0))
+        throw new Error('配置已变化，请重读')
+      const signature = JSON.stringify([request.op, request.revision, request.generation])
+      if (!request.id || !/^[a-zA-Z0-9_-]{1,100}$/.test(request.id)) throw new Error('日志命令标识无效')
+      if (request.id === log.id) {
+        if (signature !== log.signature) throw new Error('日志标识重复且内容不同')
+      } else {
+        if (request.revision !== log.revision) throw new Error('日志设置已变化，请重读')
+        if (request.op === 'clear') log.rows = []
+        else log.enabled = request.op === 'enable'
+        log.revision++
+        log.id = request.id
+        log.signature = signature
+        changed = true
+      }
+    }
+    if (changed) await tx.store.put({ key: 'reminder:journal', value: log })
+    await tx.done
+    if (changed) this.journalDegraded = false
+    return { rows: log.rows, enabled: log.enabled, revision: log.revision, degraded: this.journalDegraded }
+  }
+
+  private async logWebConfig(view: ReminderView, generation: number) {
+    if (rhythmDevice || !this.localEdition) return
+    // The preference transaction has already committed. This disposable copy can fail independently.
+    try {
+      await this.webJournal(
+        view.binding.ownerProfileId,
+        { scope: view.facts.scope, generation, op: 'read' },
+        { at: Date.now(), event: 'config', reason: 'SAVED', generation, sent: false },
+      )
+    } catch {
+      this.journalDegraded = true
+    }
+  }
+
   async setSetting(key: string, value: unknown) {
     const tx = (await this.db).transaction('meta', 'readwrite', { durability: 'strict' })
     await this.checkEdition(tx)
@@ -757,8 +823,13 @@ export class Repository implements RepositoryPort {
       choice.kind === 'goal' || choice.kind === 'enable',
     )
   }
-  async saveReminderSettings(binding: ProfileBinding, expected: ReminderConfig | null, next: ReminderConfig) {
-    await this.write(async (tx) => {
+  async saveReminderSettings(
+    binding: ProfileBinding,
+    expected: ReminderConfig | null,
+    next: ReminderConfig,
+    command?: import('../core/reminder-control').GuardReceiptInput,
+  ) {
+    const changed = await this.write(async (tx) => {
       if (next.enabled && this.localEdition && medicalHold((await readPlans(tx, 'guest')).plans, localDate()))
         throw new Error('医嘱计划已暂停普通提醒')
       const meta = tx.objectStore('meta')
@@ -769,6 +840,27 @@ export class Repository implements RepositoryPort {
       )
         throw new Error('资料已切换，请重新打开设置')
       const stored = (await meta.get('reminders'))?.value as ReminderConfig | undefined
+      if (command) {
+        const identity = (await meta.get('vnext:identity'))?.value ?? 'legacy'
+        const scope = [this.bindingKey, identity, binding.ownerProfileId, binding.profileGeneration].join('/')
+        if (command.scope !== scope || !/^[a-zA-Z0-9_-]{1,100}$/.test(command.id))
+          throw new Error('资料或控制标识已变化')
+        const signature = canonical([command, expected, next])
+        const receipts = ((await meta.get('guard:receipts'))?.value ?? []) as {
+          id: string
+          signature: string
+        }[]
+        const prior = receipts.find((r) => r.id === command.id)
+        if (prior) {
+          if (prior.signature !== signature) throw new Error('防打扰命令标识重复且内容不同')
+          return false
+        }
+        if (!next.guard || !validGuard(next.guard)) throw new Error('防打扰配置无效')
+        await meta.put({
+          key: 'guard:receipts',
+          value: [...receipts.slice(-31), { id: command.id, signature }],
+        })
+      }
       if (stored?.rhythm && (!this.localEdition || !equal(stored.rhythm, next.rhythm)))
         throw new Error('请使用新版作息设置')
       if (expected ? !stored || !sameReminder(stored, expected) : stored !== undefined)
@@ -780,7 +872,21 @@ export class Repository implements RepositoryPort {
             ? { ...next, revision: (stored.revision ?? 0) + 1 }
             : next,
       })
+      return true
     })
+    if (changed && !rhythmDevice && this.localEdition) {
+      try {
+        const view = await this.reminderView(binding.ownerProfileId)
+        if (
+          view.binding.profileGeneration === binding.profileGeneration &&
+          view.saved &&
+          sameReminder(view.saved, next)
+        )
+          await this.logWebConfig(view, next.revision ?? 0)
+      } catch {
+        /* Diagnostic I/O is separate from the committed preference. */
+      }
+    }
   }
   async reminderView(
     profile: Profile,
@@ -816,6 +922,7 @@ export class Repository implements RepositoryPort {
         Intl.DateTimeFormat().resolvedOptions().timeZone,
       ),
     )
+    await this.logWebConfig(view, (baseline.revision ?? 0) + 1)
   }
   async saveCup(profile: Profile, input: CupTemplate) {
     if (!this.localEdition || profile !== 'guest') throw new Error('杯型库仅在本地版可用')
