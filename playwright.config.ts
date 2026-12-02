@@ -20,6 +20,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run preview -- --host 127.0.0.1 --port 4177 --strictPort',
+    gracefulShutdown: { signal: 'SIGINT', timeout: 5000 },
     url: 'http://127.0.0.1:4177/health-water-app/',
     reuseExistingServer: !process.env.CI,
   },

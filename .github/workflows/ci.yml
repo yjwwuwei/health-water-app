@@ -23,6 +23,7 @@ jobs:
       - run: npm ci
       - run: node scripts/scan-secrets.mjs
       - run: npm audit --omit=dev --audit-level=high
+      - run: node --test scripts/test-tool-argv.mjs
       - run: npm run check
       - run: npm run test:rules
       - run: npm run assets:pose
@@ -41,6 +42,18 @@ jobs:
         with:
           name: production-browser-evidence
           path: test-results/
+  windows-argv:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node --test scripts/test-tool-argv.mjs
   build-smoke:
     runs-on: ubuntu-latest
     strategy:

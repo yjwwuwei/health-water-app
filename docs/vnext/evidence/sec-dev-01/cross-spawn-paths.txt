@@ -1,0 +1,381 @@
+before 81b7b999c92406e23f43e6c70d12e5710271cf93
+
+npm explain cross-spawn
+
+cross-spawn@7.0.6 dev
+node_modules/cross-spawn
+  cross-spawn@"^7.0.3" from @ionic/utils-subprocess@3.0.1
+  node_modules/@ionic/utils-subprocess
+    @ionic/utils-subprocess@"^3.0.1" from @capacitor/cli@8.5.3
+    node_modules/@capacitor/cli
+      dev @capacitor/cli@"8.5.3" from the root project
+  cross-spawn@"^7.0.5" from @modelcontextprotocol/sdk@1.32.1
+  node_modules/@modelcontextprotocol/sdk
+    @modelcontextprotocol/sdk@"^1.24.0" from firebase-tools@15.34.0
+    node_modules/firebase-tools
+      dev firebase-tools@"^15.8.0" from the root project
+  cross-spawn@"^7.0.1" from cross-env@7.0.3
+  node_modules/cross-env
+    cross-env@"^7.0.3" from firebase-tools@15.34.0
+    node_modules/firebase-tools
+      dev firebase-tools@"^15.8.0" from the root project
+  cross-spawn@"^7.0.6" from eslint@10.4.0
+  node_modules/eslint
+    dev eslint@"^10.3.0" from the root project
+    peer eslint@"^6.0.0 || ^7.0.0 || >=8.0.0" from @eslint-community/eslint-utils@4.9.1
+    node_modules/@eslint-community/eslint-utils
+      @eslint-community/eslint-utils@"^4.9.1" from @typescript-eslint/utils@8.72.0
+      node_modules/@typescript-eslint/utils
+        @typescript-eslint/utils@"8.72.0" from @typescript-eslint/eslint-plugin@8.72.0
+        node_modules/@typescript-eslint/eslint-plugin
+          @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+          node_modules/typescript-eslint
+            dev typescript-eslint@"8.72.0" from the root project
+        @typescript-eslint/utils@"8.72.0" from @typescript-eslint/type-utils@8.72.0
+        node_modules/@typescript-eslint/type-utils
+          @typescript-eslint/type-utils@"8.72.0" from @typescript-eslint/eslint-plugin@8.72.0
+          node_modules/@typescript-eslint/eslint-plugin
+            @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+            node_modules/typescript-eslint
+              dev typescript-eslint@"8.72.0" from the root project
+        @typescript-eslint/utils@"8.72.0" from typescript-eslint@8.72.0
+        node_modules/typescript-eslint
+          dev typescript-eslint@"8.72.0" from the root project
+      @eslint-community/eslint-utils@"^4.8.0" from eslint@10.4.0
+    peerOptional eslint@"^10.0.0" from @eslint/js@10.0.1
+    node_modules/@eslint/js
+      dev @eslint/js@"^10.0.1" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from @typescript-eslint/eslint-plugin@8.72.0
+    node_modules/@typescript-eslint/eslint-plugin
+      @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+      node_modules/typescript-eslint
+        dev typescript-eslint@"8.72.0" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from @typescript-eslint/parser@8.72.0
+    node_modules/@typescript-eslint/parser
+      peer @typescript-eslint/parser@"^8.72.0" from @typescript-eslint/eslint-plugin@8.72.0
+      node_modules/@typescript-eslint/eslint-plugin
+        @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+        node_modules/typescript-eslint
+          dev typescript-eslint@"8.72.0" from the root project
+      @typescript-eslint/parser@"8.72.0" from typescript-eslint@8.72.0
+      node_modules/typescript-eslint
+        dev typescript-eslint@"8.72.0" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from @typescript-eslint/type-utils@8.72.0
+    node_modules/@typescript-eslint/type-utils
+      @typescript-eslint/type-utils@"8.72.0" from @typescript-eslint/eslint-plugin@8.72.0
+      node_modules/@typescript-eslint/eslint-plugin
+        @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+        node_modules/typescript-eslint
+          dev typescript-eslint@"8.72.0" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from @typescript-eslint/utils@8.72.0
+    node_modules/@typescript-eslint/utils
+      @typescript-eslint/utils@"8.72.0" from @typescript-eslint/eslint-plugin@8.72.0
+      node_modules/@typescript-eslint/eslint-plugin
+        @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+        node_modules/typescript-eslint
+          dev typescript-eslint@"8.72.0" from the root project
+      @typescript-eslint/utils@"8.72.0" from @typescript-eslint/type-utils@8.72.0
+      node_modules/@typescript-eslint/type-utils
+        @typescript-eslint/type-utils@"8.72.0" from @typescript-eslint/eslint-plugin@8.72.0
+        node_modules/@typescript-eslint/eslint-plugin
+          @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+          node_modules/typescript-eslint
+            dev typescript-eslint@"8.72.0" from the root project
+      @typescript-eslint/utils@"8.72.0" from typescript-eslint@8.72.0
+      node_modules/typescript-eslint
+        dev typescript-eslint@"8.72.0" from the root project
+    peer eslint@"^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0 || ^9.0.0 || ^10.0.0" from eslint-plugin-react-hooks@7.1.1
+    node_modules/eslint-plugin-react-hooks
+      dev eslint-plugin-react-hooks@"^7.1.1" from the root project
+    peer eslint@"^9 || ^10" from eslint-plugin-react-refresh@0.5.2
+    node_modules/eslint-plugin-react-refresh
+      dev eslint-plugin-react-refresh@"^0.5.2" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from typescript-eslint@8.72.0
+    node_modules/typescript-eslint
+      dev typescript-eslint@"8.72.0" from the root project
+  cross-spawn@"^7.0.5" from firebase-tools@15.34.0
+  node_modules/firebase-tools
+    dev firebase-tools@"^15.8.0" from the root project
+  cross-spawn@"^7.0.6" from foreground-child@3.3.1
+  node_modules/foreground-child
+    foreground-child@"^3.1.0" from glob@10.5.0
+    node_modules/archiver-utils/node_modules/glob
+      glob@"^10.0.0" from archiver-utils@5.0.2
+      node_modules/archiver-utils
+        archiver-utils@"^5.0.2" from archiver@7.0.1
+        node_modules/archiver
+          archiver@"^7.0.0" from firebase-tools@15.34.0
+          node_modules/firebase-tools
+            dev firebase-tools@"^15.8.0" from the root project
+        archiver-utils@"^5.0.0" from zip-stream@6.0.1
+        node_modules/zip-stream
+          zip-stream@"^6.0.1" from archiver@7.0.1
+          node_modules/archiver
+            archiver@"^7.0.0" from firebase-tools@15.34.0
+            node_modules/firebase-tools
+              dev firebase-tools@"^15.8.0" from the root project
+    foreground-child@"^3.1.0" from glob@10.5.0
+    node_modules/exegesis/node_modules/glob
+      glob@"^10.3.10" from exegesis@4.3.0
+      node_modules/exegesis
+        exegesis@"^4.1.0" from exegesis-express@4.0.0
+        node_modules/exegesis-express
+          exegesis-express@"^4.0.0" from firebase-tools@15.34.0
+          node_modules/firebase-tools
+            dev firebase-tools@"^15.8.0" from the root project
+        exegesis@"^4.2.0" from firebase-tools@15.34.0
+        node_modules/firebase-tools
+          dev firebase-tools@"^15.8.0" from the root project
+    foreground-child@"^3.1.0" from glob@10.5.0
+    node_modules/firebase-tools/node_modules/glob
+      glob@"^10.5.0" from firebase-tools@15.34.0
+      node_modules/firebase-tools
+        dev firebase-tools@"^15.8.0" from the root project
+    foreground-child@"^3.1.0" from glob@10.5.0
+    node_modules/google-gax/node_modules/glob
+      glob@"^10.3.7" from rimraf@5.0.10
+      node_modules/google-gax/node_modules/rimraf
+        rimraf@"^5.0.1" from google-gax@5.0.8
+        node_modules/google-gax
+          google-gax@"^5.0.5" from @google-cloud/pubsub@5.3.1
+          node_modules/@google-cloud/pubsub
+            @google-cloud/pubsub@"^5.2.0" from firebase-tools@15.34.0
+            node_modules/firebase-tools
+              dev firebase-tools@"^15.8.0" from the root project
+          google-gax@"^5.0.0" from @google-cloud/sql@0.25.0
+          node_modules/@google-cloud/sql
+            @google-cloud/sql@"^0.25.0" from @google-cloud/cloud-sql-connector@1.12.1
+            node_modules/@google-cloud/cloud-sql-connector
+              @google-cloud/cloud-sql-connector@"^1.3.3" from firebase-tools@15.34.0
+              node_modules/firebase-tools
+                dev firebase-tools@"^15.8.0" from the root project
+        rimraf@"^5.0.1" from gaxios@7.1.3
+        node_modules/google-gax/node_modules/gcp-metadata/node_modules/gaxios
+          gaxios@"7.1.3" from gcp-metadata@8.1.4
+          node_modules/google-gax/node_modules/gcp-metadata
+            gcp-metadata@"^8.0.0" from google-auth-library@10.5.0
+            node_modules/google-gax/node_modules/google-auth-library
+              google-auth-library@"10.5.0" from google-gax@5.0.8
+              node_modules/google-gax
+                google-gax@"^5.0.5" from @google-cloud/pubsub@5.3.1
+                node_modules/@google-cloud/pubsub
+                  @google-cloud/pubsub@"^5.2.0" from firebase-tools@15.34.0
+                  node_modules/firebase-tools
+                    dev firebase-tools@"^15.8.0" from the root project
+                google-gax@"^5.0.0" from @google-cloud/sql@0.25.0
+                node_modules/@google-cloud/sql
+                  @google-cloud/sql@"^0.25.0" from @google-cloud/cloud-sql-connector@1.12.1
+                  node_modules/@google-cloud/cloud-sql-connector
+                    @google-cloud/cloud-sql-connector@"^1.3.3" from firebase-tools@15.34.0
+                    node_modules/firebase-tools
+                      dev firebase-tools@"^15.8.0" from the root project
+
+npm ls cross-spawn --all
+
+health-water-app@3.0.0 <repository>
+├─┬ @capacitor/cli@8.5.3
+│ └─┬ @ionic/utils-subprocess@3.0.1
+│   └── cross-spawn@7.0.6 deduped
+├─┬ eslint@10.4.0
+│ └── cross-spawn@7.0.6
+└─┬ firebase-tools@15.34.0
+  ├─┬ @modelcontextprotocol/sdk@1.32.1
+  │ └── cross-spawn@7.0.6 deduped
+  ├─┬ cross-env@7.0.3
+  │ └── cross-spawn@7.0.6 deduped
+  ├── cross-spawn@7.0.6 deduped
+  └─┬ glob@10.5.0
+    └─┬ foreground-child@3.3.1
+      └── cross-spawn@7.0.6 deduped
+
+after 771c8abd85c15e0106beb22c168c839d6c2aee31
+
+npm explain cross-spawn
+
+cross-spawn@7.1.2 dev
+node_modules/cross-spawn
+  dev cross-spawn@"7.1.2" from the root project
+  cross-spawn@"^7.0.1" from cross-env@7.0.3
+  node_modules/cross-env
+    cross-env@"^7.0.3" from firebase-tools@15.34.0
+    node_modules/firebase-tools
+      dev firebase-tools@"^15.8.0" from the root project
+  cross-spawn@"^7.0.6" from eslint@10.4.0
+  node_modules/eslint
+    dev eslint@"^10.3.0" from the root project
+    peer eslint@"^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0 || ^9.0.0 || ^10.0.0" from eslint-plugin-react-hooks@7.1.1
+    node_modules/eslint-plugin-react-hooks
+      dev eslint-plugin-react-hooks@"^7.1.1" from the root project
+    peer eslint@"^9 || ^10" from eslint-plugin-react-refresh@0.5.2
+    node_modules/eslint-plugin-react-refresh
+      dev eslint-plugin-react-refresh@"^0.5.2" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from typescript-eslint@8.72.0
+    node_modules/typescript-eslint
+      dev typescript-eslint@"8.72.0" from the root project
+    peerOptional eslint@"^10.0.0" from @eslint/js@10.0.1
+    node_modules/@eslint/js
+      dev @eslint/js@"^10.0.1" from the root project
+    peer eslint@"^6.0.0 || ^7.0.0 || >=8.0.0" from @eslint-community/eslint-utils@4.9.1
+    node_modules/@eslint-community/eslint-utils
+      @eslint-community/eslint-utils@"^4.8.0" from eslint@10.4.0
+      @eslint-community/eslint-utils@"^4.9.1" from @typescript-eslint/utils@8.72.0
+      node_modules/@typescript-eslint/utils
+        @typescript-eslint/utils@"8.72.0" from typescript-eslint@8.72.0
+        node_modules/typescript-eslint
+          dev typescript-eslint@"8.72.0" from the root project
+        @typescript-eslint/utils@"8.72.0" from @typescript-eslint/eslint-plugin@8.72.0
+        node_modules/@typescript-eslint/eslint-plugin
+          @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+          node_modules/typescript-eslint
+            dev typescript-eslint@"8.72.0" from the root project
+        @typescript-eslint/utils@"8.72.0" from @typescript-eslint/type-utils@8.72.0
+        node_modules/@typescript-eslint/type-utils
+          @typescript-eslint/type-utils@"8.72.0" from @typescript-eslint/eslint-plugin@8.72.0
+          node_modules/@typescript-eslint/eslint-plugin
+            @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+            node_modules/typescript-eslint
+              dev typescript-eslint@"8.72.0" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from @typescript-eslint/eslint-plugin@8.72.0
+    node_modules/@typescript-eslint/eslint-plugin
+      @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+      node_modules/typescript-eslint
+        dev typescript-eslint@"8.72.0" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from @typescript-eslint/parser@8.72.0
+    node_modules/@typescript-eslint/parser
+      @typescript-eslint/parser@"8.72.0" from typescript-eslint@8.72.0
+      node_modules/typescript-eslint
+        dev typescript-eslint@"8.72.0" from the root project
+      peer @typescript-eslint/parser@"^8.72.0" from @typescript-eslint/eslint-plugin@8.72.0
+      node_modules/@typescript-eslint/eslint-plugin
+        @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+        node_modules/typescript-eslint
+          dev typescript-eslint@"8.72.0" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from @typescript-eslint/type-utils@8.72.0
+    node_modules/@typescript-eslint/type-utils
+      @typescript-eslint/type-utils@"8.72.0" from @typescript-eslint/eslint-plugin@8.72.0
+      node_modules/@typescript-eslint/eslint-plugin
+        @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+        node_modules/typescript-eslint
+          dev typescript-eslint@"8.72.0" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from @typescript-eslint/utils@8.72.0
+    node_modules/@typescript-eslint/utils
+      @typescript-eslint/utils@"8.72.0" from typescript-eslint@8.72.0
+      node_modules/typescript-eslint
+        dev typescript-eslint@"8.72.0" from the root project
+      @typescript-eslint/utils@"8.72.0" from @typescript-eslint/eslint-plugin@8.72.0
+      node_modules/@typescript-eslint/eslint-plugin
+        @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+        node_modules/typescript-eslint
+          dev typescript-eslint@"8.72.0" from the root project
+      @typescript-eslint/utils@"8.72.0" from @typescript-eslint/type-utils@8.72.0
+      node_modules/@typescript-eslint/type-utils
+        @typescript-eslint/type-utils@"8.72.0" from @typescript-eslint/eslint-plugin@8.72.0
+        node_modules/@typescript-eslint/eslint-plugin
+          @typescript-eslint/eslint-plugin@"8.72.0" from typescript-eslint@8.72.0
+          node_modules/typescript-eslint
+            dev typescript-eslint@"8.72.0" from the root project
+  cross-spawn@"^7.0.5" from firebase-tools@15.34.0
+  node_modules/firebase-tools
+    dev firebase-tools@"^15.8.0" from the root project
+  cross-spawn@"^7.0.6" from foreground-child@3.3.1
+  node_modules/foreground-child
+    foreground-child@"^3.1.0" from glob@10.5.0
+    node_modules/archiver-utils/node_modules/glob
+      glob@"^10.0.0" from archiver-utils@5.0.2
+      node_modules/archiver-utils
+        archiver-utils@"^5.0.2" from archiver@7.0.1
+        node_modules/archiver
+          archiver@"^7.0.0" from firebase-tools@15.34.0
+          node_modules/firebase-tools
+            dev firebase-tools@"^15.8.0" from the root project
+        archiver-utils@"^5.0.0" from zip-stream@6.0.1
+        node_modules/zip-stream
+          zip-stream@"^6.0.1" from archiver@7.0.1
+          node_modules/archiver
+            archiver@"^7.0.0" from firebase-tools@15.34.0
+            node_modules/firebase-tools
+              dev firebase-tools@"^15.8.0" from the root project
+    foreground-child@"^3.1.0" from glob@10.5.0
+    node_modules/exegesis/node_modules/glob
+      glob@"^10.3.10" from exegesis@4.3.0
+      node_modules/exegesis
+        exegesis@"^4.1.0" from exegesis-express@4.0.0
+        node_modules/exegesis-express
+          exegesis-express@"^4.0.0" from firebase-tools@15.34.0
+          node_modules/firebase-tools
+            dev firebase-tools@"^15.8.0" from the root project
+        exegesis@"^4.2.0" from firebase-tools@15.34.0
+        node_modules/firebase-tools
+          dev firebase-tools@"^15.8.0" from the root project
+    foreground-child@"^3.1.0" from glob@10.5.0
+    node_modules/firebase-tools/node_modules/glob
+      glob@"^10.5.0" from firebase-tools@15.34.0
+      node_modules/firebase-tools
+        dev firebase-tools@"^15.8.0" from the root project
+    foreground-child@"^3.1.0" from glob@10.5.0
+    node_modules/google-gax/node_modules/glob
+      glob@"^10.3.7" from rimraf@5.0.10
+      node_modules/google-gax/node_modules/rimraf
+        rimraf@"^5.0.1" from google-gax@5.0.8
+        node_modules/google-gax
+          google-gax@"^5.0.5" from @google-cloud/pubsub@5.3.1
+          node_modules/@google-cloud/pubsub
+            @google-cloud/pubsub@"^5.2.0" from firebase-tools@15.34.0
+            node_modules/firebase-tools
+              dev firebase-tools@"^15.8.0" from the root project
+          google-gax@"^5.0.0" from @google-cloud/sql@0.25.0
+          node_modules/@google-cloud/sql
+            @google-cloud/sql@"^0.25.0" from @google-cloud/cloud-sql-connector@1.12.1
+            node_modules/@google-cloud/cloud-sql-connector
+              @google-cloud/cloud-sql-connector@"^1.3.3" from firebase-tools@15.34.0
+              node_modules/firebase-tools
+                dev firebase-tools@"^15.8.0" from the root project
+        rimraf@"^5.0.1" from gaxios@7.1.3
+        node_modules/google-gax/node_modules/gcp-metadata/node_modules/gaxios
+          gaxios@"7.1.3" from gcp-metadata@8.1.4
+          node_modules/google-gax/node_modules/gcp-metadata
+            gcp-metadata@"^8.0.0" from google-auth-library@10.5.0
+            node_modules/google-gax/node_modules/google-auth-library
+              google-auth-library@"10.5.0" from google-gax@5.0.8
+              node_modules/google-gax
+                google-gax@"^5.0.5" from @google-cloud/pubsub@5.3.1
+                node_modules/@google-cloud/pubsub
+                  @google-cloud/pubsub@"^5.2.0" from firebase-tools@15.34.0
+                  node_modules/firebase-tools
+                    dev firebase-tools@"^15.8.0" from the root project
+                google-gax@"^5.0.0" from @google-cloud/sql@0.25.0
+                node_modules/@google-cloud/sql
+                  @google-cloud/sql@"^0.25.0" from @google-cloud/cloud-sql-connector@1.12.1
+                  node_modules/@google-cloud/cloud-sql-connector
+                    @google-cloud/cloud-sql-connector@"^1.3.3" from firebase-tools@15.34.0
+                    node_modules/firebase-tools
+                      dev firebase-tools@"^15.8.0" from the root project
+  cross-spawn@"^7.0.3" from @ionic/utils-subprocess@3.0.1
+  node_modules/@ionic/utils-subprocess
+    @ionic/utils-subprocess@"^3.0.1" from @capacitor/cli@8.5.3
+    node_modules/@capacitor/cli
+      dev @capacitor/cli@"8.5.3" from the root project
+  cross-spawn@"^7.0.5" from @modelcontextprotocol/sdk@1.32.1
+  node_modules/@modelcontextprotocol/sdk
+    @modelcontextprotocol/sdk@"^1.24.0" from firebase-tools@15.34.0
+    node_modules/firebase-tools
+      dev firebase-tools@"^15.8.0" from the root project
+
+npm ls cross-spawn --all
+
+health-water-app@3.0.0 <repository>
+├─┬ @capacitor/cli@8.5.3
+│ └─┬ @ionic/utils-subprocess@3.0.1
+│   └── cross-spawn@7.1.2 deduped
+├── cross-spawn@7.1.2
+├─┬ eslint@10.4.0
+│ └── cross-spawn@7.1.2 deduped
+└─┬ firebase-tools@15.34.0
+  ├─┬ @modelcontextprotocol/sdk@1.32.1
+  │ └── cross-spawn@7.1.2 deduped
+  ├─┬ cross-env@7.0.3
+  │ └── cross-spawn@7.1.2 deduped
+  ├── cross-spawn@7.1.2 deduped
+  └─┬ glob@10.5.0
+    └─┬ foreground-child@3.3.1
+      └── cross-spawn@7.1.2 deduped

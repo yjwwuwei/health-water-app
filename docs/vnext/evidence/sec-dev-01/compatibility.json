@@ -1,0 +1,267 @@
+{
+  "source": "c39bedbaff640f4360389376e4f8d0af0cb40e84",
+  "platform": "Codex Cloud Linux",
+  "node": "24.22.3",
+  "npm": "11.19.1",
+  "playwright": "1.65.2",
+  "browser": "Debian system Chromium 156.0.8078.79",
+  "cleanInstallExit": 0,
+  "commandExit": {
+    "gate": 0,
+    "audit-prod": 0,
+    "audit-all": 1,
+    "linux-argv": 0,
+    "compat": 0,
+    "source-scan": 0,
+    "check": 0,
+    "rhy-r1": 0,
+    "assets": 0,
+    "v3-build": 0,
+    "v3-verify": 0,
+    "v3-e2e": 0,
+    "vnext-build": 0,
+    "vnext-verify": 0,
+    "vnext-e2e": 0,
+    "dist-scan": 0,
+    "bundle-probe": 0
+  },
+  "productionAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "fullAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 24,
+    "high": 1,
+    "critical": 0,
+    "total": 25
+  },
+  "linuxArgv": {
+    "pass": 5,
+    "failed": 0,
+    "summary": [
+      "▶ tool argument compatibility",
+      "  ✔ installed cross-spawn and Capacitor/Ionic deliver the original argv (64.654044ms)",
+      "  ✔ Playwright bundled stdio transport preserves the synthetic arguments (34.050161ms)",
+      "  ✔ repository Gradle launcher preserves defaults, arguments and the exit code (133.391931ms)",
+      "  ✔ POSIX passes a line break as data (28.376457ms)",
+      "✔ tool argument compatibility (280.008746ms)"
+    ]
+  },
+  "typescriptLintUnit": {
+    "files": 23,
+    "passed": 168
+  },
+  "rhyR1": {
+    "passed": 6,
+    "cases": [
+      "confirms the displayed 09:00 schedule after edits attempted while reminderView is pending",
+      "confirms the displayed 09:00 schedule after edits attempted while reminderStatus is pending",
+      "discards a late result when an edit was accepted before the busy state painted",
+      "keeps the confirmed draft intact while its save is pending",
+      "invalidates a completed preview on edits, cancels without writing, and saves the newly previewed windows",
+      "discards the late preview of a closed profile editor"
+    ]
+  },
+  "java": {
+    "runtime": 21,
+    "passed": 4,
+    "sharedCases": 28
+  },
+  "packageCompatibility": [
+    "Express 4.22.3 body-parser 1.20.9 ordinary JSON round trip PASS",
+    "Express 5.3.0 body-parser 2.4.0 ordinary JSON round trip PASS",
+    "ws 8.23.1 loopback echo PASS",
+    "MCP Zod schema and Hono in-process route PASS",
+    "Capacitor tar ordinary local archive round trip PASS"
+  ],
+  "browserSuites": {
+    "v3": {
+      "startTime": "2026-12-02T07:40:04.760Z",
+      "duration": 12605.928,
+      "expected": 8,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "vnext": {
+      "startTime": "2026-12-02T07:40:23.814Z",
+      "duration": 77932.81300000001,
+      "expected": 27,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    }
+  },
+  "productionBundleModules": {
+    "web": {
+      "chunks": 6,
+      "moduleCount": 998,
+      "counts": {
+        "react": 4,
+        "cross-spawn": 0,
+        "tar": 0,
+        "body-parser": 0,
+        "ws": 0,
+        "zod": 0,
+        "hono": 0,
+        "@hono/node-server": 0,
+        "playwright-core": 0,
+        "vite": 0,
+        "vitest": 0
+      }
+    },
+    "cloud": {
+      "chunks": 6,
+      "moduleCount": 998,
+      "counts": {
+        "react": 4,
+        "cross-spawn": 0,
+        "tar": 0,
+        "body-parser": 0,
+        "ws": 0,
+        "zod": 0,
+        "hono": 0,
+        "@hono/node-server": 0,
+        "playwright-core": 0,
+        "vite": 0,
+        "vitest": 0
+      }
+    },
+    "native": {
+      "chunks": 6,
+      "moduleCount": 998,
+      "counts": {
+        "react": 4,
+        "cross-spawn": 0,
+        "tar": 0,
+        "body-parser": 0,
+        "ws": 0,
+        "zod": 0,
+        "hono": 0,
+        "@hono/node-server": 0,
+        "playwright-core": 0,
+        "vite": 0,
+        "vitest": 0
+      }
+    },
+    "native-cloud": {
+      "chunks": 6,
+      "moduleCount": 998,
+      "counts": {
+        "react": 4,
+        "cross-spawn": 0,
+        "tar": 0,
+        "body-parser": 0,
+        "ws": 0,
+        "zod": 0,
+        "hono": 0,
+        "@hono/node-server": 0,
+        "playwright-core": 0,
+        "vite": 0,
+        "vitest": 0
+      }
+    },
+    "vnext": {
+      "chunks": 6,
+      "moduleCount": 998,
+      "counts": {
+        "react": 4,
+        "cross-spawn": 0,
+        "tar": 0,
+        "body-parser": 0,
+        "ws": 0,
+        "zod": 0,
+        "hono": 0,
+        "@hono/node-server": 0,
+        "playwright-core": 0,
+        "vite": 0,
+        "vitest": 0
+      }
+    },
+    "native-vnext": {
+      "chunks": 6,
+      "moduleCount": 998,
+      "counts": {
+        "react": 4,
+        "cross-spawn": 0,
+        "tar": 0,
+        "body-parser": 0,
+        "ws": 0,
+        "zod": 0,
+        "hono": 0,
+        "@hono/node-server": 0,
+        "playwright-core": 0,
+        "vite": 0,
+        "vitest": 0
+      }
+    },
+    "legacy-import": {
+      "chunks": 6,
+      "moduleCount": 998,
+      "counts": {
+        "react": 4,
+        "cross-spawn": 0,
+        "tar": 0,
+        "body-parser": 0,
+        "ws": 0,
+        "zod": 0,
+        "hono": 0,
+        "@hono/node-server": 0,
+        "playwright-core": 0,
+        "vite": 0,
+        "vitest": 0
+      }
+    },
+    "native-legacy-import": {
+      "chunks": 6,
+      "moduleCount": 998,
+      "counts": {
+        "react": 4,
+        "cross-spawn": 0,
+        "tar": 0,
+        "body-parser": 0,
+        "ws": 0,
+        "zod": 0,
+        "hono": 0,
+        "@hono/node-server": 0,
+        "playwright-core": 0,
+        "vite": 0,
+        "vitest": 0
+      }
+    }
+  },
+  "blockedCloud": {
+    "rules": {
+      "exit": 1,
+      "stage": "Firestore emulator startup",
+      "message": "127.0.0.1:8085 port taken"
+    },
+    "pinnedChromium": {
+      "version": "159.0.8154.6",
+      "exit": 1,
+      "stage": "npx playwright install chromium",
+      "message": "HTTP 403 Domain forbidden from cdn.playwright.dev"
+    }
+  },
+  "preFixFailure": {
+    "source": "771c8abd85c15e0106beb22c168c839d6c2aee31",
+    "v3": {
+      "passed": 8
+    },
+    "vnext": {
+      "exit": 1,
+      "testsExecuted": 0,
+      "stage": "Vite preview startup",
+      "message": "Found another Vite preview process for this project",
+      "processState": "exited zombie, no listener on preview port"
+    },
+    "change": "Playwright sends SIGINT for its own preview server teardown."
+  },
+  "independentRegistryCheck": "One initial bulk download check stopped on a digest assertion. A fresh complete fetch verified all 39 archive digests against both official registry metadata and the lock before handoff."
+}

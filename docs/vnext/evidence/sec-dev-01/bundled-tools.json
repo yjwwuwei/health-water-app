@@ -1,0 +1,213 @@
+{
+  "scope": "Published development-tool bundles outside the npm audit dependency graph",
+  "playwrightCore": [
+    {
+      "package": "playwright-core",
+      "version": "1.64.1",
+      "integrity": "sha512-BC4s8y6SEVA6Q1rSxZTto8hI1KUI3xXlHGZgvGqP4IqPdI/a6FX9H29IDNz7vKo9l21b6LfYosScPL6M3xxyDQ==",
+      "source": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.64.1.tgz",
+      "bundleSha256": "75f1431ea7ee00b2b291a0a72d4fa1c07ae04d999f21a00cd03b8f454a5840fc",
+      "containsCrossSpawnSource": true,
+      "packagesInUtilsBundle": [
+        "@hono/node-server@1.19.14",
+        "cross-spawn@7.0.6",
+        "ws@8.21.0",
+        "zod@4.4.3"
+      ],
+      "chromium": "156.0.8078.4"
+    },
+    {
+      "package": "playwright-core",
+      "version": "1.65.0",
+      "integrity": "sha512-vNSKgH6YqtN7cdT/L334zo0a+YwkrpicyrHJlWWPIm/Q+Nn2SWInil01oT0mbu96U4GgoRtCYQD9CzJQgju+lA==",
+      "source": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.0.tgz",
+      "bundleSha256": "897440163be29ea4c73c6203ce2fc244aebb2916839d37b8591a94b72d929a0a",
+      "containsCrossSpawnSource": true,
+      "packagesInUtilsBundle": [
+        "@hono/node-server@2.1.5",
+        "cross-spawn@7.0.6",
+        "hono@4.13.12",
+        "ws@8.21.0",
+        "zod@4.6.7"
+      ],
+      "chromium": "158.0.8127.18"
+    },
+    {
+      "package": "playwright-core",
+      "version": "1.65.1",
+      "integrity": "sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==",
+      "source": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz",
+      "bundleSha256": "897440163be29ea4c73c6203ce2fc244aebb2916839d37b8591a94b72d929a0a",
+      "containsCrossSpawnSource": true,
+      "packagesInUtilsBundle": [
+        "@hono/node-server@2.1.5",
+        "cross-spawn@7.0.6",
+        "hono@4.13.12",
+        "ws@8.21.0",
+        "zod@4.6.7"
+      ],
+      "chromium": "159.0.8154.6"
+    },
+    {
+      "package": "playwright-core",
+      "version": "1.65.2",
+      "integrity": "sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==",
+      "source": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.2.tgz",
+      "bundleSha256": "8138a01be69767695ed72f9745e0dc74db22aeab445e429b80d3bc4bb5c3c25e",
+      "containsCrossSpawnSource": true,
+      "packagesInUtilsBundle": [
+        "@hono/node-server@2.1.5",
+        "cross-spawn@7.1.0",
+        "hono@4.13.12",
+        "ws@8.21.0",
+        "zod@4.6.7"
+      ],
+      "chromium": "159.0.8154.6"
+    }
+  ],
+  "viteAndVitest": [
+    {
+      "package": "vite",
+      "version": "8.3.5",
+      "source": "https://registry.npmjs.org/vite/-/vite-8.3.5.tgz",
+      "integrity": "sha512-z1YpjieJ9g0ebTmQpLBv/oq9E3F9EIlOe+7LahW8SrE3LTiG3udBRUXQOlYXP9b+IC2q2phHeVxj9xGlw34OEQ==",
+      "path": "package/dist/node/chunks/node.js",
+      "bundleSha256": "5d40302b2d86ff8f3501df6503a69908dce2c2eab4ce03c154cd8745c0bec5f2",
+      "manifestWsRange": "^8.22.0",
+      "embeddedWsVersions": [
+        "8.22.0"
+      ],
+      "automaticPongBackpressure": false
+    },
+    {
+      "package": "vite",
+      "version": "8.3.8",
+      "source": "https://registry.npmjs.org/vite/-/vite-8.3.8.tgz",
+      "integrity": "sha512-LzOn3h9rG/0vhLdXrV4yJ4QFA9eEoqCl+Yx+kGJd7aB9w6nfNgVHKSYwLPZUHrz4ZGa+t+kXjV9itvcHDLQouA==",
+      "path": "package/dist/node/chunks/node.js",
+      "bundleSha256": "b8233c9f8034662d76fd8d05774a0c7437dcd2591b08cb820fffdceecae5e88c",
+      "manifestWsRange": "^8.22.2",
+      "embeddedWsVersions": [
+        "8.22.2"
+      ],
+      "automaticPongBackpressure": false
+    },
+    {
+      "package": "vite",
+      "version": "8.4.0",
+      "source": "https://registry.npmjs.org/vite/-/vite-8.4.0.tgz",
+      "integrity": "sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw==",
+      "path": "package/dist/node/chunks/node.js",
+      "bundleSha256": "6d4460c5ae91d24d3add4469be0fc6f3de8f880aca03bb130e6ae6723520cd9d",
+      "manifestWsRange": "^8.23.0",
+      "embeddedWsVersions": [
+        "8.23.0"
+      ],
+      "automaticPongBackpressure": true
+    },
+    {
+      "package": "vitest",
+      "version": "5.0.5",
+      "source": "https://registry.npmjs.org/vitest/-/vitest-5.0.5.tgz",
+      "integrity": "sha512-cPODOMF8YnkiiYtDdHo6n4wWmBrOBBbOIYH2d33M4l3CdNn72h+qMmO6uXffUN6A5AZFXNND/d+krS9mgkXRfg==",
+      "path": "package/dist/chunks/cli-api.De07GUeT.js",
+      "bundleSha256": "8b75d08fd468ac1428ef5562e43883e2cf1953c8953a7eab95da17b30ed97945",
+      "manifestWsRange": "^8.22.0",
+      "embeddedWsVersions": [],
+      "automaticPongBackpressure": false,
+      "upstreamLock": "https://github.com/vitest-dev/vitest/blob/v5.0.5/pnpm-lock.yaml",
+      "upstreamResolvedWs": "8.22.0"
+    },
+    {
+      "package": "vitest",
+      "version": "5.1.1",
+      "source": "https://registry.npmjs.org/vitest/-/vitest-5.1.1.tgz",
+      "integrity": "sha512-trVmzUFOSraCZcI3uZIMD5FqBh4atFkC/XuJP/IU7qtyQay0FCs3Ia+0QiQ2JJwGyWG/xrcBoJNel2+O7kEZ0g==",
+      "path": "package/dist/chunks/cli-api.D6E8EtSi.js",
+      "bundleSha256": "a8ab639061d7231237244826364d74eef14a5fe8206765568493e3905c822a6d",
+      "manifestWsRange": "^8.22.1",
+      "embeddedWsVersions": [],
+      "automaticPongBackpressure": false,
+      "upstreamLock": "https://github.com/vitest-dev/vitest/blob/v5.1.1/pnpm-lock.yaml",
+      "upstreamResolvedWs": "8.22.1"
+    },
+    {
+      "package": "vitest",
+      "version": "5.1.2",
+      "source": "https://registry.npmjs.org/vitest/-/vitest-5.1.2.tgz",
+      "integrity": "sha512-VIa2wXV208WraXUbzH+dQUrGcFpPuaiRA8HlhXS8R6/sy9cynw6OMqGj8fmAlH1hot7huTCtWUE14+FdXU3eLw==",
+      "path": "package/dist/chunks/cli-api.9v9AxcPO.js",
+      "bundleSha256": "ec71037bf16a77c400fa6d0226c00d98f1960fb4de80930793c1fafeb70483ac",
+      "manifestWsRange": "^8.23.0",
+      "embeddedWsVersions": [],
+      "automaticPongBackpressure": true,
+      "upstreamLock": "https://github.com/vitest-dev/vitest/blob/v5.1.2/pnpm-lock.yaml",
+      "upstreamResolvedWs": "8.23.0"
+    }
+  ],
+  "after": [
+    {
+      "package": "cross-spawn",
+      "ghsa": "GHSA-ghv9-86vm-4v8m",
+      "disposition": "fixed",
+      "versions": {
+        "npm": "7.1.2",
+        "Playwright stdio": "7.1.0"
+      },
+      "verification": "scripts/test-tool-argv.mjs, Linux and Windows. Source and bundled license checked."
+    },
+    {
+      "package": "ws",
+      "ghsa": "GHSA-37g9-w4hg-h9qr",
+      "cve": "CVE-2026-140009",
+      "severity": "high",
+      "versions": {
+        "npm": "8.23.1",
+        "Vite HMR": "8.23.0",
+        "Vitest API": "8.23.0",
+        "Playwright": "8.21.0"
+      },
+      "disposition": "Open in Playwright 1.65.2. Its bundled client and server both contain the affected automatic pong implementation. A WebSocket peer must be able to communicate with the tool.",
+      "control": "Trusted local browser/ADB only. Do not expose the browser/CDP, MCP or test server to other peers. Use isolated disposable runners without credentials.",
+      "owner": "Development-tool maintainer and Chat release review",
+      "recheck": "First Playwright stable that includes ws >=8.23.0 in the 8.x line; verify published tarball and rerun pinned browser/device and genuine Windows jobs."
+    },
+    {
+      "package": "zod",
+      "ghsa": "GHSA-mrhx-c7xc-m3w5",
+      "disposition": "fixed",
+      "versions": {
+        "npm": "4.6.7",
+        "Playwright": "4.6.7"
+      }
+    },
+    {
+      "package": "@hono/node-server",
+      "versions": {
+        "npm": "2.1.11",
+        "Playwright": "2.1.5"
+      },
+      "ghsa": [
+        "GHSA-jpvv-r467-5p4w",
+        "GHSA-qv5m-9pm6-hqp3"
+      ],
+      "disposition": "Bundled source present; proxy path handling and asynchronous upgrades require an exposed HTTP tool server.",
+      "control": "No remotely accessible MCP service, proxy or WebSocket upgrade endpoint in repository workflows. Recheck bundled version >=2.1.6 with upstream Playwright."
+    },
+    {
+      "package": "hono",
+      "versions": {
+        "npm": "4.13.23",
+        "Playwright": "4.13.12"
+      },
+      "ghsa": [
+        "GHSA-3gg2-335m-rxc6",
+        "GHSA-46wx-v44x-9hh2",
+        "GHSA-4h7h-rv7c-7m2v",
+        "GHSA-4m76-xfj5-7975",
+        "GHSA-h7mg-cq63-vhpq"
+      ],
+      "disposition": "The bundle only includes helper/websocket/index.js from Hono. No CSS, CSRF, form validator, mount or RegExpRouter module was identified; these advisory features were not shown reachable. Review on any tool-server or upstream bundle change."
+    }
+  ]
+}
