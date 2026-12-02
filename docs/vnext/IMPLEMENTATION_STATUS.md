@@ -1,6 +1,12 @@
 # vNext 实施状态
 
-## REM-04、REM-05、REM-07 · review
+## CORE-10 · in_progress
+
+专属 Cloud 正在处理启动、离线更新与恢复。原 main 失败保留，诊断阶段和恢复边界见本轮 ADR。[派工 #22](https://github.com/yjwwuwei/health-water-app/issues/22) · [ADR 0006](../adr/0006-offline-recovery.md)
+
+## REM-04、REM-05、REM-07 · done
+
+PR #21 的评审提交为 `978c6da2ba8b831658838df1308c62530abc33dd`，Chat 评审 6151381470（COMMENTED），实际合并提交 `076b780cce0cea66f074d1736c99a166e35cce1c`。合并后 main CI 46888785757 attempt 1 为 10/11，第三台 API 36 AVD 等待首页超时。其余十项成功。以下保留合并前的交付记录。[合并与评审](https://github.com/yjwwuwei/health-water-app/pull/21#pullrequestreview-6151381470) · [失败设备 job](https://github.com/yjwwuwei/health-water-app/actions/runs/46888785757/job/143486919765)
 
 提醒控制中心已提交 Chat 评审。三项分别覆盖系统诊断与主动测试、原生暂停与稍后、防打扰和本机解释日志导出。64 项中 19 项 done、3 项 review、42 项 planned。[派工 #20](https://github.com/yjwwuwei/health-water-app/issues/20) · [八组验收与截图](REMINDER_CONTROL_VERIFICATION.md) · [状态权威 ADR](../adr/0005-reminder-control.md)
 
