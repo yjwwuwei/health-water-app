@@ -61,6 +61,7 @@ export interface Backup {
   entities: Entity[]
 }
 export interface ReminderConfig {
+  guard?: { cooldownMinutes: number; dailyLimit: number }
   rhythm?: import('./reminder-rhythm').Rhythm
   revision?: number
   enabled: boolean

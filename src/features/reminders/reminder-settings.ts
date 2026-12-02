@@ -16,6 +16,8 @@ export async function lockReminders<T>(work: () => Promise<T>): Promise<T> {
   return await navigator.locks.request('health-water:reminder-settings', work)
 }
 export function reminderSummary(s: NativeReminderStatus, wanted: ReminderConfig) {
+  if ((s.history?.pausedUntil ?? 0) > Date.now())
+    return '已暂停至 ' + new Date(s.history!.pausedUntil).toLocaleString('zh-CN')
   if (s.dirty) return '作息已保存，执行摘要等待协调'
   if (s.reason === 'MEDICAL') return reasons.MEDICAL
   if (!wanted.enabled && !s.enabled) return '提醒已关闭'

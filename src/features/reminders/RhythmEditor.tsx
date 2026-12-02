@@ -6,6 +6,7 @@ import { localDate, shiftDate } from '../../core/dates'
 import {
   candidates,
   dailyRhythm,
+  defaultGuard,
   decideRhythm,
   emptyHistory,
   reasons,
@@ -38,6 +39,7 @@ function weekPreview(
     now,
     zone: view.zone,
     facts: view.facts,
+    guard: view.saved?.guard,
     generation: view.saved?.revision ?? 0,
     rhythm: draft,
     interval,
@@ -61,7 +63,10 @@ function weekPreview(
     const start = ((new Date(date + 'T12:00Z').getUTCDay() + 6) % 7) * 1440
     if (!calendar.awake.subarray(start, start + 1440).some(Boolean)) omitted.add('当天没有清醒区间')
     if (calendar.quiet.subarray(start, start + 1440).some(Boolean)) omitted.add('静音区间内不提醒')
-    const remaining = Math.max(0, 4 - (history.countDay === date ? history.count : 0))
+    const remaining = Math.max(
+      0,
+      (i.guard ?? defaultGuard).dailyLimit - (history.countDay === date ? history.count : 0),
+    )
     for (const at of candidates(i, calendar, date)) {
       if (at <= now) continue
       const reason = view.facts.hold
@@ -71,7 +76,7 @@ function weekPreview(
           : slotReason(i, at, calendar)
       if (reason) omitted.add(reasons[reason])
       else if (at < history.snoozeAt) omitted.add('等待稍后提醒')
-      else if (visible.length >= remaining) omitted.add('预计超过当日四次上限')
+      else if (visible.length >= remaining) omitted.add('预计超过当日发送上限')
       else visible.push(time.format(at))
     }
     return { date, times: visible.join('、') || '没有候选时刻', why: [...omitted].join('、') }

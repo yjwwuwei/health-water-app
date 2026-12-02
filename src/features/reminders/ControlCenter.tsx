@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ControlActions } from './ControlActions'
 import { ledger } from '../../app/services'
 import { errorMessage } from '../../core/error'
 import { reasons } from '../../core/reminder-rhythm'
@@ -65,13 +66,14 @@ export function ControlCenter({
     const foreground = () => {
       if (document.visibilityState === 'visible') void refresh()
     }
-    void refresh()
+    queueMicrotask(foreground)
+    window.addEventListener('water-reminder-synced', foreground)
     const unsubscribe = ledger.subscribe(foreground)
     window.addEventListener('focus', foreground)
     document.addEventListener('visibilitychange', foreground)
     return () => {
       live.current = false
-      ++serial.current
+      window.removeEventListener('water-reminder-synced', foreground)
       unsubscribe()
       window.removeEventListener('focus', foreground)
       document.removeEventListener('visibilitychange', foreground)
@@ -124,6 +126,8 @@ export function ControlCenter({
                   <dd>{word(d?.channel)}</dd>
                 </>
               )}
+              <dt>静音时段</dt>
+              <dd>{s.quiet === undefined ? '未知' : s.quiet ? '当前静音' : '当前未静音'}</dd>
               <dt>普通提醒偏好</dt>
               <dd>{s.config.enabled ? '已开启' : '已关闭'}</dd>
               <dt>医嘱保护</dt>
@@ -236,6 +240,13 @@ export function ControlCenter({
             ) : (
               <p>系统权限、渠道和后台投递需在 Android 安装版检查。网页可离线记录和预览作息。</p>
             )}
+            <ControlActions
+              key={s.view.facts.scope}
+              s={s}
+              busy={busy}
+              run={run}
+              active={() => live.current}
+            />
           </>
         )}
         <p role="status" aria-live="polite">

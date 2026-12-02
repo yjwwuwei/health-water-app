@@ -90,6 +90,41 @@ public class RhythmReceiverTest {
     RhythmAlarms.apply(context, config, facts, prefs.getLong("fence", 0), "guest", "");
   }
 
+  private JSONObject command(String id, String kind) throws JSONException {
+    return new JSONObject().put("id", id).put("scope", facts.getString("scope")).put("kind", kind)
+        .put("generation", prefs.getLong("generation", 0)).put("revision", prefs.getLong("controlRevision", 0));
+  }
+
+  @Test public void appAndNotificationShareControlRevisionAndPauseSurvivesReplan() throws Exception {
+    String event = prefs.getString("nextId", "");
+    prefs.edit().putString("shownId", event).commit();
+    JSONObject old = ReminderControls.snoozeFromNotification(prefs, event);
+    JSONObject pause = command("one", "hour").put("zone", ZoneId.systemDefault().getId());
+    long revision = ReminderControls.execute(context, pause);
+    long end = prefs.getLong("pausedUntil", 0);
+    assertTrue(end > System.currentTimeMillis());
+    assertEquals(revision, ReminderControls.execute(context, pause));
+    try { ReminderControls.execute(context, new JSONObject(pause.toString()).put("kind","resume")); fail(); }
+    catch (IllegalArgumentException expected) {}
+    try { ReminderControls.execute(context, old); fail(); } catch (IllegalStateException expected) {}
+    new ReminderReceiver().onReceive(context, fire(event));
+    new ReminderReceiver().onReceive(context, new Intent(Intent.ACTION_TIMEZONE_CHANGED));
+    assertTrue(prefs.getLong("nextAt", 0) >= end - 1000);
+    assertEquals(0, prefs.getInt("count", 0)); assertEquals(0, prefs.getLong("snoozeAt", 0));
+    ReminderControls.execute(context, command("two", "resume"));
+    String next = prefs.getString("nextId", "");
+    JSONObject snooze = command("three", "snooze").put("event", next);
+    long result = ReminderControls.execute(context, snooze);
+    long at = prefs.getLong("snoozeAt", 0);
+    assertTrue(at > System.currentTimeMillis()); assertEquals(result, ReminderControls.execute(context, snooze));
+    assertEquals(at, prefs.getLong("snoozeAt", 0));
+    ReminderControls.execute(context, command("four", "cancelSnooze"));
+    ReminderControls.execute(context, command("five", "hour").put("zone", ZoneId.systemDefault().getId()));
+    facts.put("hold", true); config.put("enabled", false); apply();
+    ReminderControls.execute(context, command("six", "resume"));
+    assertFalse(prefs.getBoolean("enabled", true)); assertFalse(RhythmAlarms.armed(context));
+  }
+
   private Intent fire(String id) {
     return new Intent(ReminderReceiver.FIRE)
         .setData(

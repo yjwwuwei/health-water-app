@@ -6,6 +6,7 @@ interface ReminderPlugin {
     options: ReminderConfig & { profile: Profile; goalMetDay: string },
   ): Promise<{ permission: string }>
   requestPermissions(): Promise<{ notifications: string }>
+  control(options: import('../core/reminder-control').ControlCommand): Promise<{ revision: number }>
   openSettings(options: { target: 'app' | 'channel' }): Promise<void>
   testNotification(options: {
     scope: string
@@ -22,6 +23,7 @@ export interface NativeReminderStatus {
     ordinary: 'visible' | 'absent' | 'unknown'
     test: 'visible' | 'absent' | 'unknown'
   }
+  control?: { revision: number; zone: string; kind: string; event: string }
   fresh?: boolean
   scope?: string
   fence?: number

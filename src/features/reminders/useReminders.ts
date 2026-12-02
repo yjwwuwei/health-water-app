@@ -51,6 +51,7 @@ export function useReminders(
           status = await syncReminder(saved, profile, current.day)
         }
         if (active) {
+          if (modern) window.dispatchEvent(new Event('water-reminder-synced'))
           setNativeOnly(saved ? undefined : status.config)
           setReminderMessage(reminderSummary(status, saved ?? status.config ?? DEFAULT_REMINDER))
         }
@@ -58,8 +59,10 @@ export function useReminders(
         if (active) setReminderMessage('系统提醒等待协调。' + errorMessage(e))
       })
     refresh()
+    window.addEventListener('water-reminder-control', refresh)
     const unsubscribe = modern ? repo.subscribe(refresh) : undefined
     return () => {
+      window.removeEventListener('water-reminder-control', refresh)
       unsubscribe?.()
       active = false
     }

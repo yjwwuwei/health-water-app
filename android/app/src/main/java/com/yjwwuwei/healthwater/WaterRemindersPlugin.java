@@ -53,6 +53,12 @@ public class WaterRemindersPlugin extends Plugin {
             ReminderReceiver.schedule(getContext()); status(call);
         } catch (Exception error) { call.reject("无法配置提醒", error); }
     }
+    @PluginMethod public void control(PluginCall call) {
+        try {
+            long revision = ReminderControls.execute(getContext(), call.getData());
+            JSObject result = new JSObject(); result.put("revision", revision); call.resolve(result);
+        } catch (Exception error) { call.reject("控制未确认，请刷新。" + error.getMessage(), error); }
+    }
     @PluginMethod public void openSettings(PluginCall call) {
         try { NotificationDiagnostics.open(getContext(), call.getString("target", "")); call.resolve(); }
         catch (RuntimeException error) { call.reject("此设备无法打开该系统设置", error); }
@@ -81,7 +87,7 @@ public class WaterRemindersPlugin extends Plugin {
         result.put("fence",p.getLong("fence",0)); result.put("dirty",p.getBoolean("dirty",false));
         result.put("generation",p.getLong("generation",0)); result.put("reason",p.getString("reason",""));
         result.put("scope",p.getString("rhythmScope",""));
-        try { result.put("history",RhythmAlarms.history(getContext())); }
+        try { result.put("history",RhythmAlarms.history(getContext())); result.put("control",ReminderControls.projection(getContext())); }
         catch (Exception error) { call.reject("无法读取原生执行历史",error); return; }
         result.put("pendingAlarm", RhythmAlarms.managed(getContext()) ? RhythmAlarms.armed(getContext()) : ReminderReceiver.alarmIntent(getContext(), android.app.PendingIntent.FLAG_NO_CREATE) != null);
         JSObject config = new JSObject();

@@ -42,4 +42,5 @@ export const sameReminder = (a: ReminderConfig, b: ReminderConfig) =>
   a.end === b.end &&
   a.intervalMinutes === b.intervalMinutes &&
   a.revision === b.revision &&
+  equal(a.guard ?? null, b.guard ?? null) &&
   equal(a.rhythm ?? null, b.rhythm ?? null)
