@@ -86,6 +86,17 @@ public class RhythmReceiverTest {
     } finally { manager.cancel(NotificationDiagnostics.TEST_ID); }
   }
 
+  @Test public void wallTimePreviewAcceptsAliasesAndRejectsDistinctLocalZones() {
+    assertEquals(ReminderControls.canonicalZone(ZoneId.of("UTC")),
+        ReminderControls.canonicalZone(ZoneId.of("Etc/UTC")));
+    assertEquals(ReminderControls.canonicalZone(ZoneId.of("GMT")),
+        ReminderControls.canonicalZone(ZoneId.of("UTC")));
+    assertEquals(ReminderControls.canonicalZone(ZoneId.of("US/Eastern")),
+        ReminderControls.canonicalZone(ZoneId.of("America/New_York")));
+    assertNotEquals(ReminderControls.canonicalZone(ZoneId.of("America/New_York")),
+        ReminderControls.canonicalZone(ZoneId.of("America/Lima")));
+  }
+
   private void apply() throws Exception {
     RhythmAlarms.apply(context, config, facts, prefs.getLong("fence", 0), "guest", "");
   }

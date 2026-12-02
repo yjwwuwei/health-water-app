@@ -31,6 +31,13 @@ final class ReminderControls {
       throw new IllegalStateException("时长暂停状态不完整");
   }
 
+  static String canonicalZone(ZoneId zone) {
+    String id = android.icu.util.TimeZone.getCanonicalID(zone.getId());
+    // WebView's Intl reports UTC for both zero-offset TZDB groups.
+    if ("Etc/GMT".equals(id)) return "Etc/UTC";
+    return id != null ? id : zone.getId();
+  }
+
   static long effectiveUntil(long wallEnd, long elapsedEnd, int savedBoot, long now, long elapsed, int boot) {
     if (savedBoot >= 0 && savedBoot == boot) return now + Math.max(0, elapsedEnd - elapsed);
     return Math.min(wallEnd, now + HOUR);
@@ -110,7 +117,7 @@ final class ReminderControls {
       switch (kind) {
         case "hour": case "today": case "until":
           ZoneId source = ZoneId.of(zone);
-          if (!source.getRules().equals(ZoneId.systemDefault().getRules()))
+          if (!canonicalZone(source).equals(canonicalZone(ZoneId.systemDefault())))
             throw new IllegalStateException("时区已变化，请重新预览");
           if (kind.equals("hour")) end = now + HOUR;
           if (kind.equals("today") && end != Instant.ofEpochMilli(now).atZone(source).toLocalDate()

@@ -63,13 +63,15 @@ export async function deviceRhythm({ page, launch, serial, directory, pkg, shell
     await controls.getByLabel('当地日期和时刻').fill(new Date(slot - 60000).toISOString().slice(0, 16))
     await button(controls, '暂停到指定时刻').click()
     await button(controls, '确认控制').click()
-    await expect(controls.getByText('原生控制已确认')).toBeVisible()
+    await expect(controls.locator('.reminder-control > [role=status]')).toHaveText('原生控制已确认')
     const paused = await read(page)
     assert.equal(paused.history.pausedUntil, slot - 60000)
     assert.equal(paused.enabled, true)
     await writeFile(path.join(directory, 'control-paused.png'), adb('exec-out', 'screencap', '-p'))
     info.pause = {
       end: paused.history.pausedUntil,
+      sourceZone: paused.control.zone,
+      deviceZone: shell('getprop', 'persist.sys.timezone'),
       revision: paused.control.revision,
       count: paused.history.count,
     }
@@ -150,6 +152,24 @@ export async function deviceRhythm({ page, launch, serial, directory, pkg, shell
   } catch (error) {
     info.status = 'FAIL'
     info.error = String(error).split('\n')[0]
+    info.controlMessage = await page
+      .locator('.reminder-control > [role=status]')
+      .allTextContents()
+      .catch(() => [])
+    const failed = await read(page).catch(() => null)
+    if (failed)
+      info.controlAtFailure = {
+        generation: failed.generation,
+        revision: failed.control?.revision,
+        kind: failed.control?.kind,
+        pausedUntil: failed.history?.pausedUntil,
+        reason: failed.reason,
+      }
+    try {
+      await writeFile(path.join(directory, 'rhythm-control-failure.png'), adb('exec-out', 'screencap', '-p'))
+    } catch {
+      /* The guest may have gone offline during the reboot check. */
+    }
     throw error
   } finally {
     await writeFile(path.join(directory, 'reminder-rhythm-device.json'), JSON.stringify(info, null, 2) + '\n')

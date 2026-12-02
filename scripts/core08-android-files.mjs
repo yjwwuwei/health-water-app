@@ -256,7 +256,7 @@ try {
     .map((l) => l.match(/[a-z][a-z0-9._]+\/[.A-Za-z0-9_$]+/)?.[0] ?? 'unavailable')
   if (activePage && !activePage.isClosed())
     report.appStatus = await activePage
-      .locator('.backup-center [role=alert], .backup-center [role=status]')
+      .locator('.backup-center [role=alert], .backup-center [role=status], .reminder-control > [role=status]')
       .allTextContents()
       .catch(() => [])
   await writeFile(
