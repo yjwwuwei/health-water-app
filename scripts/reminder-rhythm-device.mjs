@@ -58,6 +58,23 @@ export async function deviceRhythm({ page, launch, serial, directory, pkg, shell
     info.before = { generation: before.generation, nextAt: before.nextAt, quiet: before.config.rhythm.quiet }
     assert.ok(shell('dumpsys', 'alarm').includes(pkg))
     info.stages.push('saved advanced rhythm and read system alarm')
+    await button(page, '查看提醒状态与暂停').click()
+    const controls = page.getByRole('dialog', { name: '提醒控制中心' })
+    await controls.getByLabel('当地日期和时刻').fill(new Date(slot - 60000).toISOString().slice(0, 16))
+    await button(controls, '暂停到指定时刻').click()
+    await button(controls, '确认控制').click()
+    await expect(controls.locator('.reminder-control > [role=status]')).toHaveText('原生控制已确认')
+    const paused = await read(page)
+    assert.equal(paused.history.pausedUntil, slot - 60000)
+    assert.equal(paused.enabled, true)
+    await writeFile(path.join(directory, 'control-paused.png'), adb('exec-out', 'screencap', '-p'))
+    info.pause = {
+      end: paused.history.pausedUntil,
+      sourceZone: paused.control.zone,
+      deviceZone: shell('getprop', 'persist.sys.timezone'),
+      revision: paused.control.revision,
+      count: paused.history.count,
+    }
     shell('input', 'keyevent', 'KEYCODE_HOME')
     await expect
       .poll(
@@ -76,11 +93,15 @@ export async function deviceRhythm({ page, launch, serial, directory, pkg, shell
     setZone('Asia/Kathmandu')
     await expect.poll(() => number('generation'), { timeout: 15000 }).toBeGreaterThan(before.generation)
     const shifted = number('nextAt')
-    assert.ok(shifted > 0 && shifted !== slot)
+    assert.equal(number('pausedUntil'), info.pause.end)
+    assert.ok(shifted >= info.pause.end && shifted !== slot)
     info.zoneReplan = { generation: number('generation'), nextAt: shifted }
     setZone('Etc/UTC')
     setTime(slot - 15000)
     await expect.poll(() => number('nextAt'), { timeout: 12000 }).toBe(slot)
+    await expect.poll(() => number('pausedUntil')).toBe(0)
+    assert.equal(number('count'), info.pause.count)
+    info.stages.push('absolute pause survived process reclamation and travel; expired before the future slot')
     // Production inexact alarm. No FIRE broadcast or shortened production interval is used here.
     const deadline = Date.now() + 85000
     while (Date.now() < deadline && number('lastSentAt') < slot) await new Promise((r) => setTimeout(r, 1000))
@@ -131,6 +152,24 @@ export async function deviceRhythm({ page, launch, serial, directory, pkg, shell
   } catch (error) {
     info.status = 'FAIL'
     info.error = String(error).split('\n')[0]
+    info.controlMessage = await page
+      .locator('.reminder-control > [role=status]')
+      .allTextContents()
+      .catch(() => [])
+    const failed = await read(page).catch(() => null)
+    if (failed)
+      info.controlAtFailure = {
+        generation: failed.generation,
+        revision: failed.control?.revision,
+        kind: failed.control?.kind,
+        pausedUntil: failed.history?.pausedUntil,
+        reason: failed.reason,
+      }
+    try {
+      await writeFile(path.join(directory, 'rhythm-control-failure.png'), adb('exec-out', 'screencap', '-p'))
+    } catch {
+      /* The guest may have gone offline during the reboot check. */
+    }
     throw error
   } finally {
     await writeFile(path.join(directory, 'reminder-rhythm-device.json'), JSON.stringify(info, null, 2) + '\n')

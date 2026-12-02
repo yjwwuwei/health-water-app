@@ -24,6 +24,7 @@ import { ChangePreview } from './features/history/HistoryChanges'
 import type { HistoryPreview } from './core/history'
 import { inputTime, type Editor } from './features/record/editor'
 import { useRecording } from './features/record/useRecording'
+import { ControlCenter } from './features/reminders/ControlCenter'
 import { RhythmEditor } from './features/reminders/RhythmEditor'
 import { useReminders } from './features/reminders/useReminders'
 import { useBackupImport, type ImportTarget } from './features/backup/useBackupImport'
@@ -85,6 +86,8 @@ export default function App() {
   const [poseEnabled, setPoseEnabled] = useState(false),
     [poseOpen, setPoseOpen] = useState(false)
   const [storedReminders, setReminders] = useState<ReminderConfig>(DEFAULT_REMINDER)
+  const controlTrigger = useRef<HTMLButtonElement>(null)
+  const [controlOpen, setControlOpen] = useState(false)
   const [resumeRevision, setResumeRevision] = useState(0)
   const [cloudDialog, setCloudDialog] = useState<{ kind: 'login' | 'legacy'; target: ImportTarget }>(),
     [boardOpen, setBoardOpen] = useState(false)
@@ -582,6 +585,10 @@ export default function App() {
             custom={() => openEditor({ amount: '', time: inputTime(), source: 'manual' })}
             history={showHistory}
             settings={() => setTab('settings')}
+            control={() => {
+              setTab('settings')
+              setControlOpen(true)
+            }}
             reminder={
               features.reminders
                 ? reminderMessage || '正在读取系统提醒状态…'
@@ -733,6 +740,23 @@ export default function App() {
         )}
         {tab === 'settings' && (
           <>
+            {features.localEdition && (
+              <section className="card">
+                <h2>提醒控制中心</h2>
+                <button ref={controlTrigger} onClick={() => setControlOpen(true)}>
+                  查看提醒状态与暂停
+                </button>
+                {controlOpen && (
+                  <ControlCenter
+                    key={profile}
+                    profile={profile}
+                    native={features.reminders}
+                    returnFocus={controlTrigger}
+                    close={() => setControlOpen(false)}
+                  />
+                )}
+              </section>
+            )}
             {features.localEdition ? (
               <PlanCenter today={today} evaluation={currentEvaluation} {...planState} />
             ) : (

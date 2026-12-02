@@ -14,8 +14,18 @@ import java.time.LocalTime;
 
 @CapacitorPlugin(name = "WaterReminders", permissions = { @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }) })
 public class WaterRemindersPlugin extends Plugin {
+    private volatile boolean waitingForSettings;
+    @Override protected void handleOnResume() {
+        super.handleOnResume();
+        if (waitingForSettings) {
+            waitingForSettings = false;
+            notifyListeners("settingsReturned", new JSObject());
+        }
+    }
     @Override @PluginMethod public void requestPermissions(PluginCall call) {
         if (Build.VERSION.SDK_INT < 33) { permissionResult(call); return; }
+        try { RhythmAlarms.commit(ReminderReceiver.prefs(getContext()).edit().putBoolean("askedNotifications", true)); }
+        catch (RuntimeException error) { call.reject("授权状态未能保存", error); return; }
         requestPermissionForAlias("notifications", call, "permissionResult");
     }
     @PermissionCallback private void permissionResult(PluginCall call) {
@@ -36,6 +46,9 @@ public class WaterRemindersPlugin extends Plugin {
         } catch (Exception e) { call.reject("系统提醒作息尚未确认",e); }
     }
     @PluginMethod public void configure(PluginCall call) {
+        synchronized (RhythmAlarms.class) { configureLocked(call); }
+    }
+    private void configureLocked(PluginCall call) {
         try {
             if (RhythmAlarms.managed(getContext())) {
                 if (call.getBoolean("enabled",false)) { call.reject("请通过新版作息协调系统提醒"); return; }
@@ -51,13 +64,50 @@ public class WaterRemindersPlugin extends Plugin {
             ReminderReceiver.schedule(getContext()); status(call);
         } catch (Exception error) { call.reject("无法配置提醒", error); }
     }
+    @PluginMethod public void journal(PluginCall call) {
+        synchronized (RhythmAlarms.class) {
+            try { call.resolve(new JSObject(ReminderJournal.access(getContext(), call.getData()).toString())); }
+            catch (Exception error) { call.reject("本机解释日志未确认", error); }
+        }
+    }
+    @PluginMethod public void control(PluginCall call) {
+        try {
+            long revision = ReminderControls.execute(getContext(), call.getData());
+            JSObject result = new JSObject(); result.put("revision", revision); call.resolve(result);
+        } catch (Exception error) { call.reject("控制未确认，请刷新。" + error.getMessage(), error); }
+    }
+    @PluginMethod public void openSettings(PluginCall call) {
+        try { waitingForSettings = true; NotificationDiagnostics.open(getContext(), call.getString("target", "")); call.resolve(); }
+        catch (RuntimeException error) { waitingForSettings = false; call.reject("此设备无法打开该系统设置", error); }
+    }
+    @PluginMethod public void testFeedback(PluginCall call) {
+        try { NotificationDiagnostics.feedback(getContext(),call.getData()); call.resolve(); }
+        catch (Exception error) { call.reject("本机反馈未确认",error); }
+    }
+    @PluginMethod public void testNotification(PluginCall call) {
+        try {
+            String receipt = NotificationDiagnostics.postTest(getContext(), call.getData());
+            JSObject result = new JSObject(); result.put("receipt", receipt); call.resolve(result);
+        } catch (Exception error) { call.reject("测试提交未确认，请刷新状态", error); }
+    }
     @PluginMethod public void status(PluginCall call) {
+        synchronized (RhythmAlarms.class) {
+            try { readStatus(call); }
+            catch (Exception error) { call.reject("原生状态未知，请重试", error); }
+        }
+    }
+    private void readStatus(PluginCall call) {
         SharedPreferences p = ReminderReceiver.prefs(getContext()); JSObject result = new JSObject();
+        result.put("diagnostics", NotificationDiagnostics.read(getContext()));
         result.put("runtimeGranted", runtimeGranted());
+        try {
+            org.json.JSONObject days = new org.json.JSONObject(p.getString("rhythmFacts","{}")).optJSONObject("days");
+            result.put("fresh", !p.getBoolean("dirty",false) && days != null && days.has(java.time.LocalDate.now().toString()));
+        } catch (org.json.JSONException damaged) { result.put("fresh", false); }
         result.put("fence",p.getLong("fence",0)); result.put("dirty",p.getBoolean("dirty",false));
         result.put("generation",p.getLong("generation",0)); result.put("reason",p.getString("reason",""));
         result.put("scope",p.getString("rhythmScope",""));
-        try { result.put("history",RhythmAlarms.history(getContext())); }
+        try { result.put("history",RhythmAlarms.history(getContext())); result.put("control",ReminderControls.projection(getContext())); }
         catch (Exception error) { call.reject("无法读取原生执行历史",error); return; }
         result.put("pendingAlarm", RhythmAlarms.managed(getContext()) ? RhythmAlarms.armed(getContext()) : ReminderReceiver.alarmIntent(getContext(), android.app.PendingIntent.FLAG_NO_CREATE) != null);
         JSObject config = new JSObject();

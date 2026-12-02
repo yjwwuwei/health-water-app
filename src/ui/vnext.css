@@ -554,3 +554,41 @@
 .rhythm-times input { min-inline-size: 0; max-inline-size: 100%; }
 .rhythm-preview { padding-inline-start: 1.6rem; overflow-wrap: anywhere; }
 .rhythm-preview li { margin-block: .5rem; }
+
+.reminder-control {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.control-facts {
+  display: grid;
+  grid-template-columns: minmax(5em, 0.8fr) minmax(0, 1.3fr);
+  gap: 0.5em 1em;
+}
+.control-facts dd {
+  margin: 0;
+}
+.control-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+.reminder-control input,
+.reminder-control select {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 25rem) {
+  .control-facts {
+    display: block;
+  }
+  .control-facts dt {
+    font-weight: 600;
+  }
+  .control-facts dd {
+    margin-bottom: 0.6em;
+  }
+}
+.reminder-control fieldset { min-inline-size: 0; margin: .7em 0; }
+.reminder-control label { display: grid; gap: .25em; margin-bottom: .7em; }
+.control-export pre { max-height: 14em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.control-log { max-height: 18em; overflow: auto; padding-inline-start: 1.6em; }

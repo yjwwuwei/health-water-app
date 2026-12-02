@@ -19,7 +19,7 @@ final class RhythmAlarms {
   }
 
   static boolean managed(Context c) {
-    return prefs(c).contains("rhythmConfig") || prefs(c).getBoolean("dirty", false);
+    return prefs(c).contains("rhythmConfig") || prefs(c).contains("controlVersion") || prefs(c).contains("controlRevision") || prefs(c).contains("pausedUntil") || prefs(c).getBoolean("dirty", false);
   }
 
   static boolean unlocked(Context c) {
@@ -68,7 +68,7 @@ final class RhythmAlarms {
     }
   }
 
-  private static void withdraw(Context c) {
+  static void withdraw(Context c) {
     cancel(c, ReminderReceiver.SNOOZE, "shownId");
     c.getSystemService(NotificationManager.class).cancel(30);
     commit(prefs(c).edit().remove("shownId"));
@@ -104,7 +104,7 @@ final class RhythmAlarms {
         .put("countDay", p.getString("countDay", ""))
         .put("count", p.getInt("count", 0))
         .put("snoozeAt", p.getLong("snoozeAt", 0))
-        .put("pausedUntil", p.getLong("pausedUntil", 0));
+        .put("pausedUntil", ReminderControls.pausedUntil(c, System.currentTimeMillis()));
   }
 
   private static JSONObject daily(JSONObject config) throws JSONException {
@@ -131,15 +131,20 @@ final class RhythmAlarms {
       throw new IllegalArgumentException("未知摘要版本");
     String raw = config.toString(), scope = facts.getString("scope");
     boolean newScope = !scope.equals(p.getString("rhythmScope", ""));
+    boolean sameLegacyProfile = p.getString("rhythmScope", "").isEmpty()
+        && profile.equals(p.getString("profile", "guest"));
+    boolean resetControls = newScope && !sameLegacyProfile;
+    boolean wasDirty = p.getBoolean("dirty", false);
     boolean changed = newScope || !raw.equals(p.getString("rhythmConfig", ""));
     SharedPreferences.Editor e = p.edit();
     if (changed) {
       disarm(c);
       withdraw(c);
-      e.putLong("generation", p.getLong("generation", 0) + 1).remove("snoozeAt");
+      e.putLong("generation", p.getLong("generation", 0) + 1);
+      if (resetControls || !config.getBoolean("enabled") || facts.getBoolean("hold")) e.remove("snoozeAt");
     }
-    if (newScope)
-      e.remove("lastSentAt")
+    if (resetControls)
+      ReminderControls.clearPause(e).remove("controlReceipts").remove("lastTestId").remove("testFeedback").remove("controlRevision").remove("controlVersion").remove("shownRevision").remove("lastSentAt")
           .remove("lastId")
           .remove("count")
           .remove("countDay")
@@ -152,7 +157,9 @@ final class RhythmAlarms {
             .putString("goalMetDay", goalDay)
             .putBoolean("enabled", config.getBoolean("enabled"))
             .putBoolean("dirty", false));
+    if (changed) ReminderJournal.record(c, "config", "SAVED", false);
     schedule(c);
+    if (changed || wasDirty) ReminderJournal.record(c, "sync", "SYNCED", false);
   }
 
   static synchronized void off(Context c) throws JSONException {
@@ -186,6 +193,7 @@ final class RhythmAlarms {
             .put("enabled", p.getBoolean("enabled", false))
             .put("permission", permission(c))
             .put("channel", ReminderReceiver.allowed(c))
+            .put("guard", config.has("guard") ? config.get("guard") : null)
             .put("interval", config.getInt("intervalMinutes"))
             .put("rhythm", rhythm)
             .put("facts", facts)
@@ -202,6 +210,9 @@ final class RhythmAlarms {
       commit(p.edit().putString("reason", "STALE"));
       return;
     }
+    long priorAt = p.getLong("nextAt", 0);
+    String priorReason = p.getString("reason", "");
+    ReminderControls.settleClock(c, System.currentTimeMillis());
     JSONObject decision = decide(c, System.currentTimeMillis(), null);
     String reason = decision.getString("reason");
     if (!reason.equals("WAIT") && !reason.equals("CAP")) withdraw(c);
@@ -222,6 +233,14 @@ final class RhythmAlarms {
       }
     }
     commit(p.edit().putString("reason", reason));
+    if (priorAt != at || !priorReason.equals(reason))
+      ReminderJournal.record(c, at > 0 ? "schedule" : "suppress", reason, false);
+  }
+
+  private static void rejectedEvent(Context c, String id) {
+    String scope = prefs(c).getString("rhythmScope", "");
+    if (!scope.isEmpty() && id != null && id.startsWith(scope + "|"))
+      ReminderJournal.record(c, "reject", "OLD_EVENT", false);
   }
 
   static synchronized void receive(Context c, Intent intent) throws JSONException {
@@ -231,7 +250,7 @@ final class RhythmAlarms {
     String id = intent.getData() == null ? null : intent.getData().getLastPathSegment();
     long now = System.currentTimeMillis();
     if (ReminderReceiver.FIRE.equals(action)) {
-      if (id == null || !id.equals(p.getString("nextId", ""))) return;
+      if (id == null || !id.equals(p.getString("nextId", ""))) { rejectedEvent(c, id); return; }
       long at = p.getLong("nextAt", 0);
       disarm(c);
       if (!p.getBoolean("dirty", false)) {
@@ -248,28 +267,34 @@ final class RhythmAlarms {
                   .putLong("lastSentAt", now)
                   .putInt("count", count + 1)
                   .putString("countDay", day)
+                  .putLong("shownRevision", p.getLong("controlRevision", 0))
                   .putString("shownId", id)
                   .remove("snoozeAt"));
-          ReminderReceiver.show(
+          boolean submitted = ReminderReceiver.show(
               c, pending(c, ReminderReceiver.SNOOZE, id, PendingIntent.FLAG_UPDATE_CURRENT));
-        }
+          ReminderJournal.record(c, "delivery", submitted ? "SUBMITTED" : "FAILED", submitted);
+        } else ReminderJournal.record(c, "suppress", decision.getString("reason"), false);
       }
     } else if (ReminderReceiver.SNOOZE.equals(action)) {
-      if (id == null || !id.equals(p.getString("shownId", ""))) return;
-      withdraw(c);
-      if (!p.getBoolean("dirty", false)
-          && p.getBoolean("enabled", false)
-          && ReminderReceiver.allowed(c)) commit(p.edit().putLong("snoozeAt", now + 15 * 60000L));
+      if (id == null || !id.equals(p.getString("shownId", ""))) { rejectedEvent(c, id); return; }
+      try { ReminderControls.execute(c, ReminderControls.snoozeFromNotification(p, id)); }
+      catch (IllegalStateException | IllegalArgumentException rejected) { withdraw(c); }
+      return;
     } else {
+      ReminderJournal.record(c, "system", "SYSTEM", false);
       // The OS may have dropped the actual alarm while its PendingIntent still exists.
       disarm(c);
       withdraw(c);
-      commit(p.edit().putLong("generation", p.getLong("generation", 0) + 1).remove("snoozeAt"));
+      commit(p.edit().putLong("generation", p.getLong("generation", 0) + 1));
     }
     schedule(c);
   }
 
   static synchronized void failClosed(Context c) {
-    invalidate(c);
+    ReminderJournal.record(c, "fault", "FAILED", false);
+    try { invalidate(c); }
+    finally {
+      try { disarm(c); } finally { withdraw(c); }
+    }
   }
 }

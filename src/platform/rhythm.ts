@@ -19,9 +19,14 @@ export async function lockInputs<T>(work: () => Promise<T>) {
   if (!navigator.locks) throw new Error('系统无法协调执行摘要，请更新 WebView')
   return navigator.locks.request('health-water:reminder-inputs', work)
 }
-export function withWriteFence<T>(affectsReminders: boolean, work: () => Promise<T>) {
+export function withWriteFence<T>(
+  affectsReminders: boolean,
+  work: () => Promise<T>,
+  checkOwner?: () => Promise<void>,
+) {
   if (!affectsReminders || !rhythmDevice) return work()
   return lockInputs(async () => {
+    await checkOwner?.()
     await rhythmBridge.invalidate()
     return work()
   })

@@ -64,15 +64,16 @@ public class ReminderReceiver extends BroadcastReceiver {
         PendingIntent snooze = PendingIntent.getBroadcast(context, 32, new Intent(context, ReminderReceiver.class).setAction(SNOOZE), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         show(context,snooze);
     }
-    static void show(Context context, PendingIntent snooze) {
+    static boolean show(Context context, PendingIntent snooze) {
         NotificationManager notifications = context.getSystemService(NotificationManager.class);
-        if (Build.VERSION.SDK_INT >= 26) notifications.createNotificationChannel(new NotificationChannel(CHANNEL, "饮水提醒", NotificationManager.IMPORTANCE_DEFAULT));
+        NotificationDiagnostics.ensureProductionChannel(context);
         Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
-        if (open == null) return;
+        if (open == null) return false;
         open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent content = PendingIntent.getActivity(context, 31, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         notifications.notify(30, new NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_water_notification).setContentTitle("给自己一点水分")
             .setContentText("歇一歇，按自己的节奏补充水分。").setAutoCancel(true).setContentIntent(content)
             .addAction(0, "去记录", content).addAction(0, "15 分钟后提醒", snooze).build());
+        return true;
     }
 }

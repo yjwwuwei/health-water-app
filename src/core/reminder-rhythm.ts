@@ -34,7 +34,7 @@ export const reasons = {
   GOAL: '今日计入量已达到目标',
   UNKNOWN: '记录口径不完整',
   COOLDOWN: '记录后冷却中',
-  CAP: '今日提醒已达四次',
+  CAP: '今日提醒已达发送上限',
   PAUSED: '提醒已暂停',
   EXPIRED: '提醒已过期',
   WAIT: '等待下个候选时刻',
@@ -66,7 +66,12 @@ export const emptyHistory: RhythmHistory = {
   snoozeAt: 0,
   lastId: '',
 }
+export const defaultGuard = { cooldownMinutes: 30, dailyLimit: 4 }
+export function validGuard(g: typeof defaultGuard) {
+  return !!g && [30, 60, 120].includes(g.cooldownMinutes) && [1, 2, 3, 4].includes(g.dailyLimit)
+}
 export interface RhythmInput {
+  guard?: typeof defaultGuard
   now: number
   zone: string
   generation: number
@@ -122,6 +127,7 @@ function coverage(rows: RhythmWindow[]) {
   return covered
 }
 export function rhythmCalendar(input: RhythmInput) {
+  if (input.guard !== undefined && !validGuard(input.guard)) throw new Error(reasons.VERSION)
   validateRhythm(input.rhythm, input.interval)
   const awake = coverage(input.rhythm.awake),
     quiet = coverage(input.rhythm.quiet)
@@ -136,6 +142,10 @@ export function rhythmCalendar(input: RhythmInput) {
   return { awake, quiet, slots }
 }
 type Calendar = ReturnType<typeof rhythmCalendar>
+export function quietNow(rhythm: Rhythm, at: number, zone: string) {
+  const local = wallTime(at, zone)
+  return !!coverage(rhythm.quiet)[weekday(local.slice(0, 10)) * 1440 + minute(local.slice(11))]
+}
 export function slotReason(i: RhythmInput, at: number, c: Calendar): Reason | null {
   const w = wallTime(at, i.zone),
     day = w.slice(0, 10),
@@ -148,8 +158,9 @@ export function slotReason(i: RhythmInput, at: number, c: Calendar): Reason | nu
   if (fact === 'medical') return 'MEDICAL'
   if (fact === 'reached') return 'GOAL'
   if (fact !== 'open') return 'UNKNOWN'
-  if (i.facts.lastRecordAt && at < i.facts.lastRecordAt + 30 * 60000) return 'COOLDOWN'
-  if (i.history.countDay === day && i.history.count >= 4) return 'CAP'
+  if (i.facts.lastRecordAt && at < i.facts.lastRecordAt + (i.guard ?? defaultGuard).cooldownMinutes * 60000)
+    return 'COOLDOWN'
+  if (i.history.countDay === day && i.history.count >= (i.guard ?? defaultGuard).dailyLimit) return 'CAP'
   return null
 }
 export const eventIdentity = (i: RhythmInput, at: number) =>

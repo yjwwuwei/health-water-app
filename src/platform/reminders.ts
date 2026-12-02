@@ -2,13 +2,45 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { Profile, ReminderConfig } from '../core/types'
 import type { RhythmBridge } from './rhythm'
 interface ReminderPlugin {
+  addListener(
+    name: 'settingsReturned',
+    listener: () => void,
+  ): Promise<import('@capacitor/core').PluginListenerHandle>
   configure(
     options: ReminderConfig & { profile: Profile; goalMetDay: string },
   ): Promise<{ permission: string }>
   requestPermissions(): Promise<{ notifications: string }>
+  journal(
+    options: import('../core/reminder-journal').JournalRequest,
+  ): Promise<import('../core/reminder-journal').JournalView>
+  control(options: import('../core/reminder-control').ControlCommand): Promise<{ revision: number }>
+  openSettings(options: { target: 'app' | 'channel' }): Promise<void>
+  testFeedback(options: {
+    scope: string
+    generation: number
+    revision: number
+    testId: string
+    value: 'SEEN' | 'UNSEEN'
+  }): Promise<void>
+  testNotification(options: {
+    id: string
+    revision: number
+    scope: string
+    generation: number
+  }): Promise<{ receipt: 'submitted' | 'permission' | 'blocked' | 'cooldown' | 'unknown' }>
   status(): Promise<NativeReminderStatus>
 }
 export interface NativeReminderStatus {
+  diagnostics?: {
+    checkedAt: number
+    runtime: 'not-required' | 'granted' | 'denied' | 'ungranted'
+    appSwitch: 'enabled' | 'blocked' | 'unknown'
+    channel: 'enabled' | 'blocked' | 'missing' | 'not-required' | 'unknown'
+    ordinary: 'visible' | 'absent' | 'unknown'
+    test: 'visible' | 'absent' | 'unknown'
+  }
+  control?: { revision: number; zone: string; kind: string; event: string }
+  fresh?: boolean
   scope?: string
   fence?: number
   dirty?: boolean

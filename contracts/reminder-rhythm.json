@@ -220,8 +220,13 @@
     {
       "name": "in-flight alarm after clock rollback",
       "override": {
-        "history": { "lastSentAt": 1796032800000 },
-        "event": { "at": 1796029200000, "id": "guest@1|7|UTC|1796029200000" }
+        "history": {
+          "lastSentAt": 1796032800000
+        },
+        "event": {
+          "at": 1796029200000,
+          "id": "guest@1|7|UTC|1796029200000"
+        }
       },
       "expected": {
         "action": "suppress",
@@ -733,6 +738,84 @@
         },
         "history": {
           "snoozeAt": 1796030100000
+        }
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "PAUSED",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "configured daily limit also suppresses due snooze",
+      "override": {
+        "history": {
+          "snoozeAt": 1796029200000,
+          "count": 2,
+          "countDay": "2026-11-30"
+        },
+        "guard": {
+          "cooldownMinutes": 30,
+          "dailyLimit": 2
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "CAP",
+        "nextAt": 1796115600000,
+        "eventId": "guest@1|7|UTC|1796115600000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "longer record cooldown skips a snooze and the next ordinary slot",
+      "override": {
+        "history": {
+          "snoozeAt": 1796030100000
+        },
+        "facts": {
+          "lastRecordAt": 1796029140000
+        },
+        "guard": {
+          "cooldownMinutes": 120,
+          "dailyLimit": 4
+        }
+      },
+      "expected": {
+        "action": "defer",
+        "reason": "COOLDOWN",
+        "nextAt": 1796036400000,
+        "eventId": "guest@1|7|UTC|1796036400000",
+        "generation": 7
+      }
+    },
+    {
+      "name": "unsafe frequency setting is silent",
+      "override": {
+        "guard": {
+          "cooldownMinutes": 15,
+          "dailyLimit": 5
+        }
+      },
+      "expected": {
+        "action": "suppress",
+        "reason": "VERSION",
+        "nextAt": null,
+        "eventId": null,
+        "generation": 7
+      }
+    },
+    {
+      "name": "paused old due notification is suppressed",
+      "override": {
+        "event": {
+          "id": "guest@1|7|UTC|1796029200000",
+          "at": 1796029200000
+        },
+        "history": {
+          "pausedUntil": 1796029260000
         }
       },
       "expected": {

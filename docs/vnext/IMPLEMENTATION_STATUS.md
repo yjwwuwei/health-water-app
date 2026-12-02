@@ -1,6 +1,12 @@
 # vNext 实施状态
 
-## SEC-DEV-01 · review（发行安全处置受阻）
+## REM-04、REM-05、REM-07 · review
+
+提醒控制中心已提交 Chat 评审。三项分别覆盖系统诊断与主动测试、原生暂停与稍后、防打扰和本机解释日志导出。64 项中 19 项 done、3 项 review、42 项 planned。[派工 #20](https://github.com/yjwwuwei/health-water-app/issues/20) · [八组验收与截图](REMINDER_CONTROL_VERIFICATION.md) · [状态权威 ADR](../adr/0005-reminder-control.md)
+
+## SEC-DEV-01 · 本批开发改进已合并，整体仍有开放事项
+
+PR #19 经 Chat 在 `404abe5c31709c23c9e0cc9d54bf5881418bf84e` 评审后普通合并，真实 merge 为 `1ff39b005b6897549feb7b446cc11f5e4751e368`。合并前 push 46834818323 attempt 3、PR 46834826036 attempt 2 均成功。合并后 main 46847571176 attempt 1 为 10/11，Windows 的 `npm ci` 连接 npm registry 空闲超时，参数用例未执行。tar、Playwright 内嵌 ws 与其余发行安全处置仍由 #18 跟踪。[合并](https://github.com/yjwwuwei/health-water-app/pull/19) · [评审](https://github.com/yjwwuwei/health-water-app/pull/19#pullrequestreview-6147513485) · [PR CI](https://github.com/yjwwuwei/health-water-app/actions/runs/46834826036) · [main CI](https://github.com/yjwwuwei/health-water-app/actions/runs/46847571176)
 
 本轮为原 64 项功能之外的开发工具链安全维护。Windows 子进程参数、全量审计逐项处置和待评审的发行条件见[核验报告](SEC_DEV_01_VERIFICATION.md)。[派工 #18](https://github.com/yjwwuwei/health-water-app/issues/18#issuecomment-7337235028)
 

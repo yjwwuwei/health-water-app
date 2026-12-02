@@ -107,3 +107,30 @@ it('an IDB failure reconciles durable state and an unconfirmed post-commit apply
   await expect(changeReminder(input, driver)).rejects.toThrow('本机偏好已保存')
   expect(driver.request).not.toHaveBeenCalled()
 })
+
+it('a late coordinator from the old window cannot invalidate the newly bound profile', async () => {
+  const db = new Repository('control-owner-' + crypto.randomUUID(), false)
+  const bridge: RhythmBridge = {
+    status: vi.fn(async () => ({
+      enabled: true,
+      permission: 'granted',
+      runtimeGranted: true,
+      nextAt: 100,
+      pendingAlarm: true,
+      profile: 'user:synthetic',
+      config: { ...DEFAULT_REMINDER, enabled: true },
+    })),
+    invalidate: vi.fn(async () => {}),
+    applyRhythm: vi.fn(),
+  }
+  try {
+    await db.initialize()
+    await db.bindProfile('guest')
+    await db.bindProfile('user:synthetic')
+    await expect(reconcileExecution(db, 'guest', bridge, lock)).rejects.toThrow('资料已切换')
+    expect(bridge.invalidate).not.toHaveBeenCalled()
+    expect(bridge.applyRhythm).not.toHaveBeenCalled()
+  } finally {
+    await db.close()
+  }
+})

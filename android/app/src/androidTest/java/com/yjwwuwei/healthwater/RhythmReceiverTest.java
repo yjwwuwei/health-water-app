@@ -59,8 +59,139 @@ public class RhythmReceiverTest {
     apply();
   }
 
+  @Test public void testNotificationUsesProductionChannelWithoutChangingExecution() throws Exception {
+    NotificationManager manager = context.getSystemService(NotificationManager.class);
+    manager.cancel(NotificationDiagnostics.TEST_ID);
+    config.put("enabled", false); facts.put("hold", true); apply();
+    prefs.edit().putLong("pausedUntil", System.currentTimeMillis() + 3600000)
+        .putInt("count", 4).putLong("snoozeAt", 123).commit();
+    String history = RhythmAlarms.history(context).toString();
+    NotificationDiagnostics.read(context);
+    assertFalse(prefs.contains("askedNotifications"));
+    try {
+      JSONObject testCommand = command("first-test","test");
+      assertEquals("submitted", NotificationDiagnostics.postTest(context, testCommand));
+      assertEquals("submitted", NotificationDiagnostics.postTest(context, testCommand));
+      long deadline = SystemClock.elapsedRealtime() + 5000;
+      while (!"visible".equals(NotificationDiagnostics.active(context, NotificationDiagnostics.TEST_ID))
+          && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(50);
+      assertEquals("visible", NotificationDiagnostics.active(context, NotificationDiagnostics.TEST_ID));
+      android.service.notification.StatusBarNotification test = java.util.Arrays.stream(manager.getActiveNotifications())
+          .filter(n -> n.getId() == NotificationDiagnostics.TEST_ID).findFirst().get();
+      assertEquals(ReminderReceiver.CHANNEL, test.getNotification().getChannelId());
+      assertEquals("提醒通道测试", test.getNotification().extras.getString(Notification.EXTRA_TITLE));
+      assertEquals("cooldown", NotificationDiagnostics.postTest(context, command("second-test","test")));
+      assertEquals(history, RhythmAlarms.history(context).toString());
+      assertFalse(prefs.getBoolean("enabled", true)); assertFalse(RhythmAlarms.armed(context));
+    } finally { manager.cancel(NotificationDiagnostics.TEST_ID); }
+  }
+
+  @Test public void wallTimePreviewAcceptsAliasesAndRejectsDistinctLocalZones() {
+    assertEquals(ReminderControls.canonicalZone(ZoneId.of("UTC")),
+        ReminderControls.canonicalZone(ZoneId.of("Etc/UTC")));
+    assertEquals(ReminderControls.canonicalZone(ZoneId.of("GMT")),
+        ReminderControls.canonicalZone(ZoneId.of("UTC")));
+    assertEquals(ReminderControls.canonicalZone(ZoneId.of("US/Eastern")),
+        ReminderControls.canonicalZone(ZoneId.of("America/New_York")));
+    assertNotEquals(ReminderControls.canonicalZone(ZoneId.of("America/New_York")),
+        ReminderControls.canonicalZone(ZoneId.of("America/Lima")));
+  }
+
   private void apply() throws Exception {
     RhythmAlarms.apply(context, config, facts, prefs.getLong("fence", 0), "guest", "");
+  }
+
+  private JSONObject command(String id, String kind) throws JSONException {
+    return new JSONObject().put("id", id).put("scope", facts.getString("scope")).put("kind", kind)
+        .put("generation", prefs.getLong("generation", 0)).put("revision", prefs.getLong("controlRevision", 0));
+  }
+
+  @Test public void appAndNotificationShareControlRevisionAndPauseSurvivesReplan() throws Exception {
+    String event = prefs.getString("nextId", "");
+    prefs.edit().putString("shownId", event).commit();
+    JSONObject old = ReminderControls.snoozeFromNotification(prefs, event);
+    JSONObject pause = command("one", "hour").put("zone", ZoneId.systemDefault().getId());
+    long revision = ReminderControls.execute(context, pause);
+    long end = prefs.getLong("pausedUntil", 0);
+    assertTrue(end > System.currentTimeMillis());
+    assertEquals(revision, ReminderControls.execute(context, pause));
+    try { ReminderControls.execute(context, new JSONObject(pause.toString()).put("kind","resume")); fail(); }
+    catch (IllegalArgumentException expected) {}
+    try { ReminderControls.execute(context, old); fail(); } catch (IllegalStateException expected) {}
+    new ReminderReceiver().onReceive(context, fire(event));
+    new ReminderReceiver().onReceive(context, new Intent(Intent.ACTION_TIMEZONE_CHANGED));
+    assertTrue(prefs.getLong("nextAt", 0) >= end - 1000);
+    assertEquals(0, prefs.getInt("count", 0)); assertEquals(0, prefs.getLong("snoozeAt", 0));
+    ReminderControls.execute(context, command("two", "resume"));
+    String next = prefs.getString("nextId", "");
+    JSONObject snooze = command("three", "snooze").put("event", next);
+    long result = ReminderControls.execute(context, snooze);
+    long at = prefs.getLong("snoozeAt", 0);
+    assertTrue(at > System.currentTimeMillis()); assertEquals(result, ReminderControls.execute(context, snooze));
+    assertEquals(at, prefs.getLong("snoozeAt", 0));
+    ReminderControls.execute(context, command("four", "cancelSnooze"));
+    ReminderControls.execute(context, command("five", "hour").put("zone", ZoneId.systemDefault().getId()));
+    facts.put("hold", true); config.put("enabled", false); apply();
+    ReminderControls.execute(context, command("six", "resume"));
+    assertFalse(prefs.getBoolean("enabled", true)); assertFalse(RhythmAlarms.armed(context));
+  }
+
+  @Test public void journalClearAndFailureCannotEraseLimitsOrCommandReceipts() throws Exception {
+    JSONObject pause = command("persistent-pause","hour").put("zone",ZoneId.systemDefault().getId());
+    long result = ReminderControls.execute(context, pause);
+    prefs.edit().putInt("count",4).putString("countDay",LocalDate.now().toString()).putString("lastId","synthetic-event").commit();
+    java.util.Map<String,?> safety = prefs.getAll();
+    JSONObject request = command("clear-log","log").put("op","read");
+    long logRevision = ReminderJournal.access(context,request).getLong("revision");
+    request.put("op","clear").put("revision",logRevision);
+    assertEquals(0,ReminderJournal.access(context,request).getJSONArray("rows").length());
+    assertEquals(safety,prefs.getAll());
+    assertEquals(result,ReminderControls.execute(context,pause));
+    JSONObject disabled = command("disable-log","log").put("op","disable").put("revision",logRevision+1);
+    ReminderJournal.access(context,disabled);
+    ReminderJournal.record(context,"fault","FAILED",false);
+    request.put("op","read");
+    assertEquals(0,ReminderJournal.access(context,request).getJSONArray("rows").length());
+    assertEquals(safety,prefs.getAll());
+    ReminderJournal.access(context,command("enable-log","log").put("op","enable").put("revision",logRevision+2));
+    context.getSharedPreferences("water-reminder-explanations-v1",Context.MODE_PRIVATE)
+        .edit().putString("entries","broken").commit();
+    ReminderControls.execute(context,command("still-works","resume"));
+    assertTrue(ReminderJournal.access(context,request).getBoolean("degraded"));
+    assertEquals(4,prefs.getInt("count",0)); assertEquals("synthetic-event",prefs.getString("lastId",""));
+    ReminderJournal.access(context,command("repair-log","log").put("op","clear").put("revision",logRevision+3));
+  }
+
+  private PendingIntent postDueAction() throws Exception {
+    long due = System.currentTimeMillis() - 1;
+    prefs.edit().putLong("snoozeAt", due).commit();
+    injectRememberedCallback(due);
+    long deadline = SystemClock.elapsedRealtime() + 5000;
+    while (!"visible".equals(NotificationDiagnostics.active(context,30)) && SystemClock.elapsedRealtime()<deadline)
+      SystemClock.sleep(30);
+    return java.util.Arrays.stream(notifications().getActiveNotifications()).filter(n -> n.getId()==30)
+        .findFirst().get().getNotification().actions[1].actionIntent;
+  }
+
+  @Test public void subsequentRealSnoozeActionsRemainUsableButAHandedOffActionCannotUndoPause() throws Exception {
+    for (int i = 1; i <= 2; i++) {
+      PendingIntent action = postDueAction();
+      long before = System.currentTimeMillis();
+      action.send();
+      long deadline = SystemClock.elapsedRealtime() + 5000;
+      while (prefs.getLong("snoozeAt",0) < before && SystemClock.elapsedRealtime()<deadline) SystemClock.sleep(30);
+      long target = prefs.getLong("snoozeAt", 0);
+      assertTrue(target >= before + 15 * 60000L);
+      try { action.send(); } catch (PendingIntent.CanceledException expected) {}
+      InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+      assertEquals(target,prefs.getLong("snoozeAt",0)); assertEquals(i,prefs.getInt("count",0));
+      ReminderControls.execute(context,command("cancel-"+i,"cancelSnooze"));
+    }
+    PendingIntent late = postDueAction();
+    ReminderControls.execute(context, command("replace","hour").put("zone",ZoneId.systemDefault().getId()));
+    try { late.send(); } catch (PendingIntent.CanceledException expected) {}
+    InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    assertEquals(0,prefs.getLong("snoozeAt",0)); assertTrue(prefs.getLong("pausedUntil",0)>System.currentTimeMillis());
   }
 
   private Intent fire(String id) {

@@ -1,0 +1,44 @@
+REM-04 unit, first attempt
+Error: [vitest] No "configureReminders" export is defined on the "../../src/platform/reminders" mock. Did you forget to return it from "vi.mock"?
+Tests  no tests
+
+Gradle, initial offline instrumentation compile
+> No cached version of androidx.test.ext:junit:1.3.0 available for offline mode.
+> No cached version of androidx.test.espresso:espresso-core:3.7.0 available for offline mode.
+BUILD FAILED in 13s
+
+Pose, first attempt
+[cause]: Error: getaddrinfo EAI_AGAIN tfhub.dev
+
+Pose, inherited proxy
+模型资源已验证：3 个文件；WASM 已复制
+
+Cloud Firestore with the repository configuration
+⚠  firestore: Port 8085 is not open on 127.0.0.1, could not start Firestore Emulator.
+Error: Could not start Firestore Emulator, port taken.
+
+ESLint, first complete check
+70:38  error  Error: Cannot call impure function during render
+95:7  error  There is no `cause` attached to the symptom error being thrown  preserve-caught-error
+✖ 4 problems (3 errors, 1 warning)
+
+CTL-05 red on 0406728e9f105883ed57e869c38a53977a619bb9 plus the new regression test
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+Number of calls: 1
+Tests  1 failed | 2 passed (3)
+
+CTL-05 green on the corrected sources; also includes the journal suite
+Test Files  2 passed (2)
+Tests  5 passed (5)
+
+Final Cloud unit suite, dd05e4c43bf83935f397052d5b77d3cb14ca5a93
+Test Files  26 passed (26)
+Tests  183 passed (183)
+
+First full API 36 attempts on 7f05a414e797d0fdcef2aa678e47614f4070b6b9
+Push 46857241401 / PR 46857250302, attempt 1; each 10/11 jobs, 10 instrumentation passed.
+Expect(locator).toBeVisible() failed after specified local time confirmation.
+Stage core02-saved-restart. osDelivery=NOT_RUN. Original artifacts remain in Actions.
+Cloud reproduction using java/time from the locked desugar_jdk_libs-2.1.5.jar:
+rules equality UTC / Etc/UTC: false
+same wall-time offsets: true

@@ -13,6 +13,7 @@ final class RhythmRule {
   private static final int WEEK = 7 * 1440;
   private final JSONObject input, facts, history;
   private final long now, generation;
+  private int cooldown = 30, cap = 4;
   private final ZoneId zone;
   private final boolean[] awake = new boolean[WEEK],
       quiet = new boolean[WEEK],
@@ -52,6 +53,15 @@ final class RhythmRule {
   }
 
   private void calendar() throws JSONException {
+    if (input.has("guard")) {
+      JSONObject guard = input.getJSONObject("guard");
+      if (!(guard.get("cooldownMinutes") instanceof Number) || !(guard.get("dailyLimit") instanceof Number))
+        throw new IllegalArgumentException("invalid guard type");
+      double minutes = guard.getDouble("cooldownMinutes"), limit = guard.getDouble("dailyLimit");
+      if (!(minutes == 30 || minutes == 60 || minutes == 120) || limit < 1 || limit > 4 || limit != Math.floor(limit))
+        throw new IllegalArgumentException("invalid guard");
+      cooldown = (int) minutes; cap = (int) limit;
+    }
     JSONObject rhythm = input.getJSONObject("rhythm");
     int interval = input.getInt("interval");
     if (rhythm.getInt("version") != 1 || !Arrays.asList(30, 60, 90, 120).contains(interval))
@@ -93,8 +103,8 @@ final class RhythmRule {
     if (fact.equals("reached")) return "GOAL";
     if (!fact.equals("open")) return "UNKNOWN";
     long last = facts.getLong("lastRecordAt");
-    if (last != 0 && at < last + 30 * 60000L) return "COOLDOWN";
-    if (day.equals(history.getString("countDay")) && history.getInt("count") >= 4) return "CAP";
+    if (last != 0 && at < last + cooldown * 60000L) return "COOLDOWN";
+    if (day.equals(history.getString("countDay")) && history.getInt("count") >= cap) return "CAP";
     return null;
   }
 

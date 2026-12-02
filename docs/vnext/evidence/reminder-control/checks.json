@@ -1,0 +1,140 @@
+{
+  "issue": 20,
+  "base": "1ff39b005b6897549feb7b446cc11f5e4751e368",
+  "localTestedSource": "0b93978fcff58905371fc52ec2593c59b626972f",
+  "workBranch": "codex/reminder-control-center",
+  "taskState": {
+    "REM-04": "review",
+    "REM-05": "review",
+    "REM-07": "review"
+  },
+  "cloud": {
+    "node": "24.22.3",
+    "npm": "11.19.1",
+    "install": "npm ci",
+    "lockSha256": "203cbc869ff45d9ed4833a3824a053e5c87896221a1d675c89487f458c8383b1",
+    "jdk": "Temurin 21.0.13.1+2",
+    "gradle": "8.14.3",
+    "compileSdk": 36,
+    "targetSdk": 36,
+    "playwright": "1.65.2",
+    "browser": "Chrome for Testing 159.0.8154.6",
+    "revision": 1255,
+    "alternateBrowserUsed": false
+  },
+  "checks": {
+    "typecheck": "PASS",
+    "eslint": "PASS",
+    "vitest": 183,
+    "rhythmEditorRaceCases": 6,
+    "v3Browser": 8,
+    "vNextBrowser": 29,
+    "JVM": 6,
+    "sharedTsJvmVectors": 32,
+    "androidTestCompilation": "PASS",
+    "cloudAvd": "BLOCKED_EXTERNAL: no KVM or installed system image",
+    "firestoreRules": "BLOCKED_EXTERNAL: required 127.0.0.1:8085 occupied",
+    "windowsArgv": "Actions only",
+    "manualTalkBack": "NOT_RUN",
+    "OEMDevices": "NOT_RUN",
+    "scopeRaceRegression": "PASS: old profile could invalidate once before correction; 0 stale invalidations or configuration writes after correction",
+    "bridgeUnavailable": "PASS: Android bridge failure exposes unavailable diagnosis and browser mode stays distinguishable",
+    "offlineExportNetwork": "PASS: zero external HTTP, fetch/XHR/ping, or mutating method requests during local diagnostic export"
+  },
+  "firstFailures": [
+    {
+      "step": "REM-04 controlled unit suite",
+      "cause": "Missing configureReminders export in test double",
+      "next": "Completed mock; reran both cases"
+    },
+    {
+      "step": "Android offline instrumentation compilation",
+      "cause": "AndroidX test dependencies absent from local cache",
+      "next": "Configured official repositories supplied declared versions; offline compilation passed"
+    },
+    {
+      "step": "Pose asset fetch",
+      "cause": "EAI_AGAIN tfhub.dev on direct Node fetch",
+      "next": "Used inherited proxy, verified all 3 repository SHA-256 entries"
+    },
+    {
+      "step": "Lint",
+      "cause": "Render-time clock access, synchronous effect refresh and missing error cause",
+      "next": "Corrected; full check passed"
+    },
+    {
+      "step": "API 36 specified-time pause confirmation on 7f05a414e797d0fdcef2aa678e47614f4070b6b9",
+      "push": 46857241401,
+      "pullRequest": 46857250302,
+      "attempt": 1,
+      "passedJobsEach": 10,
+      "instrumentationEach": 10,
+      "failedJobIds": [
+        143377065082,
+        143377081144
+      ],
+      "cause": "WebView UTC and device Etc/UTC compare unequal with the packaged desugared ZoneRules",
+      "next": "Android ICU canonical zone IDs; preserve rejection of genuinely different zones; assert aliases on API 36"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "control-center-360.png",
+      "bytes": 54808,
+      "sha256": "e6a0482763d33d33adae096573a9a7857272b3be12fb28d2475f9d12236f1a85"
+    },
+    {
+      "name": "control-export-200.png",
+      "bytes": 41289,
+      "sha256": "66cca4fc435af5f29b9227abdab7ec2adaa32c19d427fdd2b0b4351c090877c9"
+    },
+    {
+      "name": "reminder-diagnostics.json",
+      "bytes": 217,
+      "sha256": "7ce8d8d93bc46fe05c2ac11e97012ff4ebb31da51a29f8aecd6b7a5183d9fae1"
+    }
+  ],
+  "priorPR19": {
+    "reviewedHead": "404abe5c31709c23c9e0cc9d54bf5881418bf84e",
+    "review": 6147513485,
+    "merge": "1ff39b005b6897549feb7b446cc11f5e4751e368",
+    "push": {
+      "id": 46834818323,
+      "attempt": 3,
+      "result": "success"
+    },
+    "pr": {
+      "id": 46834826036,
+      "attempt": 2,
+      "result": "success"
+    },
+    "main": {
+      "id": 46847571176,
+      "attempt": 1,
+      "success": 10,
+      "total": 11,
+      "failedJob": 143343669074,
+      "step": "Windows npm ci",
+      "npmCode": "EIDLETIMEOUT",
+      "argvRan": false
+    }
+  },
+  "actionsEvidence": {
+    "results": "Final HEAD, per-attempt results and artifact links are indexed in the implementation PR body.",
+    "artifactNames": [
+      "android-test-results",
+      "production-browser-evidence"
+    ],
+    "deviceFiles": [
+      "core07-android-target-plans.json",
+      "reminder-rhythm-device.json",
+      "control-api36-test-notification.png",
+      "control-api36-channel-off.png",
+      "control-api36-save.png",
+      "control-paused.png",
+      "reminder-diagnostics.json"
+    ]
+  },
+  "rawCloudEvidence": "cloud-checks.txt",
+  "browserEvidenceSource": "dd05e4c43bf83935f397052d5b77d3cb14ca5a93"
+}

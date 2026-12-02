@@ -26,6 +26,7 @@ interface Props {
   custom: () => void
   history: () => void
   settings: () => void
+  control: () => void
   reminder: string
   pose?: () => void
 }
@@ -46,6 +47,7 @@ export function LocalToday({
   history,
   settings,
   reminder,
+  control,
   pose,
 }: Props) {
   const percent = goal === null ? null : Math.round((100 * (evaluation?.eligibleMl ?? total)) / goal)
@@ -166,8 +168,8 @@ export function LocalToday({
           <h2>饮水提醒</h2>
           <p>{reminder}</p>
         </div>
-        <button className="text-button" onClick={settings}>
-          提醒设置 →
+        <button className="text-button" onClick={control}>
+          状态与暂停 →
         </button>
       </section>
       {pose && (
