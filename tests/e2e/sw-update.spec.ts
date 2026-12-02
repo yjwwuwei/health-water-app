@@ -59,8 +59,8 @@ test('updates an installed worker only after confirmation and retains records', 
     await page.evaluate(async () => {
       await (await navigator.serviceWorker.getRegistration())!.update()
     })
-    await expect(page.getByRole('button', { name: '保存并更新' })).toBeVisible()
-    await page.getByRole('button', { name: '保存并更新' }).click()
+    await expect(page.getByRole('button', { name: '确认更新' })).toBeVisible()
+    await page.getByRole('button', { name: '确认更新' }).click()
     await expect(page.locator('#water-update')).toHaveCount(0)
     await expect(page.locator('.water-total strong')).toHaveText('100')
     const active = await page.evaluate(async () =>

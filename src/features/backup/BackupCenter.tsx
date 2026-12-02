@@ -108,6 +108,7 @@ export function BackupCenter({ today }: { today: string }) {
   const problem = error && <p role="alert">{error}</p>
   return (
     <section
+      data-update-busy={busy}
       className="card backup-center"
       aria-label="备份中心"
       onClickCapture={(e) => {

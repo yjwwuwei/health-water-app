@@ -11,13 +11,15 @@ export function useRecording(
   scope: RefObject<number>,
   setMessage: (message: string) => void,
 ) {
+  const [unconfirmed, setUnconfirmed] = useState<RecordDrinkCommand[]>([])
   const [undo, setUndo] = useState<string>()
   async function makeCommand(amount: number, options: Parameters<typeof createDrinkCommand>[2] = {}) {
     const epoch = scope.current
     const session = await binding.current
     if (!session || session.ownerProfileId !== profile) throw new Error('资料已切换，请重试')
     const current = await repo.currentBinding(profile)
-    if (scope.current !== epoch) throw new Error('资料已切换，请重试')
+    if (scope.current !== epoch || current.profileGeneration !== session.profileGeneration)
+      throw new Error('资料已切换，请重试')
     return createDrinkCommand(current, amount, options)
   }
   async function commitDrink(command: RecordDrinkCommand) {
@@ -42,7 +44,18 @@ export function useRecording(
     }
   }
   async function add(amount: number, time?: number, source: 'manual' | 'pose' = 'manual') {
-    await commitDrink(await makeCommand(amount, { occurredAt: time, source }))
+    await submit(await makeCommand(amount, { occurredAt: time, source }))
   }
-  return { undo, setUndo, add, makeCommand, commitDrink }
+  async function submit(command: RecordDrinkCommand) {
+    const epoch = scope.current
+    try {
+      await commitDrink(command)
+      setUnconfirmed((old) => old.filter((c) => c.commandId !== command.commandId))
+    } catch (error) {
+      if (epoch === scope.current)
+        setUnconfirmed((old) => [...old.filter((c) => c.commandId !== command.commandId), command])
+      throw error
+    }
+  }
+  return { undo, setUndo, add, makeCommand, commitDrink, unconfirmed, submit, setUnconfirmed }
 }

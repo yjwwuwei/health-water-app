@@ -108,7 +108,20 @@ export function PlanCenter({ today, evaluation, plans, journal }: Props) {
     }
   }
   return (
-    <section className="card plan-center" aria-label="我的计划">
+    <section
+      data-update-busy={busy}
+      data-update-draft={
+        !!editing ||
+        !!preview ||
+        !!amount ||
+        mode !== 'target' ||
+        scope !== 'water' ||
+        meaning !== 'reference' ||
+        date !== shiftDate(today, 1)
+      }
+      className="card plan-center"
+      aria-label="我的计划"
+    >
       <h2>我的计划</h2>
       <p>
         今天 {today} · {evaluation ? evaluationLabel(evaluation) : '正在读取'}

@@ -159,7 +159,7 @@ function HistoryResults({
   }
   return (
     <>
-      <div className="history-filters">
+      <div data-update-draft={selection.size > 0} className="history-filters">
         <label>
           筛选饮品
           <select

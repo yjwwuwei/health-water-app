@@ -197,7 +197,7 @@ export function RhythmEditor({
   const update = (kind: 'awake' | 'quiet', index: number, value: RhythmWindow) =>
     change({ ...rhythm, [kind]: rhythm[kind].map((w, n) => (index === n ? value : w)) })
   return (
-    <div className="rhythm-settings">
+    <div data-update-busy={busy} className="rhythm-settings">
       <p>
         {config.rhythm
           ? config.rhythm.version !== 1

@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { _android } from 'playwright'
 import { expect } from '@playwright/test'
+import { observeLaunch, offlineJourney } from './core10-android.mjs'
 import { deviceControl } from './reminder-control-device.mjs'
 import { androidPlans } from './core07-android-plans.mjs'
 import { androidWindowHierarchy } from './android-window-hierarchy.mjs'
@@ -36,16 +37,34 @@ const [device] = (await _android.devices({ omitDriverInstall: true })).filter((d
 assert.ok(device)
 const prevAirplane = shell('settings', 'get', 'global', 'airplane_mode_on')
 let activePage
-async function start(settings = true) {
+const cohort = mode === 'target-plans' && serial === 'emulator-5586'
+const observations = []
+async function start(settings = true, condition) {
+  if (!condition) return open(settings)
+  assert.ok(cohort && observations.length < 3)
+  return observeLaunch(
+    condition,
+    observations,
+    shell,
+    pkg,
+    (mark) => open(settings, mark),
+    () => activePage,
+  )
+}
+async function open(settings, mark = () => {}) {
+  activePage = undefined
   shell('am', 'start', '-W', '-n', pkg + '/com.yjwwuwei.healthwater.MainActivity')
+  mark('activityReturned')
   const pid = shell('pidof', pkg)
   const page = await (
     await device.webView({ socketName: 'webview_devtools_remote_' + pid }, { timeout: 30000 })
   ).page()
+  mark('debugConnected')
   page.setDefaultTimeout(20000)
   activePage = page
   await expect(page.locator('.daily-overview')).toHaveAttribute('aria-busy', 'false', { timeout: 20000 })
   await expect(page.getByText('离线 · 本地记录')).toBeVisible()
+  mark('ledgerObserved')
   if (settings) await page.getByRole('button', { name: '设置', exact: true }).click()
   return page
 }
@@ -96,7 +115,7 @@ async function downloads() {
   tap(drawer)
   tap(await systemNode((n) => n.text === 'Downloads'))
 }
-async function save(page, ext, cancel = false) {
+async function save(page, ext, cancel = false, filename) {
   if (ext === 'json') await page.getByRole('button', { name: '导出 JSON 备份', exact: true }).click()
   else {
     await page.getByRole('button', { name: '预览 CSV 导出' }).click()
@@ -112,8 +131,15 @@ async function save(page, ext, cancel = false) {
     return
   }
   await downloads()
+  if (filename) {
+    assert.equal(filename, 'core10-offline.json')
+    tap(await systemNode((n) => n.class === 'android.widget.EditText'))
+    shell('input', 'keycombination', '113', '29')
+    shell('input', 'text', filename)
+    await systemNode((n) => n.class === 'android.widget.EditText' && n.text === filename)
+  }
   await writeFile(
-    path.join(directory, prefix + '-' + mode + '-system-save-' + ext + '.png'),
+    path.join(directory, (filename ? 'core10' : prefix + '-' + mode) + '-system-save-' + ext + '.png'),
     adb('exec-out', 'screencap', '-p'),
   )
   tap(await systemNode((n) => /^(SAVE|Save)$/i.test(n.text) && n.enabled === 'true'))
@@ -121,7 +147,9 @@ async function save(page, ext, cancel = false) {
   const names = shell('ls', '-1', '/sdcard/Download')
     .split('\n')
     .map((s) => s.trim())
-    .filter((n) => /^健康喝水-\d{4}-\d{2}-\d{2}\.(json|csv)$/.test(n) && n.endsWith('.' + ext))
+    .filter((n) =>
+      filename ? n === filename : /^健康喝水-\d{4}-\d{2}-\d{2}\.(json|csv)$/.test(n) && n.endsWith('.' + ext),
+    )
   assert.equal(names.length, 1, 'expected one system-saved ' + ext + ' in Downloads')
   const bytes = adb('exec-out', 'cat', '/sdcard/Download/' + names[0])
   assert.ok(bytes.length > 100)
@@ -174,7 +202,14 @@ try {
     .toBe(true)
   stage('cold-launch-dedicated-guest')
   shell('am', 'force-stop', pkg)
-  let page = await start()
+  let page = await start(true, cohort ? 'blank-first-open' : undefined)
+  if (cohort) {
+    await page.getByRole('button', { name: '预览 CSV 导出' }).click()
+    await expect(page.getByRole('dialog')).toContainText('共 0 笔')
+    await page.getByRole('button', { name: '取消', exact: true }).click()
+    shell('am', 'force-stop', pkg)
+    page = await start(true, 'retained-empty-guest')
+  }
   if (mode.endsWith('-plans')) {
     await androidPlans({
       mode,
@@ -245,6 +280,11 @@ try {
       report,
       sha,
     })
+  if (cohort) {
+    shell('am', 'force-stop', pkg)
+    page = await start(false, 'retained-imported-ledger')
+    await offlineJourney(page, save, directory, sha)
+  }
   delete report.lastPicker
   report.status = 'PASS'
 } catch (error) {
@@ -269,6 +309,22 @@ try {
   try {
     shell('cmd', 'connectivity', 'airplane-mode', prevAirplane === '1' ? 'enable' : 'disable')
   } finally {
+    if (cohort)
+      await writeFile(
+        path.join(directory, 'core10-android-startup.json'),
+        JSON.stringify(
+          {
+            planned: 3,
+            api: report.api,
+            conditions: ['blank-first-open', 'retained-empty-guest', 'retained-imported-ledger'],
+            additionalLaunches: 'Only existing CORE07 and reminder regression launches outside this cohort',
+            observations,
+            status: report.status,
+          },
+          null,
+          2,
+        ) + '\n',
+      )
     await device.close()
     await writeFile(
       path.join(directory, prefix + '-android-' + mode + '.json'),

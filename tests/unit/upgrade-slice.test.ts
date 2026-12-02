@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { BootAttempt } from '../../src/core/startup'
 import { Repository } from '../../src/data/repository'
 import history from '../../contracts/v3-history.json'
 import { createDrinkCommand } from '../../src/application/record-drink'
@@ -99,5 +100,65 @@ it('stops on a missing identity and explicitly merges a checked backup while ret
   } finally {
     await a.close()
     await b.close()
+  }
+})
+
+it('refuses a late startup binding after another window has switched away and back', async () => {
+  const name = 'synthetic-scope-' + crypto.randomUUID()
+  const slow = new Repository(name),
+    other = new Repository(name)
+  const boot = new BootAttempt(1, () => {})
+  try {
+    await other.initialize({ records: [], settings: [], localStorage: null })
+    await other.bindProfile('guest')
+    await slow.initialize(undefined, boot)
+    await other.bindProfile('user:fixture')
+    const returned = await other.bindProfile('guest')
+    await expect(slow.bindProfile('guest', boot)).rejects.toThrow('资料已切换')
+    expect(await other.currentBinding('guest')).toEqual(returned)
+  } finally {
+    await slow.close()
+    await other.close()
+  }
+})
+
+it('rolls the identity acknowledgement, new rows and import point back together', async () => {
+  const source = new Repository('recover-source-' + crypto.randomUUID(), true)
+  const target = new Repository('recover-target-' + crypto.randomUUID(), true)
+  try {
+    const empty = { records: [], settings: [], localStorage: null }
+    await source.initialize(empty)
+    await target.initialize(empty)
+    await source.record(createDrinkCommand(await source.bindProfile('guest'), 172))
+    const owner = await target.bindProfile('guest')
+    const raw = JSON.stringify(await source.exportFile('guest'))
+    await (await target.db).delete('meta', 'vnext:identity')
+    const preview = await target.previewRecoveryFile(raw)
+    const put = IDBObjectStore.prototype.put
+    const injection = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      value,
+      key,
+    ) {
+      if (this.name === 'meta' && value.key === 'vnext:identity')
+        throw new DOMException('fixture', 'QuotaExceededError')
+      return put.call(this, value, key)
+    })
+    try {
+      await expect(target.recoverLocalBackup(raw, preview)).rejects.toMatchObject({
+        name: 'QuotaExceededError',
+      })
+    } finally {
+      injection.mockRestore()
+    }
+    expect(await target.all('guest')).toEqual([])
+    expect(await target.importPoints(owner)).toEqual([])
+    expect(await (await target.db).get('meta', 'vnext:identity')).toBeUndefined()
+    await target.recoverLocalBackup(raw, preview)
+    expect(await target.all('guest')).toEqual(await source.all('guest'))
+    expect(await target.importPoints(owner)).toHaveLength(1)
+  } finally {
+    await source.close()
+    await target.close()
   }
 })

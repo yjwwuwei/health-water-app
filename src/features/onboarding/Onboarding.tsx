@@ -255,7 +255,7 @@ export function Onboarding({ location, backup, goalSettings, native, nativeOnly,
   const home = location === 'today'
   if (!draft && !loadError && home && !entry?.invite) return null
   return (
-    <section className="card habits" aria-label="入门设置">
+    <section data-update-busy={busy} className="card habits" aria-label="入门设置">
       {(!home || entry?.invite || loadError) && (
         <>
           <h2>{home ? '从一只常用杯开始' : '入门设置'}</h2>

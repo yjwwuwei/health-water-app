@@ -688,6 +688,21 @@ strong {
   padding: 24px;
   color: var(--blue);
 }
+.startup .startup-actions {
+  width: min(100%, 32rem);
+  color: var(--ink);
+}
+.startup-actions button,
+.startup-actions summary {
+  margin: 0.4rem;
+  min-height: 44px;
+}
+.startup-actions ol {
+  overflow-wrap: anywhere;
+}
+.update-banner p {
+  margin: 0 0 0.5em;
+}
 .boot p {
   text-align: center;
   font-size: 14px;

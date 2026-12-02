@@ -22,9 +22,30 @@ export interface WaterDB extends DBSchema {
   conflicts: { key: string; value: Conflict; indexes: { profile: string } }
 }
 export const stores = ['entities', 'days', 'meta', 'backups', 'outbox', 'conflicts'] as const
-export function openWaterDB(name = 'health-water-v3', localEdition = false): Promise<IDBPDatabase<WaterDB>> {
+export function openWaterDB(
+  name = 'health-water-v3',
+  localEdition = false,
+  boot?: import('../core/startup').BootAttempt,
+  invalid?: () => void,
+): Promise<IDBPDatabase<WaterDB>> {
   return openDB<WaterDB>(name, 1, {
-    upgrade(db) {
+    blocked() {
+      if (!boot?.signal.aborted) boot?.phase('blocked')
+    },
+    blocking(_old, _next, event) {
+      ;(event.target as IDBDatabase).close()
+      invalid?.()
+    },
+    terminated() {
+      invalid?.()
+    },
+    upgrade(db, _old, _next, tx) {
+      if (boot?.signal.aborted) {
+        tx.abort()
+        return
+      }
+      boot?.protect(tx)
+      boot?.phase('upgrade')
       const e = db.createObjectStore('entities', { keyPath: ['profile', 'id'] })
       e.createIndex('profile-date', ['profile', 'date'])
       e.createIndex('profile-kind', ['profile', 'kind'])

@@ -59,11 +59,11 @@ export interface RepositoryPort extends SyncPort {
     next: ReminderConfig,
     command?: import('../core/reminder-control').GuardReceiptInput,
   ): Promise<void>
-  initialize(): Promise<void>
+  initialize(snapshot?: undefined, boot?: import('../core/startup').BootAttempt): Promise<void>
   subscribe(listener: () => void): () => void
   drainWrites(): Promise<void>
   currentBinding(profile: Profile): Promise<ProfileBinding>
-  bindProfile(profile: Profile): Promise<ProfileBinding>
+  bindProfile(profile: Profile, boot?: import('../core/startup').BootAttempt): Promise<ProfileBinding>
   record(command: RecordDrinkCommand): Promise<string>
   add(
     profile: Profile,

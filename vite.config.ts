@@ -20,12 +20,19 @@ function offlineManifest(native: boolean, base: string): Plugin {
         if (item.type === 'chunk' && item.isEntry) visit(name)
         if (name.endsWith('.css')) core.add(name)
       }
+      const template = readFileSync('scripts/sw-template.js', 'utf8')
+      const entry = Object.values(bundle).find((item) => item.type === 'chunk' && item.isEntry)!.fileName
       const version = createHash('sha256')
+        .update(template)
+        .update(readFileSync('index.html'))
+        .update(readFileSync('public/manifest.json'))
+        .update(readFileSync('public/icon-192.png'))
+        .update(readFileSync('public/icon-512.png'))
         .update([...Object.keys(bundle)].sort().join('|'))
         .digest('hex')
         .slice(0, 16)
-      const template = readFileSync('scripts/sw-template.js', 'utf8')
       const source = template
+        .replaceAll('__ENTRY_FILE__', JSON.stringify(base + entry))
         .replaceAll('__CACHE_NAME__', JSON.stringify(`health-water-v3-${version}`))
         .replaceAll('__BASE_PATH__', JSON.stringify(base))
         .replaceAll('__CORE_FILES__', JSON.stringify([...core].map((name) => base + name)))

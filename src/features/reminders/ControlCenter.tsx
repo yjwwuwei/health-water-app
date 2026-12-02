@@ -125,7 +125,7 @@ export function ControlCenter({
     d = s?.status?.diagnostics
   const status = s?.bound ? s.status : undefined
   return (
-    <Modal title="提醒控制中心" onClose={close} returnFocus={returnFocus} focusHeading>
+    <Modal busy={busy} title="提醒控制中心" onClose={close} returnFocus={returnFocus} focusHeading>
       <div className="reminder-control">
         <p>
           检测时间 {localInstant(d?.checkedAt ?? s?.now)}{' '}
