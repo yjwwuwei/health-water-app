@@ -17,7 +17,14 @@ export async function reconcileExecution(
       const view = await repo.reminderView(profile)
       const config = view.saved ?? before.config
       if (!config) throw new Error('无法读取原作息')
-      if (!view.saved && !before.enabled && !before.dirty && !before.pendingAlarm) return before
+      if (
+        !view.saved &&
+        !before.enabled &&
+        !before.dirty &&
+        !before.pendingAlarm &&
+        !view.facts.scope.startsWith('binding:vnext-local/')
+      )
+        return before
       if (!view.saved && before.enabled && before.profile !== profile) {
         await bridge.invalidate()
         throw new Error('原提醒属于其他资料，请确认当前作息')

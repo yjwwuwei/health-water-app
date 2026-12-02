@@ -6,9 +6,23 @@ interface ReminderPlugin {
     options: ReminderConfig & { profile: Profile; goalMetDay: string },
   ): Promise<{ permission: string }>
   requestPermissions(): Promise<{ notifications: string }>
+  openSettings(options: { target: 'app' | 'channel' }): Promise<void>
+  testNotification(options: {
+    scope: string
+    generation: number
+  }): Promise<{ receipt: 'submitted' | 'permission' | 'blocked' | 'cooldown' }>
   status(): Promise<NativeReminderStatus>
 }
 export interface NativeReminderStatus {
+  diagnostics?: {
+    checkedAt: number
+    runtime: 'not-required' | 'granted' | 'denied' | 'ungranted'
+    appSwitch: 'enabled' | 'blocked' | 'unknown'
+    channel: 'enabled' | 'blocked' | 'missing' | 'not-required' | 'unknown'
+    ordinary: 'visible' | 'absent' | 'unknown'
+    test: 'visible' | 'absent' | 'unknown'
+  }
+  fresh?: boolean
   scope?: string
   fence?: number
   dirty?: boolean

@@ -59,6 +59,33 @@ public class RhythmReceiverTest {
     apply();
   }
 
+  @Test public void testNotificationUsesProductionChannelWithoutChangingExecution() throws Exception {
+    NotificationManager manager = context.getSystemService(NotificationManager.class);
+    manager.cancel(NotificationDiagnostics.TEST_ID);
+    String scope = facts.getString("scope");
+    config.put("enabled", false); facts.put("hold", true); apply();
+    long generation = prefs.getLong("generation", 0);
+    prefs.edit().putLong("pausedUntil", System.currentTimeMillis() + 3600000)
+        .putInt("count", 4).putLong("snoozeAt", 123).commit();
+    String history = RhythmAlarms.history(context).toString();
+    NotificationDiagnostics.read(context);
+    assertFalse(prefs.contains("askedNotifications"));
+    try {
+      assertEquals("submitted", NotificationDiagnostics.postTest(context, scope, generation));
+      long deadline = SystemClock.elapsedRealtime() + 5000;
+      while (!"visible".equals(NotificationDiagnostics.active(context, NotificationDiagnostics.TEST_ID))
+          && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(50);
+      assertEquals("visible", NotificationDiagnostics.active(context, NotificationDiagnostics.TEST_ID));
+      android.service.notification.StatusBarNotification test = java.util.Arrays.stream(manager.getActiveNotifications())
+          .filter(n -> n.getId() == NotificationDiagnostics.TEST_ID).findFirst().get();
+      assertEquals(ReminderReceiver.CHANNEL, test.getNotification().getChannelId());
+      assertEquals("提醒通道测试", test.getNotification().extras.getString(Notification.EXTRA_TITLE));
+      assertEquals("cooldown", NotificationDiagnostics.postTest(context, scope, generation));
+      assertEquals(history, RhythmAlarms.history(context).toString());
+      assertFalse(prefs.getBoolean("enabled", true)); assertFalse(RhythmAlarms.armed(context));
+    } finally { manager.cancel(NotificationDiagnostics.TEST_ID); }
+  }
+
   private void apply() throws Exception {
     RhythmAlarms.apply(context, config, facts, prefs.getLong("fence", 0), "guest", "");
   }

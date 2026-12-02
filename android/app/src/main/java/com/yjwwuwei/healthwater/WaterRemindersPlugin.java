@@ -16,6 +16,8 @@ import java.time.LocalTime;
 public class WaterRemindersPlugin extends Plugin {
     @Override @PluginMethod public void requestPermissions(PluginCall call) {
         if (Build.VERSION.SDK_INT < 33) { permissionResult(call); return; }
+        try { RhythmAlarms.commit(ReminderReceiver.prefs(getContext()).edit().putBoolean("askedNotifications", true)); }
+        catch (RuntimeException error) { call.reject("授权状态未能保存", error); return; }
         requestPermissionForAlias("notifications", call, "permissionResult");
     }
     @PermissionCallback private void permissionResult(PluginCall call) {
@@ -51,9 +53,31 @@ public class WaterRemindersPlugin extends Plugin {
             ReminderReceiver.schedule(getContext()); status(call);
         } catch (Exception error) { call.reject("无法配置提醒", error); }
     }
+    @PluginMethod public void openSettings(PluginCall call) {
+        try { NotificationDiagnostics.open(getContext(), call.getString("target", "")); call.resolve(); }
+        catch (RuntimeException error) { call.reject("此设备无法打开该系统设置", error); }
+    }
+    @PluginMethod public void testNotification(PluginCall call) {
+        try {
+            String receipt = NotificationDiagnostics.postTest(getContext(), call.getString("scope", ""),
+                call.getData().getLong("generation"));
+            JSObject result = new JSObject(); result.put("receipt", receipt); call.resolve(result);
+        } catch (Exception error) { call.reject("测试提交未确认，请刷新状态", error); }
+    }
     @PluginMethod public void status(PluginCall call) {
+        synchronized (RhythmAlarms.class) {
+            try { readStatus(call); }
+            catch (Exception error) { call.reject("原生状态未知，请重试", error); }
+        }
+    }
+    private void readStatus(PluginCall call) {
         SharedPreferences p = ReminderReceiver.prefs(getContext()); JSObject result = new JSObject();
+        result.put("diagnostics", NotificationDiagnostics.read(getContext()));
         result.put("runtimeGranted", runtimeGranted());
+        try {
+            org.json.JSONObject days = new org.json.JSONObject(p.getString("rhythmFacts","{}")).optJSONObject("days");
+            result.put("fresh", !p.getBoolean("dirty",false) && days != null && days.has(java.time.LocalDate.now().toString()));
+        } catch (org.json.JSONException damaged) { result.put("fresh", false); }
         result.put("fence",p.getLong("fence",0)); result.put("dirty",p.getBoolean("dirty",false));
         result.put("generation",p.getLong("generation",0)); result.put("reason",p.getString("reason",""));
         result.put("scope",p.getString("rhythmScope",""));

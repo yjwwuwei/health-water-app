@@ -66,7 +66,7 @@ public class ReminderReceiver extends BroadcastReceiver {
     }
     static void show(Context context, PendingIntent snooze) {
         NotificationManager notifications = context.getSystemService(NotificationManager.class);
-        if (Build.VERSION.SDK_INT >= 26) notifications.createNotificationChannel(new NotificationChannel(CHANNEL, "饮水提醒", NotificationManager.IMPORTANCE_DEFAULT));
+        NotificationDiagnostics.ensureProductionChannel(context);
         Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (open == null) return;
         open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
