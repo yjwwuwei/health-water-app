@@ -116,3 +116,12 @@ it('does not apply an authorization completion after exit or write to a new prof
   await act(async () => finish())
   expect(reminderPlugin.testNotification).not.toHaveBeenCalled()
 })
+
+it('labels an Android installation with an unavailable bridge and keeps native controls unavailable', async () => {
+  render(<ControlCenter profile="guest" native={false} close={() => {}} />)
+  await screen.findByText('Android 安装版 · 提醒接口不可用')
+  expect(screen.getByText('原生摘要未知')).toBeTruthy()
+  expect(screen.queryByText('发送测试通知')).toBeNull()
+  expect(screen.queryByText('确认控制')).toBeNull()
+  expect(reminderStatus).not.toHaveBeenCalled()
+})

@@ -7,7 +7,7 @@ import { ledger } from '../../app/services'
 import { errorMessage } from '../../core/error'
 import { reasons } from '../../core/reminder-rhythm'
 import type { Profile } from '../../core/types'
-import { reminderPlugin, requestNotifications } from '../../platform/reminders'
+import { nativeAndroid, reminderPlugin, requestNotifications } from '../../platform/reminders'
 import { Modal } from '../../ui/Modal'
 import { readControl, verifyControl, type ControlSnapshot } from './control-state'
 
@@ -136,7 +136,13 @@ export function ControlCenter({
           <>
             <dl className="control-facts">
               <dt>平台</dt>
-              <dd>{native ? 'Android 安装版' : '网页版 · 仅本机预览'}</dd>
+              <dd>
+                {native
+                  ? 'Android 安装版'
+                  : nativeAndroid
+                    ? 'Android 安装版 · 提醒接口不可用'
+                    : '网页版 · 仅本机预览'}
+              </dd>
               {native && (
                 <>
                   <dt>运行时通知权限</dt>
@@ -160,7 +166,9 @@ export function ControlCenter({
               <dt>执行摘要</dt>
               <dd>
                 {!native
-                  ? '无 Android 执行摘要'
+                  ? nativeAndroid
+                    ? '原生摘要未知'
+                    : '无 Android 执行摘要'
                   : !s.synced
                     ? '等待原生协调'
                     : status?.fresh
@@ -290,15 +298,21 @@ export function ControlCenter({
                   )}
               </>
             ) : (
-              <p>系统权限、渠道和后台投递需在 Android 安装版检查。网页可离线记录和预览作息。</p>
+              <p>
+                {nativeAndroid
+                  ? '无法读取原生权限、渠道或投递状态。仍可继续记水。'
+                  : '系统权限、渠道和后台投递需在 Android 安装版检查。网页可离线记录和预览作息。'}
+              </p>
             )}
-            <ControlActions
-              key={s.view.facts.scope}
-              s={s}
-              busy={busy}
-              run={run}
-              active={() => live.current}
-            />
+            {(native || !nativeAndroid) && (
+              <ControlActions
+                key={s.view.facts.scope}
+                s={s}
+                busy={busy}
+                run={run}
+                active={() => live.current}
+              />
+            )}
             <JournalPanel key={'log-' + s.view.facts.scope} s={s} busy={busy} run={run} />
           </>
         )}

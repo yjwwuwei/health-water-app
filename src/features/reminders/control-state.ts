@@ -15,7 +15,7 @@ import { matchesExecution, reconcileExecution } from '../../application/reminder
 import type { ControlCommand } from '../../core/reminder-control'
 import { lockReminders } from './reminder-settings'
 import { errorMessage } from '../../core/error'
-import { reminderPlugin, reminderStatus } from '../../platform/reminders'
+import { nativeAndroid, reminderPlugin, reminderStatus } from '../../platform/reminders'
 import { lockInputs } from '../../platform/rhythm'
 
 export async function readControl(profile: Profile, native: boolean) {
@@ -56,7 +56,9 @@ export async function readControl(profile: Profile, native: boolean) {
         ? bound
           ? await reminderPlugin.journal(request)
           : undefined
-        : await ledger.webJournal(profile, request)
+        : nativeAndroid
+          ? undefined
+          : await ledger.webJournal(profile, request)
     } catch {
       /* The separate journal may be unavailable while ordinary controls are healthy. */
     }
