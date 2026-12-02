@@ -2,7 +2,7 @@ import { recentRows, type JournalRow, type JournalRequest, type JournalView } fr
 import { rhythmDevice, withWriteFence } from '../platform/rhythm'
 import { writeResult } from '../core/storage-health'
 import { withPendingWrite } from '../platform/update-activity'
-import type { BootAttempt } from '../core/startup'
+import { BootAttempt } from '../core/startup'
 import { ReminderScopeChanged, LedgerProtocolError, LedgerIdentityError } from '../core/error'
 import { readReminderView, storeRhythm, type ReminderView } from './reminder-rhythm'
 import { validGuard, type Rhythm } from '../core/reminder-rhythm'
@@ -161,18 +161,29 @@ export class Repository implements RepositoryPort {
     this.channel?.close()
     ;(await this.db).close()
   }
-  initialize(snapshot?: LegacySnapshot, boot?: BootAttempt): Promise<void> {
-    if (this.initPromise && !this.initOwner?.signal.aborted) return this.initPromise
+  initialize(snapshot?: LegacySnapshot, requested?: BootAttempt): Promise<void> {
+    if (this.initPromise && !this.initOwner?.signal.aborted && (!requested || requested === this.initOwner))
+      return this.initPromise
+    const boot = requested ?? new BootAttempt(0, () => {})
+    this.initOwner?.stop()
+    // A standalone reader can open the repository before the UI mounts. A new lifecycle must
+    // capture its own binding and have a connection it can retire, including after a failed open.
+    const previous = this.connection
+    this.connection = undefined
+    if (previous)
+      void previous.then(
+        (db) => db.close(),
+        () => {},
+      )
     this.initOwner = boot
-    if (boot) this.obsolete = false
-    boot?.phase('open')
+    this.obsolete = false
+    boot.phase('open')
     const opening = this.connect(boot)
       .then(async (db) => {
-        boot?.phase('identity')
-        if (boot)
-          boot.expectedBinding = ((await db.get('meta', this.bindingKey))?.value as ProfileBinding) ?? null
+        boot.phase('identity')
+        boot.expectedBinding = ((await db.get('meta', this.bindingKey))?.value as ProfileBinding) ?? null
         await this.checkIdentity(boot)
-        boot?.phase('migration')
+        boot.phase('migration')
         await this.migrate(snapshot, true, boot)
       })
       .catch((error) => {

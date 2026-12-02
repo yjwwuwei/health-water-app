@@ -162,3 +162,20 @@ it('rolls the identity acknowledgement, new rows and import point back together'
     await target.close()
   }
 })
+
+it('checks identity and captures the current binding on mount after standalone initialization', async () => {
+  const repo = new Repository('synthetic-remount-' + crypto.randomUUID())
+  try {
+    await repo.initialize({ records: [], settings: [], localStorage: null })
+    await repo.bindProfile('guest')
+    await repo.bindProfile('user:fixture')
+    const binding = await repo.bindProfile('guest')
+    const boot = new BootAttempt(1, () => {})
+    await repo.initialize(undefined, boot)
+    expect(boot.expectedBinding).toEqual(binding)
+    expect(await repo.bindProfile('guest', boot)).toEqual(binding)
+    expect(boot.trace.map((row) => row.stage)).toEqual(['open', 'identity', 'migration', 'binding'])
+  } finally {
+    await repo.close()
+  }
+})
