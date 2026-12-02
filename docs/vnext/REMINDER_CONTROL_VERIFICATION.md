@@ -10,7 +10,7 @@
 | REM-05 | `87b4914cda86689abaa1d0eec53bd79eca4dda1d` | 暂停、提前恢复、稍后及取消使用带资料、代际、预期修订和回执的原生命令。冷却和日上限预览后保存，原生每次投递重新判定。[控制面板](../../src/features/reminders/ControlActions.tsx) · [命令持久化](../../android/app/src/main/java/com/yjwwuwei/healthwater/ReminderControls.java) · [共享向量](../../contracts/reminder-rhythm.json) |
 | REM-07 | `4acf07d29186081f85c030cb03e5426c71d02aa4` | Android 在独立文件记决策，Web 在本机设置存储记录提交。7 天、200 条，按资料归属读取；导出预览与保存使用同一份不超过 64 KiB 的文本。[日志与脱敏规则](../../src/core/reminder-journal.ts) · [Android 日志](../../android/app/src/main/java/com/yjwwuwei/healthwater/ReminderJournal.java) · [导出界面](../../src/features/reminders/JournalPanel.tsx) |
 
-最终产品源码为 `dd05e4c43bf83935f397052d5b77d3cb14ca5a93`，此前 `35c3d4afcad08ddd7c8bc7ef6ad6fda2eff6ab48` 补充连续通知动作、取消旧动作与对话框焦点回归。`498639b905774c7053dec878933445f8313417d3` 修正旧窗口在资料切换后使新资料摘要失效的竞争；最终版本还区分了 Web 与原生桥不可用的 Android。当前 v5 及旧版账本文件均不包含控制偏好、日志或回执。旧配置沿用 30 分钟冷却、四条上限，退回旧二进制之前需先手动关闭提醒。系统重启后，一小时暂停以保存的壁钟终点和最多一小时的剩余量重新锚定。[状态权威与故障契约](../adr/0005-reminder-control.md)
+Web 产品源码为 `dd05e4c43bf83935f397052d5b77d3cb14ca5a93`，此前 `35c3d4afcad08ddd7c8bc7ef6ad6fda2eff6ab48` 补充连续通知动作、取消旧动作与对话框焦点回归。`498639b905774c7053dec878933445f8313417d3` 修正旧窗口在资料切换后使新资料摘要失效的竞争；最终版本还区分了 Web 与原生桥不可用的 Android。当前 v5 及旧版账本文件均不包含控制偏好、日志或回执。旧配置沿用 30 分钟冷却、四条上限，退回旧二进制之前需先手动关闭提醒。系统重启后，一小时暂停以保存的壁钟终点和最多一小时的剩余量重新锚定。[状态权威与故障契约](../adr/0005-reminder-control.md)
 
 ## 八组场景
 
@@ -41,6 +41,8 @@
 | `npm run test:rules` | Cloud `BLOCKED_EXTERNAL`，原配置固定的 8085 有 Cloud 服务监听，未改动配置或进程。同 head 的 Actions Web/Rules job 执行原命令。 |
 
 首次 REM-04 组件测试因测试替身漏导出而未进入用例，补齐后通过；首次 Gradle 离线编译缺少 AndroidX 测试依赖，按仓库声明从官方源取得后再次离线通过。初次模型下载遇到 Node DNS 错误，启用 Node 对既有代理的支持后，三个资源通过原锁 SHA-256。首次 lint 指出副作用、错误链和时间读取，已修正后复跑。历史 PR #19 的 main CI 第 1 次运行中 Windows 在下载 npm 依赖时出现 `EIDLETIMEOUT`，参数断言未进入；这次失败继续可查。[历史 Windows job](https://github.com/yjwwuwei/health-water-app/actions/runs/46847571176/job/143343669074)
+
+首轮完整设备运行的 HEAD 为 `7f05a414e797d0fdcef2aa678e47614f4070b6b9`。push 和 PR 各 10/11，通过了 10 项 instrumentation；两台 AVD 均在 WebView 确认指定时刻暂停时失败，尚未进入真实 alarm 投递。用项目锁定的 desugar_jdk_libs 2.1.5 复现了 `UTC` 与 `Etc/UTC` 的时区规则对象不相等。原生修正 `0b93978fcff58905371fc52ec2593c59b626972f` 按 Android ICU 规范化时区标识，设备用例也校验两个别名及具有相同时差的不同地区。完整修订后的设备观察列在 PR 正文。[首次 push 失败](https://github.com/yjwwuwei/health-water-app/actions/runs/46857241401/job/143377065082) · [首次 PR 失败及附件](https://github.com/yjwwuwei/health-water-app/actions/runs/46857250302/artifacts/15591988232)
 
 [Cloud 原始失败摘录及资料竞态复测](evidence/reminder-control/cloud-checks.txt)
 

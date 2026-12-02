@@ -1,7 +1,7 @@
 {
   "issue": 20,
   "base": "1ff39b005b6897549feb7b446cc11f5e4751e368",
-  "localTestedSource": "dd05e4c43bf83935f397052d5b77d3cb14ca5a93",
+  "localTestedSource": "0b93978fcff58905371fc52ec2593c59b626972f",
   "workBranch": "codex/reminder-control-center",
   "taskState": {
     "REM-04": "review",
@@ -61,6 +61,20 @@
       "step": "Lint",
       "cause": "Render-time clock access, synchronous effect refresh and missing error cause",
       "next": "Corrected; full check passed"
+    },
+    {
+      "step": "API 36 specified-time pause confirmation on 7f05a414e797d0fdcef2aa678e47614f4070b6b9",
+      "push": 46857241401,
+      "pullRequest": 46857250302,
+      "attempt": 1,
+      "passedJobsEach": 10,
+      "instrumentationEach": 10,
+      "failedJobIds": [
+        143377065082,
+        143377081144
+      ],
+      "cause": "WebView UTC and device Etc/UTC compare unequal with the packaged desugared ZoneRules",
+      "next": "Android ICU canonical zone IDs; preserve rejection of genuinely different zones; assert aliases on API 36"
     }
   ],
   "artifacts": [
@@ -121,5 +135,6 @@
       "reminder-diagnostics.json"
     ]
   },
-  "rawCloudEvidence": "cloud-checks.txt"
+  "rawCloudEvidence": "cloud-checks.txt",
+  "browserEvidenceSource": "dd05e4c43bf83935f397052d5b77d3cb14ca5a93"
 }

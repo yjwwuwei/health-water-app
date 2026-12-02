@@ -34,3 +34,11 @@ Tests  5 passed (5)
 Final Cloud unit suite, dd05e4c43bf83935f397052d5b77d3cb14ca5a93
 Test Files  26 passed (26)
 Tests  183 passed (183)
+
+First full API 36 attempts on 7f05a414e797d0fdcef2aa678e47614f4070b6b9
+Push 46857241401 / PR 46857250302, attempt 1; each 10/11 jobs, 10 instrumentation passed.
+Expect(locator).toBeVisible() failed after specified local time confirmation.
+Stage core02-saved-restart. osDelivery=NOT_RUN. Original artifacts remain in Actions.
+Cloud reproduction using java/time from the locked desugar_jdk_libs-2.1.5.jar:
+rules equality UTC / Etc/UTC: false
+same wall-time offsets: true
