@@ -4,6 +4,7 @@ const BASE = __BASE_PATH__
 const CORE = __CORE_FILES__
 const ENTRY = __ENTRY_FILE__
 const META = BASE + '.water-static-generation'
+const LEGACY_REQUEST = BASE + '.water-legacy-update'
 const scope = self.registration.scope
 const scoped = (client) => client.url.startsWith(scope)
 async function generations() {
@@ -60,6 +61,19 @@ function ask(client, message) {
   })
 }
 let preparing = false
+let legacyRequested = false
+async function noteLegacyRequest() {
+  // The frozen page has no reply port and cannot attest to any window's drafts.
+  legacyRequested = true
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  for (const client of windows.filter(scoped)) client.postMessage({ type: 'LEGACY_UPDATE_REQUIRED' })
+  // A page opened later can read this generation's hint even after the worker sleeps.
+  try {
+    await (await caches.open(CACHE)).put(LEGACY_REQUEST, new Response('1'))
+  } catch {
+    // Even without space for the hint, the normal last-client-close lifecycle is safe.
+  }
+}
 async function activate(event, data) {
   const source = event.source,
     reply = event.ports[0]
@@ -111,6 +125,21 @@ async function activate(event, data) {
 }
 self.addEventListener('message', (event) => {
   const data = event.data
+  if (event.source?.type === 'window' && scoped(event.source) && self.registration.waiting) {
+    if (data === 'ACTIVATE_UPDATE') {
+      event.waitUntil(noteLegacyRequest())
+      return
+    }
+    if (data?.type === 'LEGACY_UPDATE_STATUS' && event.ports[0]) {
+      event.waitUntil(
+        (async () => {
+          const requested = legacyRequested || !!(await (await caches.open(CACHE)).match(LEGACY_REQUEST))
+          event.ports[0].postMessage(requested)
+        })(),
+      )
+      return
+    }
+  }
   if (data?.type === 'ACTIVATE_UPDATE') event.waitUntil(activate(event, data))
   if (data?.type === 'CORE_STATUS' && event.ports[0])
     event.waitUntil(
@@ -129,7 +158,10 @@ self.addEventListener('activate', (event) => {
     (async () => {
       const rows = await generations()
       const prior = rows.filter((r) => r.key !== CACHE && r.active).sort((a, b) => b.order - a.order)[0]
-      await mark(await caches.open(CACHE), true, (prior?.order ?? 0) + 1)
+      const cache = await caches.open(CACHE)
+      await cache.delete(LEGACY_REQUEST)
+      legacyRequested = false
+      await mark(cache, true, (prior?.order ?? 0) + 1)
       for (const row of rows) if (row.key !== CACHE && row.key !== prior?.key) await caches.delete(row.key)
       await self.clients.claim()
     })(),

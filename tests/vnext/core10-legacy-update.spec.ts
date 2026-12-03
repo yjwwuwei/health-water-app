@@ -1,4 +1,4 @@
-import { chromium, expect, test, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
+import { expect, test, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -44,6 +44,7 @@ async function confirmOld(
   context: BrowserContext,
   host: Awaited<ReturnType<typeof rollout>>,
   info: TestInfo,
+  beforeClick?: () => Promise<void>,
 ) {
   const oldButton = button(page, '保存并更新')
   const installed = context.waitForEvent('serviceworker')
@@ -58,6 +59,7 @@ async function confirmOld(
     }),
   )
   await expect(oldButton).toBeEnabled()
+  await beforeClick?.()
   await oldButton.click()
   await expect(oldButton).toBeDisabled()
   const received = () => worker.evaluate(() => Reflect.get(self, 'observedLegacyMessage'))
@@ -94,10 +96,15 @@ test('the single frozen client can finish its pending update without clearing da
     expect(await appEntry(page)).toContain(await entry(path.join(archived, 'dist')))
     await cup(page, 100).click()
     await expect(page.locator('.water-total strong')).toHaveText('100')
-    await confirmOld(page, context, host, info)
+    const companion = await context.newPage()
+    await confirmOld(page, context, host, info, async () => {
+      await companion.goto(host.url)
+      await ready(companion)
+      expect(await appEntry(companion)).toContain(await entry(candidate))
+      await expect(button(companion, '确认更新')).toBeVisible()
+    })
     const observer = await context.newPage()
     await observer.goto(new URL('/', host.url).href)
-    const companion = await newCompanion(context, host.url)
     await expect(guide(companion)).toContainText('已收到旧版的更新请求')
     await expect(button(companion, '确认更新')).toHaveCount(0)
     await companion.close()
@@ -115,11 +122,15 @@ test('the single frozen client can finish its pending update without clearing da
   }
 })
 
-test('two frozen clients preserve a draft, defer migration, then reopen their complete v5 ledger offline', async ({}, info) => {
+test('two frozen clients preserve a draft, defer migration, then reopen their complete v5 ledger offline', async ({
+  playwright,
+}, info) => {
   const oldDist = path.join(archived, 'dist')
   const host = await rollout(oldDist, candidate)
   const profile = await mkdtemp(path.join(os.tmpdir(), 'water-core10-legacy-profile-'))
-  let ctx = await chromium.launchPersistentContext(profile, { viewport: { width: 390, height: 844 } })
+  let ctx = await playwright.chromium.launchPersistentContext(profile, {
+    viewport: { width: 390, height: 844 },
+  })
   try {
     const first = ctx.pages()[0]
     await first.goto(host.url)
@@ -193,15 +204,17 @@ test('two frozen clients preserve a draft, defer migration, then reopen their co
     await other.close()
     await expect.poll(() => activated(observer, host.url)).toBe(true)
     await ctx.close()
-    ctx = await chromium.launchPersistentContext(profile, {
+    ctx = await playwright.chromium.launchPersistentContext(profile, {
       offline: true,
       viewport: { width: 390, height: 844 },
     })
     const offline = ctx.pages()[0]
     await offline.goto(host.url)
     await ready(offline)
+    expect(await offline.evaluate(() => navigator.onLine)).toBe(false)
     expect(await appEntry(offline)).toContain(await entry(candidate))
     await expect(offline.locator('.water-total strong')).toHaveText('567')
+    await offline.screenshot({ path: info.outputPath('legacy-offline-reopen.png') })
     await settings(offline)
     const after = await outside(offline, info.outputPath('legacy-after-v5.json'))
     expect(after.data.version).toBe(5)

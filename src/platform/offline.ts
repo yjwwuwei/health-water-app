@@ -87,8 +87,19 @@ export async function registerOffline() {
       scope: import.meta.env.BASE_URL,
     })
     let approved: ServiceWorker | null = null
+    let legacyWaiting: ServiceWorker | null = null
+    let deferred = false
+    function showLegacySteps(worker: ServiceWorker) {
+      if (registration.waiting !== worker || legacyWaiting === worker) return
+      legacyWaiting = worker
+      document.getElementById('water-update')?.remove()
+      offer()
+    }
     navigator.serviceWorker.addEventListener('message', (event) => {
       const data = event.data
+      const waiting = registration.waiting
+      if (data?.type === 'LEGACY_UPDATE_REQUIRED' && waiting && waiting === event.source)
+        showLegacySteps(waiting)
       if (data?.type === 'RELEASE_UPDATE') releaseUpdate(data.id)
       if (data?.type === 'PREPARE_UPDATE' && event.ports[0]) {
         if (!registration.waiting || registration.waiting !== event.source) {
@@ -99,7 +110,6 @@ export async function registerOffline() {
         event.ports[0].postMessage({ reason, entry: entry(), styles: styles() })
       }
     })
-    let deferred = false
     function offer() {
       const waiting = registration.waiting
       if (!waiting || !registration.active || !navigator.serviceWorker.controller) return
@@ -111,17 +121,41 @@ export async function registerOffline() {
       banner.className = 'update-banner'
       banner.setAttribute('aria-label', '应用更新')
       message.setAttribute('role', 'status')
-      message.textContent = '新版本已准备好，已提交的记录会保留。'
-      const apply = document.createElement('button'),
-        later = document.createElement('button')
-      apply.textContent = '确认更新'
+      const later = document.createElement('button')
       later.textContent = '稍后'
-      let discard = false
       later.onclick = () => {
         deferred = true
         banner.remove()
         change({ update: '更新已延后' })
       }
+      banner.append(message, later)
+      document.body.append(banner)
+      if (legacyWaiting === waiting) {
+        banner.classList.add('legacy-update')
+        message.textContent = '已收到旧版的更新请求。旧页无法核对各窗口的草稿和保存进度。'
+        const steps = document.createElement('ol')
+        for (const text of [
+          '回到每个应用标签页和独立窗口，逐个保存要保留的内容。若还在保存或保存失败，请留在原页处理。',
+          '看到保存成功后，关闭所有应用窗口，最后关闭本页。',
+          '重新打开原网址即可使用新版。想继续编辑，可选“稍后”。',
+        ]) {
+          const step = document.createElement('li')
+          step.textContent = text
+          steps.append(step)
+        }
+        banner.insertBefore(steps, later)
+        return
+      }
+      void send<boolean>(waiting, { type: 'LEGACY_UPDATE_STATUS' }, 1800)
+        .then((requested) => {
+          if (requested === true) showLegacySteps(waiting)
+        })
+        .catch(() => {}) // Earlier workers understand only the existing confirmation handshake.
+      message.textContent = '新版本已准备好，已提交的记录会保留。'
+      const apply = document.createElement('button')
+      apply.textContent = '确认更新'
+      banner.insertBefore(apply, later)
+      let discard = false
       apply.onclick = async () => {
         if (apply.disabled) return
         const reason = updateBlocker()
@@ -178,8 +212,6 @@ export async function registerOffline() {
           }
         }
       }
-      banner.append(message, apply, later)
-      document.body.append(banner)
     }
     window.addEventListener('water-offer-update', () => {
       deferred = false

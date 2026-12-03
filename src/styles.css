@@ -817,6 +817,15 @@ dialog::backdrop {
   font-size: 12px;
   margin-left: 10px;
 }
+.legacy-update {
+  width: min(32rem, calc(100vw - 20px));
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+}
+.legacy-update ol {
+  padding-inline-start: 1.6em;
+  line-height: 1.5;
+}
 @media (max-width: 600px) {
   .app-shell {
     padding: 0 18px 120px;
