@@ -1,0 +1,27 @@
+{
+  "synthetic": true,
+  "entryA": "assets/index-DRkIjkjX.js",
+  "entryB": "assets/index-SC4hhEij.js",
+  "lazyA": "assets/Leaderboard-C0yKKnxB.js",
+  "workerSHA256": [
+    "3a51c0ed6cc45bb5a0b979847b2a34453e1e378c0f94dda2c01ed8654140e614",
+    "bca3943cca5c58e6b1cb6cf1cf4b7b73792783f8ec927469e7ba48a8d7200412"
+  ],
+  "files": [
+    {
+      "bytes": 3482,
+      "sha256": "a2e3382797e53ffd76cc476c26627b2c90a04d1fd1a33fe0246f8e1678f6dd02"
+    },
+    {
+      "bytes": 3482,
+      "sha256": "58ae50113bf42b4dece1476d9538af8bb9ed56f82de2fd885b81583392e1be7d"
+    }
+  ],
+  "matched": [
+    "entities",
+    "planRevisions",
+    "restorations",
+    "cups",
+    "details"
+  ]
+}

@@ -1,6 +1,9 @@
 import { recentRows, type JournalRow, type JournalRequest, type JournalView } from '../core/reminder-journal'
 import { rhythmDevice, withWriteFence } from '../platform/rhythm'
-import { LedgerIdentityError } from '../core/error'
+import { writeResult } from '../core/storage-health'
+import { withPendingWrite } from '../platform/update-activity'
+import { BootAttempt } from '../core/startup'
+import { ReminderScopeChanged, LedgerProtocolError, LedgerIdentityError } from '../core/error'
 import { readReminderView, storeRhythm, type ReminderView } from './reminder-rhythm'
 import { validGuard, type Rhythm } from '../core/reminder-rhythm'
 import { medicalHold, evaluate, policyOn, type PlanCommand, type PlanPreview } from '../core/plans'
@@ -69,7 +72,7 @@ import {
   type ProfileBinding,
   type RecordDrinkCommand,
 } from '../core/drink-contract'
-import type { IDBPTransaction } from 'idb'
+import type { IDBPDatabase, IDBPTransaction } from 'idb'
 import { localDate, positiveMl, shiftDate, validDate } from '../core/dates'
 import type { HistoryCursor, HistoryCommand, HistoryPreview, HistoryRow, SnapshotInfo } from '../core/history'
 import {
@@ -92,14 +95,47 @@ const sameContent = (a: Entity, b: Entity) =>
   JSON.stringify(validateEntity({ ...b, version: 1, updatedAt: 0 }))
 export class Repository implements RepositoryPort {
   private connection?: ReturnType<typeof openWaterDB>
+  private obsolete = false
   get db() {
-    return (this.connection ??= openWaterDB(this.name, this.localEdition).catch((error) => {
-      this.connection = undefined
-      throw error
-    }))
+    return this.connect()
+  }
+  private connect(boot?: BootAttempt) {
+    if (this.obsolete)
+      return Promise.reject<IDBPDatabase<WaterDB>>(new DOMException('数据库版本已变化', 'VersionError'))
+    if (this.connection) return this.connection
+    const opening: ReturnType<typeof openWaterDB> = openWaterDB(this.name, this.localEdition, boot, () => {
+      if (this.connection !== opening) return
+      this.obsolete = true
+      window.dispatchEvent(new Event('water-storage-version'))
+    })
+      .then((db) => {
+        if (boot?.signal.aborted) {
+          db.close()
+          boot.signal.throwIfAborted()
+        }
+        return db
+      })
+      .catch((error) => {
+        if (this.connection === opening) this.connection = undefined
+        throw error
+      })
+    this.connection = opening
+    boot?.signal.addEventListener(
+      'abort',
+      () => {
+        if (this.connection === opening) this.connection = undefined
+        void opening.then(
+          (db) => db.close(),
+          () => {},
+        )
+      },
+      { once: true },
+    )
+    return opening
   }
   private journalDegraded = false
   private initPromise?: Promise<void>
+  private initOwner?: BootAttempt
   private listeners = new Set<() => void>()
   private channel?: BroadcastChannel
   constructor(
@@ -125,22 +161,55 @@ export class Repository implements RepositoryPort {
     this.channel?.close()
     ;(await this.db).close()
   }
-  initialize(snapshot?: LegacySnapshot): Promise<void> {
-    return (this.initPromise ??= this.checkIdentity()
-      .then(() => this.migrate(snapshot, true))
-      .catch(async (error) => {
-        this.initPromise = undefined
-        await withWriteFence(true, async () => {})
+  initialize(snapshot?: LegacySnapshot, requested?: BootAttempt): Promise<void> {
+    if (this.initPromise && !this.initOwner?.signal.aborted && (!requested || requested === this.initOwner))
+      return this.initPromise
+    const boot = requested ?? new BootAttempt(0, () => {})
+    this.initOwner?.stop()
+    // A standalone reader can open the repository before the UI mounts. A new lifecycle must
+    // capture its own binding and have a connection it can retire, including after a failed open.
+    const previous = this.connection
+    this.connection = undefined
+    if (previous)
+      void previous.then(
+        (db) => db.close(),
+        () => {},
+      )
+    this.initOwner = boot
+    this.obsolete = false
+    boot.phase('open')
+    const opening = this.connect(boot)
+      .then(async (db) => {
+        boot.phase('identity')
+        boot.expectedBinding = ((await db.get('meta', this.bindingKey))?.value as ProfileBinding) ?? null
+        await this.checkIdentity(boot)
+        boot.phase('migration')
+        await this.migrate(snapshot, true, boot)
+      })
+      .catch((error) => {
+        if (this.initPromise === opening) this.initPromise = undefined
+        if (!boot?.signal.aborted) {
+          // A failing optional bridge must not hide the storage error from the startup screen.
+          void withWriteFence(
+            true,
+            async () => {},
+            async () => {
+              boot?.signal.throwIfAborted()
+            },
+          ).catch(() => {})
+        }
         throw error
-      }))
+      })
+    this.initPromise = opening
+    return opening
   }
   // Only an opaque install ID is kept outside IDB. No drink facts or queue live there.
-  private async checkIdentity(acceptRecovery = false) {
+  private async checkIdentity(boot?: BootAttempt) {
+    boot?.signal.throwIfAborted()
     if (!this.localEdition) {
       if (await (await this.db).getKey('meta', 'rhythm:original'))
-        throw new Error('此账本已保存新版作息，请使用新版游客账本')
-      if (await (await this.db).getKey('meta', planKey))
-        throw new Error('此账本使用 v5 目标计划，请使用支持新计划的本地版本')
+        throw new LedgerProtocolError('rhythmProtocol')
+      if (await (await this.db).getKey('meta', planKey)) throw new LedgerProtocolError('planProtocol')
       return
     }
     const db = await this.db
@@ -152,8 +221,9 @@ export class Repository implements RepositoryPort {
       return
     }
     const tx = db.transaction('meta', 'readwrite', { durability: 'strict' })
+    boot?.protect(tx)
     const inside = (await tx.store.get('vnext:identity'))?.value
-    if (known && inside !== known && !acceptRecovery) {
+    if (known && inside !== known) {
       await tx.done
       throw new LedgerIdentityError()
     }
@@ -161,7 +231,7 @@ export class Repository implements RepositoryPort {
     if (!inside) await tx.store.put({ key: 'vnext:identity', value: id })
     await tx.done
     try {
-      localStorage.setItem(outsideKey, id)
+      if (!boot?.signal.aborted) localStorage.setItem(outsideKey, id)
     } catch {
       /* Storage policies can independently disable this diagnostic. */
     }
@@ -179,16 +249,23 @@ export class Repository implements RepositoryPort {
     if (!this.localEdition) throw new Error('需要本地开发版')
     const source = await this.importSource('guest', raw)
     if (source.version === 3) throw new Error('请选择完整 v4 或 v5 备份')
-    await this.migrate()
     const checked = preview ?? (await this.previewRecoveryFile(raw))
     if (checked.command.policy !== 'keep') throw new Error('异常恢复需保留本机冲突版本')
-    await this.commitBackup(checked, raw)
-    await this.checkIdentity(true)
+    const restoredIdentity = checked.command.ledgerId ?? crypto.randomUUID()
+    await this.applyCheckedBackup(checked, raw, restoredIdentity)
+    // The original identity, import point, receipt and rows are all settled before acknowledging outside IDB.
+    try {
+      localStorage.setItem('health-water:identity:' + (await this.db).name, restoredIdentity)
+    } catch {
+      /* Storage policy can disable the separate diagnostic. */
+    }
   }
-  private async migrate(snapshot?: LegacySnapshot, normalBoot = false) {
+  private async migrate(snapshot?: LegacySnapshot, normalBoot = false, boot?: BootAttempt) {
+    boot?.signal.throwIfAborted()
     const db = await this.db
     if (await db.get('meta', 'migration-v3')) return
-    const raw = snapshot ?? (await readLegacy())
+    const raw = snapshot ?? (await readLegacy(boot))
+    boot?.signal.throwIfAborted()
     const newLocal =
       this.localEdition && !raw.records.length && !raw.settings.length && raw.localStorage === null
     const { entities, differences } = convertLegacy(raw, Date.now(), newLocal ? null : 2000)
@@ -197,6 +274,7 @@ export class Repository implements RepositoryPort {
       '',
     )
     const tx = db.transaction(stores, 'readwrite', { durability: 'strict' })
+    boot?.protect(tx)
     // A second tab may have completed migration while this tab read the old database.
     if (await tx.objectStore('meta').get('migration-v3')) {
       await tx.done
@@ -370,14 +448,37 @@ export class Repository implements RepositoryPort {
     if (value?.ownerProfileId !== profile) throw new Error('资料已切换，请重新打开当前资料')
     return value
   }
-  async bindProfile(profile: Profile): Promise<ProfileBinding> {
-    return withWriteFence(true, () => this.bindCurrentProfile(profile))
+  async bindProfile(profile: Profile, boot?: BootAttempt): Promise<ProfileBinding> {
+    boot?.phase('binding')
+    const check = (before?: ProfileBinding) => {
+      boot?.signal.throwIfAborted()
+      if (!boot || equal(before ?? null, boot.expectedBinding ?? null)) return
+      // Two first opens can bind the same new guest. A later generation belongs to another session.
+      if (!boot.expectedBinding && before?.ownerProfileId === profile && before.profileGeneration === 1)
+        return
+      throw new ReminderScopeChanged()
+    }
+    const existing = await this.setting<ProfileBinding | undefined>(this.bindingKey, undefined)
+    check(existing)
+    if (existing?.ownerProfileId === profile) return existing
+    if (rhythmDevice) boot?.phase('fence')
+    return withWriteFence(
+      true,
+      () => this.bindCurrentProfile(profile, boot, check),
+      async () => check(await this.setting<ProfileBinding | undefined>(this.bindingKey, undefined)),
+    )
   }
-  private async bindCurrentProfile(profile: Profile): Promise<ProfileBinding> {
+  private async bindCurrentProfile(
+    profile: Profile,
+    boot?: BootAttempt,
+    check?: (before?: ProfileBinding) => void,
+  ): Promise<ProfileBinding> {
     if (this.localEdition && profile !== 'guest') throw new Error('此本地版本仅支持游客资料')
     const tx = (await this.db).transaction('meta', 'readwrite', { durability: 'strict' })
     await this.checkEdition(tx)
     const before = (await tx.store.get(this.bindingKey))?.value as ProfileBinding | undefined
+    boot?.protect(tx)
+    check?.(before)
     const binding =
       before?.ownerProfileId === profile
         ? before
@@ -394,7 +495,9 @@ export class Repository implements RepositoryPort {
     affectsReminders = true,
     checkOwner?: () => Promise<void>,
   ): Promise<T> {
-    return withWriteFence(affectsReminders, () => this.commitWrite(action), checkOwner)
+    return withPendingWrite(() =>
+      withWriteFence(affectsReminders, () => this.commitWrite(action), checkOwner),
+    )
   }
   private async commitWrite<T>(action: (tx: Tx) => Promise<T>): Promise<T> {
     const tx = (await this.db).transaction(stores, 'readwrite', { durability: 'strict' })
@@ -405,6 +508,7 @@ export class Repository implements RepositoryPort {
       await this.checkEdition(tx)
       const value = await action(tx)
       await done
+      writeResult({ committed: true })
       this.emit()
       return value
     } catch (error) {
@@ -414,6 +518,7 @@ export class Repository implements RepositoryPort {
         /* already aborted by IndexedDB */
       }
       await done.catch(() => {})
+      writeResult({ error })
       if (this.localEdition) this.emit()
       throw error
     }
@@ -1026,14 +1131,22 @@ export class Repository implements RepositoryPort {
     return (await planImport(tx, backup, { id: crypto.randomUUID(), binding, policy, digest, ledgerId }))
       .preview
   }
-  async commitBackup(checked: CheckedImport, raw: string) {
+  commitBackup(checked: CheckedImport, raw: string) {
+    return this.applyCheckedBackup(checked, raw)
+  }
+  private async applyCheckedBackup(checked: CheckedImport, raw: string, restoredIdentity?: string) {
     const { command } = checked
     if (!this.localEdition || !['keep', 'replace'].includes(command.policy))
       throw new Error('不支持此导入策略')
     const backup = await this.importSource(command.binding.ownerProfileId, raw)
     if ((await sha256(raw)) !== command.digest) throw new Error('文件已变化，请重新预览')
     return this.writeBackup(
-      (tx, writes) => applyImport(tx, backup, checked, writes),
+      async (tx, writes) => {
+        const applied = await applyImport(tx, backup, checked, writes)
+        if (restoredIdentity && !command.ledgerId)
+          await tx.objectStore('meta').put({ key: 'vnext:identity', value: restoredIdentity })
+        return applied
+      },
       Boolean(checked.hold),
       async (tx) => {
         await checkBackupOwner(tx, command.binding)

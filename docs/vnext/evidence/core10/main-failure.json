@@ -1,0 +1,47 @@
+{
+  "source": "076b780cce0cea66f074d1736c99a166e35cce1c",
+  "run": 46888785757,
+  "attempt": 1,
+  "conclusion": "failure",
+  "successfulJobs": 10,
+  "totalJobs": 11,
+  "androidJob": 143486919765,
+  "artifact": {
+    "id": 15608977035,
+    "url": "https://github.com/yjwwuwei/health-water-app/actions/runs/46888785757/artifacts/15608977035",
+    "downloadedAndIndependentlyHashed": true,
+    "bytes": 2830282,
+    "sha256": "00b478e0ffadf165ee575bba5036b4916b4423d33578255a1401329aa2b5187c",
+    "entries": 42
+  },
+  "device": {
+    "avd": "water-core07-target",
+    "serial": "emulator-5586",
+    "api": 36,
+    "adb": "online",
+    "bootCompleted": true,
+    "webView": "133.0.6943.137"
+  },
+  "stage": "core07-native-cancel-and-files / target-plans / cold-launch-dedicated-guest",
+  "originalScreen": "main-46888785757-startup.png",
+  "error": {
+    "selector": ".daily-overview",
+    "expectedAttribute": "aria-busy=false",
+    "timeoutMs": 20000,
+    "observed": "element absent; React heading and startup status visible",
+    "beforeFilePicker": true
+  },
+  "observedBeforeFailure": [
+    "11 instrumentation cases passed",
+    "APK upgrade and offline cold start",
+    "CORE08 file round trip",
+    "secondary device alarm, clock rollback and reboot"
+  ],
+  "notCollected": [
+    "per-app logcat at the stall",
+    "per-stage IndexedDB, migration, identity, binding, native-fence and first-read clocks"
+  ],
+  "rootCause": "UNKNOWN",
+  "adbPortWarning": "observed; no causal evidence",
+  "dataLoss": "no evidence in this artifact"
+}

@@ -1,12 +1,14 @@
 import { useLayoutEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 export function Modal({
   title,
+  busy,
   onClose,
   children,
   returnFocus,
   focusHeading,
 }: {
   title: string
+  busy?: boolean
   onClose: () => void
   children: ReactNode
   focusHeading?: boolean
@@ -29,6 +31,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
+      data-update-busy={busy}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault()

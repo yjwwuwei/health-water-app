@@ -117,6 +117,7 @@ export function BatchDialog({ profile, targets, snapshot, onClose, onSaved }: Pr
   }
   return (
     <Modal
+      busy={busy}
       title={snapshot ? '恢复日期纠错' : '批量日期纠错'}
       onClose={() => {
         if (!busy) onClose()

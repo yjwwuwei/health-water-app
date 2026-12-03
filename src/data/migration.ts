@@ -7,24 +7,33 @@ export interface LegacySnapshot {
   settings: { key: string; value: unknown }[]
   localStorage: string | null
 }
-export async function readLegacy(): Promise<LegacySnapshot> {
+export async function readLegacy(boot?: import('../core/startup').BootAttempt): Promise<LegacySnapshot> {
   let existingEmptyDatabase = false
   let records: LegacySnapshot['records'] = [],
     settings: LegacySnapshot['settings'] = []
   const databases = indexedDB.databases ? await indexedDB.databases() : null
   if (!databases || databases.some((d) => d.name === 'health-water')) {
+    let absent = false
+    boot?.signal.throwIfAborted()
     try {
       const old = await openDB('health-water', undefined, {
         upgrade(_db, oldVersion, _newVersion, tx) {
-          if (oldVersion === 0) tx.abort()
+          if (oldVersion === 0) {
+            absent = true
+            tx.abort()
+          }
         },
       })
-      if (old.objectStoreNames.contains('records')) records = await old.getAll('records')
-      if (old.objectStoreNames.contains('settings')) settings = await old.getAll('settings')
-      existingEmptyDatabase = !records.length && !settings.length
-      old.close()
+      try {
+        boot?.signal.throwIfAborted()
+        if (old.objectStoreNames.contains('records')) records = await old.getAll('records')
+        if (old.objectStoreNames.contains('settings')) settings = await old.getAll('settings')
+        existingEmptyDatabase = !records.length && !settings.length
+      } finally {
+        old.close()
+      }
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) throw error
+      if (!absent || !(error instanceof DOMException && error.name === 'AbortError')) throw error
     }
   }
   return {

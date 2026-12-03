@@ -1,6 +1,14 @@
 # vNext 实施状态
 
-## REM-04、REM-05、REM-07 · review
+## CORE-10 · review
+
+启动安全出口、两版本确认更新和保留数据恢复已提交评审。64 项中 22 项 done、1 项 review、41 项 planned。原 main 第三台 AVD 的具体挂起环节仍未知。[验收与原失败证据](CORE10_VERIFICATION.md) · [派工 #22](https://github.com/yjwwuwei/health-water-app/issues/22) · [ADR 0006](../adr/0006-offline-recovery.md)
+
+PR #23 的 C10-R1 已通过复评，行内线程已解决。C10-D1 单独修正第二台 AVD 的启动失败取证，首个就绪断言与补充读取错误分别归档，等待 Chat 复评。原 push 已丢失的首错仍未知。[复评 6163872955](https://github.com/yjwwuwei/health-water-app/pull/23#pullrequestreview-6163872955) · [C10-D1 验收](CORE10_VERIFICATION.md#c10-d1-启动失败诊断)
+
+## REM-04、REM-05、REM-07 · done
+
+PR #21 的评审提交为 `978c6da2ba8b831658838df1308c62530abc33dd`，Chat 评审 6151381470（COMMENTED），实际合并提交 `076b780cce0cea66f074d1736c99a166e35cce1c`。合并后 main CI 46888785757 attempt 1 为 10/11，第三台 API 36 AVD 等待首页超时。其余十项成功。以下保留合并前的交付记录。[合并与评审](https://github.com/yjwwuwei/health-water-app/pull/21#pullrequestreview-6151381470) · [失败设备 job](https://github.com/yjwwuwei/health-water-app/actions/runs/46888785757/job/143486919765)
 
 提醒控制中心已提交 Chat 评审。三项分别覆盖系统诊断与主动测试、原生暂停与稍后、防打扰和本机解释日志导出。64 项中 19 项 done、3 项 review、42 项 planned。[派工 #20](https://github.com/yjwwuwei/health-water-app/issues/20) · [八组验收与截图](REMINDER_CONTROL_VERIFICATION.md) · [状态权威 ADR](../adr/0005-reminder-control.md)
 

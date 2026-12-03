@@ -1,0 +1,148 @@
+{
+  "issue": 22,
+  "state": "review",
+  "base": "076b780cce0cea66f074d1736c99a166e35cce1c",
+  "testedSource": "4aa5b6131d201e33b3c54d0c1ff95e313bde077c",
+  "environment": {
+    "node": "24.22.3",
+    "npm": "11.19.1",
+    "jdk": "Temurin 21.0.13.1+2",
+    "playwright": "1.65.2",
+    "chromium": "159.0.8154.6",
+    "chromiumRevision": 1255,
+    "lockSha256": "203cbc869ff45d9ed4833a3824a053e5c87896221a1d675c89487f458c8383b1"
+  },
+  "checks": [
+    {
+      "command": "npm ci",
+      "status": "PASS",
+      "exit": 0,
+      "installedPackages": 1003
+    },
+    {
+      "command": "npm run check",
+      "status": "PASS",
+      "exit": 0,
+      "unitTests": 187,
+      "suites": 26
+    },
+    {
+      "command": "npm audit --omit=dev --audit-level=high",
+      "status": "PASS",
+      "exit": 0,
+      "reportedVulnerabilities": 0
+    },
+    {
+      "command": "node --test scripts/test-tool-argv.mjs",
+      "status": "PASS",
+      "exit": 0,
+      "platform": "Linux",
+      "tests": 5
+    },
+    {
+      "command": "npm run assets:pose",
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": "npm run build; npm run test:e2e",
+      "status": "PASS",
+      "exit": 0,
+      "tests": 8
+    },
+    {
+      "command": "npm run build:vnext; npm run test:e2e:vnext",
+      "status": "PASS",
+      "exit": 0,
+      "tests": 40
+    },
+    {
+      "command": "vite build; npm run verify:release; node scripts/scan-secrets.mjs --dist; node scripts/smoke-build.mjs (per mode)",
+      "status": "PASS",
+      "exit": 0,
+      "modes": [
+        "cloud",
+        "legacy-import",
+        "native-cloud",
+        "native-legacy-import",
+        "native-vnext",
+        "native",
+        "vnext",
+        "web"
+      ]
+    },
+    {
+      "command": "cap sync android; Gradle 8.14.3 --offline :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest (vNext dev); node scripts/verify-dev-identity.mjs",
+      "status": "PASS",
+      "exit": 0,
+      "jvmTests": 6,
+      "localDebugApkBytes": 10591443,
+      "localDebugApkSha256": "88b9764a023c158d3610af2125d8f8723ac53bdc6a71df27c83995f80b9448cc",
+      "apkAvailability": "Cloud only; Actions builds have separate provenance"
+    },
+    {
+      "command": "npm run test:rules",
+      "status": "BLOCKED_EXTERNAL",
+      "exit": 1,
+      "observed": "Firestore emulator could not start on occupied Cloud port 8085"
+    },
+    {
+      "command": "API 36 instrumented and third-AVD cold launches",
+      "status": "NOT_RUN",
+      "environment": "Cloud",
+      "reason": "No /dev/kvm or system image; see same-HEAD Actions"
+    },
+    {
+      "command": "Windows argv",
+      "status": "NOT_RUN",
+      "environment": "Cloud Linux",
+      "reason": "See native Windows job of the same HEAD"
+    },
+    {
+      "command": "OEM device, physical power interruption, TalkBack, release signing",
+      "status": "NOT_RUN"
+    }
+  ],
+  "supersededFailures": [
+    {
+      "source": "4c97af2e0e7d147f5d3d6bd6b0d5f458863cbd25",
+      "check": "production onboarding quota copy",
+      "result": "FAIL (39/40 vNext)",
+      "correction": "140384c095d8e6e21681c01ec9068176194ccd56"
+    },
+    {
+      "source": "140384c095d8e6e21681c01ec9068176194ccd56",
+      "check": "old web edition v5 guard message",
+      "result": "FAIL (v5 writing remained blocked; required version hint absent)",
+      "correction": "4eda91d5da1e88c22d608b0fd13db31f687ae56b"
+    },
+    {
+      "source": "4eda91d5da1e88c22d608b0fd13db31f687ae56b",
+      "check": "mount after standalone reader",
+      "result": "FAIL: previous initialization was reused",
+      "correction": "4aa5b6131d201e33b3c54d0c1ff95e313bde077c"
+    },
+    {
+      "source": "4eda91d5da1e88c22d608b0fd13db31f687ae56b",
+      "check": "unscoped Gradle assembleDebugAndroidTest",
+      "result": "FAIL offline dependency for Capacitor library own device tests; repository app-scoped tasks were used for the candidate"
+    }
+  ],
+  "evidence": {
+    "original": "main-failure.json",
+    "webFile": "web-file.json",
+    "twoBuilds": "two-builds.json",
+    "files": [
+      "web-offline.json",
+      "build-a.json",
+      "build-b.json"
+    ],
+    "screens": [
+      "main-46888785757-startup.png",
+      "slow-360-200.png",
+      "error-360-200.png",
+      "update-draft.png"
+    ]
+  },
+  "actions": "Final PR body links immutable runs, exact head/merge SHA, Android files and actual results."
+}

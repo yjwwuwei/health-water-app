@@ -36,6 +36,7 @@ export function CupManager({
   }
   return (
     <Modal
+      busy={busy}
       title={selected ? '编辑杯子' : '我的杯子'}
       onClose={() => {
         if (!busy) onClose()

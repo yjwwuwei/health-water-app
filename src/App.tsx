@@ -1,6 +1,9 @@
 import { PlanCenter } from './features/goals/PlanCenter'
 import { medicalHold, type GoalEvaluation, type TimelineItem, type PlanRevision } from './core/plans'
-import { RecoveryPanel } from './features/backup/RecoveryPanel'
+import { withPendingWrite } from './platform/update-activity'
+import { OfflineStatus } from './features/backup/OfflineStatus'
+import { StartupScreen } from './features/backup/StartupScreen'
+import { useLedgerStartup } from './app/useLedgerStartup'
 import { BackupCenter } from './features/backup/BackupCenter'
 import type { EditReceipt } from './application/repository-port'
 import { CupManager } from './features/cups/CupManager'
@@ -16,7 +19,7 @@ import {
   type EntryDetails,
 } from './core/drink-contract'
 import { Drop } from './ui/Drop'
-import { errorMessage, LedgerIdentityError } from './core/error'
+import { errorMessage } from './core/error'
 import { Navigation, type Tab } from './app/Navigation'
 import { useAccount } from './app/useAccount'
 import { History } from './features/history/History'
@@ -40,7 +43,6 @@ import {
   type ReminderConfig,
 } from './core/types'
 import { ledger as repo } from './app/services'
-import { readLegacy } from './data/migration'
 import { capabilities } from './app/capabilities'
 import { readBackupFile, saveJson } from './platform/files'
 import { Modal } from './ui/Modal'
@@ -51,10 +53,6 @@ const PoseCheckin = lazy(() => import('./ui/PoseCheckin'))
 const CloudPanel = lazy(() => import('./ui/CloudPanel'))
 const Leaderboard = lazy(() => import('./ui/Leaderboard'))
 export default function App() {
-  const [ready, setReady] = useState(false),
-    [bootError, setBootError] = useState(''),
-    [bootAttempt, setBootAttempt] = useState(0)
-  const [needsRecovery, setNeedsRecovery] = useState(false)
   const settingsFocus = useRef<'backup-import' | 'goal-settings' | undefined>(undefined)
   const [profile, setProfile] = useState<Profile>('guest'),
     [tab, setTab] = useState<Tab>('today'),
@@ -62,6 +60,7 @@ export default function App() {
   const today = localDate(now)
   const online = useOnline()
   const [todayRows, setTodayRows] = useState<(Entity & { details?: EntryDetails })[]>([])
+  const [optionalState, setOptionalState] = useState('pending')
   const [loadedDay, setLoadedDay] = useState('')
   const [editorError, setEditorError] = useState('')
   const [editPreview, setEditPreview] = useState<HistoryPreview>()
@@ -74,6 +73,8 @@ export default function App() {
     [goal, setGoal] = useState<number | null>(null)
   const [goalInput, setGoalInput] = useState(__VNEXT_ENABLED__ ? '' : '2000'),
     [nextGoal, setNextGoal] = useState<number | null>(null)
+  const [goalEdited, setGoalEdited] = useState(false)
+  const [draftNickname, setDraftNickname] = useState<string>()
   const [message, setMessage] = useState(''),
     [editor, setEditor] = useState<Editor>(),
     [saving, setSaving] = useState(false)
@@ -111,7 +112,7 @@ export default function App() {
     () => setCloudDialog(undefined),
   )
   const binding = useRef<Promise<ProfileBinding> | null>(null)
-  const { undo, setUndo, add, makeCommand, commitDrink } = useRecording(
+  const { undo, setUndo, add, makeCommand, commitDrink, unconfirmed, submit, setUnconfirmed } = useRecording(
     profile,
     today,
     currentEvaluation?.eligibleMl ?? total,
@@ -123,7 +124,6 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null)
   const fileTarget = useRef<ImportTarget | null>(null)
   const features = capabilities(poseEnabled)
-  const sync = useSync(profile, features.cloud && ready)
   const switchProfile = useCallback(
     (next: Profile) => {
       if (activeProfile.current === next) return
@@ -142,8 +142,11 @@ export default function App() {
       setTotal(0)
       setGoal(null)
       setNextGoal(null)
+      setGoalEdited(false)
+      setDraftNickname(undefined)
       setGoalInput(__VNEXT_ENABLED__ ? '' : '2000')
       setUndo(undefined)
+      setUnconfirmed([])
       setRecovery(undefined)
       setEditor(undefined)
       setEditPreview(undefined)
@@ -159,80 +162,81 @@ export default function App() {
       setBoardSaving(false)
       setMessage('')
     },
-    [setImportData, setUndo],
+    [setImportData, setUndo, setUnconfirmed],
   )
-  const reload = useCallback(async () => {
-    const serial = ++request.current
-    const p = profile
-    const [start, end] = monthRange(`${month}-01`)
-    const [
-      range,
-      list,
-      futureGoal,
-      cfg,
-      pose,
-      boardCfg,
-      cs,
-      ds,
-      templates,
-      policies,
-      currentEval,
-      selectedEval,
-    ] = await Promise.all([
-      repo.days(p, start, end),
-      repo.entries(p, __VNEXT_ENABLED__ ? today : selectedDate),
-      repo.goal(p, shiftDate(today, 1)),
-      repo.setting('reminders', DEFAULT_REMINDER),
-      repo.setting('poseEnabled', false),
-      repo.setting(`board:${p}`, { enabled: false, nickname: '' }),
-      repo.conflicts(p),
-      p === 'guest' ? repo.legacyDifferences() : [],
-      __VNEXT_ENABLED__ ? repo.cups(p) : [],
-      __VNEXT_ENABLED__ ? repo.plans(p) : undefined,
-      repo.evaluateDay(p, today),
-      __VNEXT_ENABLED__ && selectedDate !== today ? repo.evaluateDay(p, selectedDate) : undefined,
-    ])
-    if (serial !== request.current || p !== activeProfile.current) return
-    setLoadedDay(p + today)
-    setTodayRows(list)
-    setCups(templates)
-    if (policies) setPlanState(policies)
-    setCurrentEvaluation(currentEval)
-    setSelectedEvaluation(selectedDate === today ? currentEval : selectedEval)
-    setDays(range)
-    if (!__VNEXT_ENABLED__) setEntries(list)
-    setTotal(currentEval.totalRecordedMl)
-    setGoal(currentEval.goalMl)
-    setNextGoal(futureGoal)
-    setReminders(cfg)
-    setPoseEnabled(pose)
-    setBoard(boardCfg)
-    setConflicts(cs)
-    setDifferences(ds)
-  }, [profile, month, selectedDate, today])
-  useEffect(() => {
-    let active = true
-    void repo
-      .initialize()
-      .then(async () => {
-        if (active) {
-          binding.current = repo.bindProfile(activeProfile.current)
-          await binding.current
-          if (!active) return
-          setReady(true)
-          setBootError('')
-        }
-      })
-      .catch((e) => {
-        if (active) {
-          setBootError(errorMessage(e))
-          setNeedsRecovery(e instanceof LedgerIdentityError)
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [bootAttempt])
+  const reload = useCallback(
+    async (signal?: AbortSignal) => {
+      const serial = ++request.current
+      const p = profile
+      const [start, end] = monthRange(`${month}-01`)
+      const [range, list, futureGoal, templates, policies, currentEval, selectedEval] = await Promise.all([
+        repo.days(p, start, end),
+        repo.entries(p, __VNEXT_ENABLED__ ? today : selectedDate),
+        repo.goal(p, shiftDate(today, 1)),
+        __VNEXT_ENABLED__ ? repo.cups(p) : [],
+        __VNEXT_ENABLED__ ? repo.plans(p) : undefined,
+        repo.evaluateDay(p, today),
+        __VNEXT_ENABLED__ && selectedDate !== today ? repo.evaluateDay(p, selectedDate) : undefined,
+      ])
+      signal?.throwIfAborted()
+      if (serial !== request.current || p !== activeProfile.current) return
+      setLoadedDay(p + today)
+      setTodayRows(list)
+      setCups(templates)
+      if (policies) setPlanState(policies)
+      setCurrentEvaluation(currentEval)
+      setSelectedEvaluation(selectedDate === today ? currentEval : selectedEval)
+      setDays(range)
+      if (!__VNEXT_ENABLED__) setEntries(list)
+      setTotal(currentEval.totalRecordedMl)
+      setGoal(currentEval.goalMl)
+      setNextGoal(futureGoal)
+      const current = () => !signal?.aborted && serial === request.current && p === activeProfile.current
+      void Promise.all([
+        repo.setting('reminders', DEFAULT_REMINDER).then((value) => {
+          if (current()) setReminders(value)
+        }),
+        repo.setting('poseEnabled', false).then((value) => {
+          if (current()) setPoseEnabled(value)
+        }),
+        repo.setting(`board:${p}`, { enabled: false, nickname: '' }).then((value) => {
+          if (current()) setBoard(value)
+        }),
+        repo.conflicts(p).then((value) => {
+          if (current()) setConflicts(value)
+        }),
+        p === 'guest' &&
+          repo.legacyDifferences().then((value) => {
+            if (current()) setDifferences(value)
+          }),
+      ])
+        .then(() => {
+          if (current()) setOptionalState('ready')
+        })
+        .catch(() => {
+          if (current()) {
+            setOptionalState('degraded')
+            setMessage('部分设置暂时无法读取，账本仍可使用。')
+          }
+        })
+    },
+    [profile, month, selectedDate, today],
+  )
+  const boot = useLedgerStartup(async (attempt) => {
+    const owner = activeProfile.current
+    await repo.initialize(undefined, attempt)
+    attempt.signal.throwIfAborted()
+    const session = await repo.bindProfile(owner, attempt)
+    attempt.phase('firstRead')
+    await reload(attempt.signal)
+    const current = await repo.currentBinding(owner)
+    attempt.signal.throwIfAborted()
+    if (activeProfile.current !== owner || current.profileGeneration !== session.profileGeneration)
+      throw new Error('资料已变化，请重新读取')
+    binding.current = Promise.resolve(session)
+  })
+  const ready = boot.state === 'ready'
+  const sync = useSync(profile, features.cloud && ready)
   useEffect(() => {
     if (!ready) return
     const refresh = () => {
@@ -306,7 +310,7 @@ export default function App() {
     const epoch = scope.current
     const isCurrent = () => epoch === scope.current
     try {
-      await action(isCurrent)
+      await withPendingWrite(() => action(isCurrent))
       if (isCurrent() && success) setMessage(success)
     } catch (e) {
       if (isCurrent()) setMessage(errorMessage(e))
@@ -430,8 +434,13 @@ export default function App() {
       if (enabled && (await repo.pending(profile)).length)
         throw new Error('请先完成记录同步和冲突处理，再加入榜单')
       if (!current(target)) return
-      await cloud.publishSummary(repo, profile.slice(5), board.nickname, enabled, true)
-      await repo.setSetting(`board:${profile}`, { ...board, enabled })
+      await cloud.publishSummary(repo, profile.slice(5), draftNickname ?? board.nickname, enabled, true)
+      await repo.setSetting(`board:${profile}`, {
+        ...board,
+        nickname: draftNickname ?? board.nickname,
+        enabled,
+      })
+      if (current(target)) setDraftNickname(undefined)
       if (current(target)) setMessage(enabled ? '已加入榜单' : '已退出榜单，公开摘要已删除')
     } catch (e) {
       if (current(target)) setMessage(errorMessage(e))
@@ -439,27 +448,7 @@ export default function App() {
       if (current(target)) setBoardSaving(false)
     }
   }
-  if (!ready)
-    return (
-      <main className="boot">
-        <Drop />
-        <h1>健康喝水</h1>
-        {bootError ? (
-          <>
-            <p role="alert">{bootError}</p>
-            {needsRecovery ? (
-              <RecoveryPanel retry={() => setBootAttempt((n) => n + 1)} />
-            ) : (
-              <p>尚未完成读取，可重试或导出旧版原始资料。</p>
-            )}
-            <button onClick={() => setBootAttempt((n) => n + 1)}>重试读取</button>
-            <button onClick={() => void exportJson('喝水-原始数据.json', readLegacy)}>导出原始数据</button>
-          </>
-        ) : (
-          <p role="status">正在读取本地记录…</p>
-        )}
-      </main>
-    )
+  if (!ready) return <StartupScreen boot={boot} key={boot.attempt} />
   const notice = (message || (features.localEdition && (undo || recovery))) && (
     <div className="notice" role="status">
       <span>{message}</span>
@@ -510,7 +499,15 @@ export default function App() {
   )
   const percent = goal ? Math.min((total / goal) * 100, 100) : 0
   return (
-    <div className={features.localEdition ? 'app-shell vnext' : 'app-shell'}>
+    <div
+      className={features.localEdition ? 'app-shell vnext' : 'app-shell'}
+      data-update-busy={saving || boardSaving}
+      data-update-draft={unconfirmed.length > 0 || goalEdited || draftNickname !== undefined}
+      data-optional={optionalState}
+      data-boot-stage="ready"
+      data-boot-generation={boot.attempt}
+      data-boot-trace={JSON.stringify(boot.trace)}
+    >
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark">
@@ -551,6 +548,13 @@ export default function App() {
           </div>
           {!features.localEdition && <span className="edition">v{__CLOUD_ENABLED__ ? '3.1' : '3.0'}</span>}
         </div>
+        {unconfirmed.map((cmd) => (
+          <div className="notice write-failure" key={cmd.commandId}>
+            <span role="alert">{cmd.amountMl} mL 保存未确认，草稿仅在本次会话保留。</span>
+            <button onClick={() => void perform(() => submit(cmd))}>重试这笔记录</button>
+          </div>
+        ))}
+        {tab === 'settings' && <OfflineStatus online={online} />}
         {(!features.localEdition || tab !== 'today') && notice}
         {differences.length > 0 && (
           <section className="card warning">
@@ -578,7 +582,7 @@ export default function App() {
             cups={cups}
             makeCommand={(cup, amount) => makeCommand(amount, { cup })}
             commit={async (command) => {
-              await commitDrink(command)
+              await submit(command)
               setRecovery(undefined)
             }}
             manage={() => setCupsOpen(true)}
@@ -771,8 +775,14 @@ export default function App() {
                   onSubmit={(e) => {
                     e.preventDefault()
                     void perform(
-                      () =>
-                        repo.setGoal(profile, parseMl(goalInput), goal === null && !features.localEdition),
+                      async (active) => {
+                        await repo.setGoal(
+                          profile,
+                          parseMl(goalInput),
+                          goal === null && !features.localEdition,
+                        )
+                        if (active()) setGoalEdited(false)
+                      },
                       goal === null && !features.localEdition ? '已设置目标' : '新目标将于明天生效',
                     )
                   }}
@@ -786,7 +796,10 @@ export default function App() {
                       step="1"
                       required
                       value={goalInput}
-                      onChange={(e) => setGoalInput(e.target.value)}
+                      onChange={(e) => {
+                        setGoalEdited(true)
+                        setGoalInput(e.target.value)
+                      }}
                     />
                   </label>
                   <button className="primary">保存目标</button>
@@ -1019,8 +1032,8 @@ export default function App() {
                   公开昵称
                   <input
                     maxLength={24}
-                    value={board.nickname}
-                    onChange={(e) => setBoard({ ...board, nickname: e.target.value })}
+                    value={draftNickname ?? board.nickname}
+                    onChange={(e) => setDraftNickname(e.target.value)}
                   />
                 </label>
                 <div className="action-grid">

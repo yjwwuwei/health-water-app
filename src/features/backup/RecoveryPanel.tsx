@@ -22,8 +22,10 @@ export function RecoveryPanel({ retry }: { retry: () => void }) {
     }
   }
   return (
-    <section className="card" aria-label="恢复本地账本">
-      <p>当前账本与上次使用时的标识不一致。请先保留可读数据，再选择完整的本地版备份。</p>
+    <section data-update-busy={busy} data-update-draft={!!backup} className="card" aria-label="恢复本地账本">
+      <p>
+        当前账本与上次使用时的标识不一致。导出只包含这份库中可读的游客记录，来源和完整性待核对。请保留原库和外部备份。
+      </p>
       <button
         disabled={busy}
         onClick={() =>
@@ -73,6 +75,14 @@ export function RecoveryPanel({ retry }: { retry: () => void }) {
           </button>
         </>
       )}
+      {backup && (
+        <button disabled={busy} onClick={() => setBackup(undefined)}>
+          取消恢复
+        </button>
+      )}
+      <button disabled={busy} onClick={retry}>
+        重试读取
+      </button>
       {error && <p role="alert">{error}</p>}
       {status && <p role="status">{status}</p>}
     </section>

@@ -688,9 +688,28 @@ strong {
   padding: 24px;
   color: var(--blue);
 }
+.startup .startup-actions {
+  width: min(100%, 32rem);
+  color: var(--ink);
+}
+.startup-actions button,
+.startup-actions summary {
+  margin: 0.4rem;
+  min-height: 44px;
+}
+.startup-actions ol {
+  overflow-wrap: anywhere;
+}
+.update-banner p {
+  margin: 0 0 0.5em;
+}
 .boot p {
   text-align: center;
   font-size: 14px;
+}
+.startup p,
+.update-banner {
+  font-size: 1rem;
 }
 .boot button {
   max-width: 300px;
@@ -797,6 +816,15 @@ dialog::backdrop {
 .update-banner button {
   font-size: 12px;
   margin-left: 10px;
+}
+.legacy-update {
+  width: min(32rem, calc(100vw - 20px));
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+}
+.legacy-update ol {
+  padding-inline-start: 1.6em;
+  line-height: 1.5;
 }
 @media (max-width: 600px) {
   .app-shell {

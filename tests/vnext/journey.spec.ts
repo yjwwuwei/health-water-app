@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises'
+import { outside, stored, injectReceiptFault } from './core10-fixture'
 import { chromium, expect, test } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
@@ -26,6 +28,7 @@ test('installs an empty guest app, records twice offline, undoes just one and co
     await expect(page.locator('.timeline li')).toHaveCount(2)
     await page.getByRole('button', { name: '撤销刚才那一笔' }).click()
     await expect(page.locator('.water-total strong')).toHaveText('250')
+    const beforeRestart = await stored(page)
     const original = await page.locator('.timeline li').innerText()
     await page.screenshot({ path: info.outputPath('today-offline.png'), fullPage: true })
     await page.getByRole('button', { name: '查看历史 →' }).click()
@@ -48,6 +51,27 @@ test('installs an empty guest app, records twice offline, undoes just one and co
     await page.getByRole('button', { name: '查看历史 →' }).click()
     await expect(page.locator('.record-list li')).toHaveCount(2)
     await page.screenshot({ path: info.outputPath('history-after-restart.png'), fullPage: true })
+    await page.getByRole('button', { name: '设置', exact: true }).click()
+    const availability = page.getByRole('region', { name: '离线与恢复' })
+    await expect(availability).toContainText('当前离线')
+    await expect(availability).toContainText('离线核心资源已确认')
+    const result = await outside(page, info.outputPath('core10-web-offline.json'))
+    const current = await stored(page)
+    expect(result.data.entities).toEqual(expect.arrayContaining(current))
+    expect(result.data.entities).toHaveLength(current.length)
+    expect(current).toEqual(expect.arrayContaining(beforeRestart))
+    expect(current.filter((e) => e.deleted)).toHaveLength(1)
+    await writeFile(
+      info.outputPath('core10-web-file.json'),
+      JSON.stringify({
+        synthetic: true,
+        bytes: result.size,
+        sha256: result.sha256,
+        entities: current.length,
+        version: result.data.version,
+        matched: ['id', 'amountMl', 'date', 'version', 'deleted'],
+      }) + '\n',
+    )
   } finally {
     await context.close()
     await rm(profile, { recursive: true, force: true, maxRetries: 3 })
@@ -77,3 +101,20 @@ test('keeps the visible draft on quota failure and saves once after retry', asyn
   await expect(page.locator('.water-total strong')).toHaveText('319')
   await expect(page.locator('.timeline li')).toContainText('茶')
 })
+for (const fault of ['abort', 'lost-ack'] as const) {
+  test('retains the original command across views and a ' + fault + ' receipt', async ({ page }) => {
+    await page.goto('./')
+    await expect(page.locator('.daily-overview')).toHaveAttribute('aria-busy', 'false')
+    await injectReceiptFault(page, fault)
+    await page.getByRole('button', { name: /^\+ 100 mL，/ }).click()
+    await expect(page.locator('.write-failure')).toContainText('保存未确认')
+    expect((await stored(page)).filter((e) => e.kind === 'entry')).toHaveLength(fault === 'abort' ? 0 : 1)
+    await page.getByRole('button', { name: '设置', exact: true }).click()
+    await expect(page.getByRole('region', { name: '离线与恢复' })).toContainText('写入未确认')
+    await page.getByRole('button', { name: '重试这笔记录' }).click()
+    await expect(page.locator('.write-failure')).toHaveCount(0)
+    const rows = await stored(page)
+    expect(rows.filter((e) => e.kind === 'entry')).toHaveLength(1)
+    expect(rows.find((e) => e.kind === 'entry')).toMatchObject({ amountMl: 100, version: 1, deleted: false })
+  })
+}

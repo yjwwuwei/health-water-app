@@ -48,6 +48,12 @@ test('offers a checked backup merge when an existing local ledger loses its iden
   })
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('账本标识')
+  const partialDownload = page.waitForEvent('download')
+  await page.getByRole('button', { name: '导出当前可读账本' }).click()
+  const partial = await partialDownload
+  expect(partial.suggestedFilename()).toContain('待核对')
+  expect(JSON.parse(await readFile((await partial.path())!, 'utf8')).entities).toEqual(backup.entities)
+  await expect(page.getByText(/来源和完整性待核对/)).toBeVisible()
   const chooser = page.getByLabel('选择 v4 恢复备份')
   await chooser.setInputFiles({
     name: 'invalid.json',
@@ -55,6 +61,9 @@ test('offers a checked backup merge when an existing local ledger loses its iden
     buffer: Buffer.from(JSON.stringify({ ...backup, sha256: 'bad' })),
   })
   await expect(page.getByText('备份完整性校验失败')).toBeVisible()
+  await chooser.setInputFiles({ name: 'valid.json', mimeType: 'application/json', buffer: bytes })
+  await page.getByRole('button', { name: '取消恢复' }).click()
+  await expect(page.getByRole('button', { name: '确认合并并重新打开' })).toHaveCount(0)
   await chooser.setInputFiles({ name: 'valid.json', mimeType: 'application/json', buffer: bytes })
   await page.getByRole('button', { name: '确认合并并重新打开' }).click()
   await expect(page.locator('.water-total strong')).toHaveText('250')

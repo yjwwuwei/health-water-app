@@ -1,0 +1,28 @@
+{
+  "installedSource": "076b780cce0cea66f074d1736c99a166e35cce1c",
+  "candidateProduct": "522ee55de453c07338cfe752100df8e32eeef42d",
+  "testCommit": "aa4dbed9b891e03c5f3cbc9906054e8499721a52",
+  "test": "two frozen clients preserve a draft, defer migration, then reopen their complete v5 ledger offline",
+  "stats": {
+    "startTime": "2026-12-03T04:04:35.376Z",
+    "duration": 76277.755,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  },
+  "wire": {
+    "baseline": "076b780cce0cea66f074d1736c99a166e35cce1c",
+    "wire": {
+      "data": "ACTIVATE_UPDATE",
+      "ports": 0
+    },
+    "disabled": true
+  },
+  "assertion": "Error: expect(locator).toContainText(expected) failed\n\nLocator: getByRole('complementary', { name: '应用更新' })\nExpected substring: \"已收到旧版的更新请求\"\nReceived string:    \"新版本已准备好，已提交的记录会保留。确认更新稍后\"\nTimeout: 5000ms",
+  "javascriptEntriesInNetworkTrace": [
+    "index-DXulnnI4.js",
+    "index-DRkIjkjX.js"
+  ],
+  "traceSHA256": "50866db1c6c9eca7f3cb58896a1e837da69eee7b499a750cc564ed21dd4b963b"
+}

@@ -1,3 +1,4 @@
+import { withPendingWrite } from '../../platform/update-activity'
 import { useState } from 'react'
 import { beverageNames, type CupTemplate, type RecordDrinkCommand } from '../../core/drink-contract'
 import { portionMl } from '../../core/cups'
@@ -44,19 +45,14 @@ export function CupIcon({ icon }: { icon: CupTemplate['icon'] }) {
 export function CupShelf({ cups, makeCommand, commit, manage, custom }: Props) {
   const [divisor, setDivisor] = useState(1),
     [pending, setPending] = useState(0)
-  const [failed, setFailed] = useState<{ command: RecordDrinkCommand; message: string }[]>([])
   const [error, setError] = useState('')
   const visible = cups.filter((c) => c.favorite && c.archivedAt === null)
   async function submit(command: RecordDrinkCommand) {
     setPending((n) => n + 1)
     try {
       await commit(command)
-      setFailed((old) => old.filter((x) => x.command.commandId !== command.commandId))
     } catch (e) {
-      setFailed((old) => [
-        ...old.filter((x) => x.command.commandId !== command.commandId),
-        { command, message: errorMessage(e) },
-      ])
+      setError(errorMessage(e))
     } finally {
       setPending((n) => n - 1)
     }
@@ -71,9 +67,11 @@ export function CupShelf({ cups, makeCommand, commit, manage, custom }: Props) {
     }
   }
   return (
-    <section className="card shelf" aria-labelledby="shelf-heading">
+    <section data-update-busy={pending > 0} className="card shelf" aria-labelledby="shelf-heading">
       <div className="section-heading">
-        <h2 id="shelf-heading" tabIndex={-1}>常用杯</h2>
+        <h2 id="shelf-heading" tabIndex={-1}>
+          常用杯
+        </h2>
         <button className="text-button" onClick={manage}>
           管理杯子
         </button>
@@ -97,7 +95,7 @@ export function CupShelf({ cups, makeCommand, commit, manage, custom }: Props) {
               className="cup-tile"
               key={c.id}
               disabled={amount < 1}
-              onClick={() => void choose(c)}
+              onClick={() => void withPendingWrite(() => choose(c)).catch((e) => setError(errorMessage(e)))}
               aria-label={`+ ${amount} mL，${c.label}，${c.beverageLabel ?? beverageNames[c.beverage]}`}
             >
               <CupIcon icon={c.icon} />
@@ -119,14 +117,6 @@ export function CupShelf({ cups, makeCommand, commit, manage, custom }: Props) {
       </button>
       {pending > 0 && <p role="status">正在保存 {pending} 笔…</p>}
       {error && <p role="alert">{error}</p>}
-      {failed.map(({ command, message }) => (
-        <div className="write-failure" key={command.commandId}>
-          <p role="alert">
-            {command.amountMl} mL 保存未确认。{message}
-          </p>
-          <button onClick={() => void submit(command)}>重试这笔记录</button>
-        </div>
-      ))}
     </section>
   )
 }

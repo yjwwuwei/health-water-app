@@ -1,0 +1,34 @@
+{
+  "baseline": "076b780cce0cea66f074d1736c99a166e35cce1c",
+  "initialEntry": "assets/index-DXulnnI4.js",
+  "candidateEntry": "assets/index-iPeLl84M.js",
+  "workers": [
+    "53b33b5b265e2f4df6bde0e9c4be7217845af342f807aa0d19a1c6f1ceecc1ba",
+    "14286093d9d7eb542001161e7c8e7a0d68e778db0f1bb74746ab69c1110e5312"
+  ],
+  "files": [
+    {
+      "bytes": 2777,
+      "sha256": "cf38044569135f5caf0d34b0fedcb02ecf8b050ef8e883ff5ba1b106f3788b98"
+    },
+    {
+      "bytes": 2777,
+      "sha256": "f33794b2951ebb6828c0081a5bea3a3ad1c8f1a5654fc773f64dfb07191889da"
+    }
+  ],
+  "matched": [
+    "entities",
+    "details",
+    "cups",
+    "restorations",
+    "planRevisions"
+  ],
+  "entities": 3,
+  "tombstones": 1,
+  "restorations": 1,
+  "planRevisions": 1,
+  "cups": 3,
+  "deferred": true,
+  "oldPagesRetained": true,
+  "offlineColdStart": true
+}
