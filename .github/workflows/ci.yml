@@ -39,6 +39,10 @@ jobs:
       - run: npm run test:e2e:vnext -- --reporter=list,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/vnext/results.json
+      - name: Verify CORE-02 Android startup failure diagnostics
+        run: node --test scripts/test-core02-launch.mjs
+        env:
+          CORE02_DIAGNOSTIC_EVIDENCE: test-results/core02-diagnostics
       - uses: actions/upload-artifact@v4
         if: always()
         with:

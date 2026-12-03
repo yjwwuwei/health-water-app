@@ -2,6 +2,14 @@
 
 CORE-10 状态为 **review**。基线是 PR #21 的普通合并 `076b780cce0cea66f074d1736c99a166e35cce1c`。首轮产品与测试提交为 `4aa5b6131d201e33b3c54d0c1ff95e313bde077c`，C10-R1 修正提交为 `220956b37279fb9b3b020ff42eae09b7f5d5c94f`。PR 正文列出候选完整 HEAD、两次触发的 CI 和附件入口。[Draft PR #23](https://github.com/yjwwuwei/health-water-app/pull/23) · [派工 #22](https://github.com/yjwwuwei/health-water-app/issues/22) · [ADR 0006](../adr/0006-offline-recovery.md)
 
+## C10-D1 启动失败诊断
+
+在 `b841c0af7d637f8ddb701e9f70bcefc7dc2154b3` 的 push 首轮，第二台 AVD 的 CORE-02 首次启动进入就绪断言的错误分支。读取恢复控件时调试目标已关闭，原异常被覆盖。该次 push 为 10/11，同 HEAD 的 PR 为 11/11。两次各运行一次。该 push 的首错、目标关闭原因，以及更早 main 第三台的挂起原因仍未知。[失败附件 15684807758](https://github.com/yjwwuwei/health-water-app/actions/runs/47033755668/artifacts/15684807758) · [Chat 复评](https://github.com/yjwwuwei/health-water-app/pull/23#pullrequestreview-6163872955)
+
+CORE-02 设备驱动先记录首错的阶段、名称、消息、栈与耗时，再分别采集诊断，最后抛回同一个异常。每次启动只观察有限次数的阶段码。失败时按原测试包和 PID 查询最多 80 行 logcat，仅保留固定标记计数和匹配的退出原因。WebView PID 来自调试端点，页面、上下文、连接和 ADB 各自记录，缺失值为 `unknown`。设备报告仍写入 `core02-android-fresh.json` 或 `core02-android-saved.json`。[启动与诊断](../../scripts/core02-launch.mjs)
+
+运行 `node --test scripts/test-core02-launch.mjs`。实际 Chromium 页面配合可控 ADB 输入，分别验证就绪失败且诊断也失败、页面关闭、诊断全部可读。三组均断言抛出的对象与首错相同。另覆盖清理失败时仍尝试写入 FAIL 报告。新 HEAD 的两次 Actions、设备实测和受控 JSON 在 PR 正文列出。[回归代码](../../scripts/test-core02-launch.mjs) · [Draft PR #23](https://github.com/yjwwuwei/health-water-app/pull/23)
+
 ## C10-R1 旧网页版升级
 
 **红测。** 在专属 Cloud 中，用 `git archive` 展开冻结基线，在独立目录按该版锁文件执行 `npm ci` 和 `npm run build:vnext`。Chromium 安装该生产构建后，在同一源切换至评审版本 `522ee55de453c07338cfe752100df8e32eeef42d`。测试提交 `aa4dbed9b891e03c5f3cbc9906054e8499721a52` 保留了评审版本的页面和 worker。点击真实「保存并更新」后，worker 收到裸字符串、0 个端口，按钮随即保持禁用。另一个旧页有未提交的 317 mL，新开的应用页却只显示普通「确认更新」。测试在要求显示旧版迁移指引处失败。[失败断言与资源指纹](evidence/core10-r1/red-result.json) · [红测截图](evidence/core10-r1/red-companion-on-open.png)

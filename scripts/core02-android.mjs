@@ -1,16 +1,35 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
+import { promisify } from 'node:util'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { _android } from 'playwright'
 import { expect } from '@playwright/test'
 import { deviceRhythm } from './reminder-rhythm-device.mjs'
 import { androidWindowHierarchy } from './android-window-hierarchy.mjs'
+import { finishCore02, launchCore02 } from './core02-launch.mjs'
 
 const [scenario, serial, directory] = process.argv.slice(2)
 assert.ok(['fresh', 'saved'].includes(scenario) && /^emulator-\d+$/.test(serial) && directory)
 const pkg = 'com.yjwwuwei.healthwater.dev'
 const adb = (...args) => execFileSync('adb', ['-s', serial, ...args], { maxBuffer: 8 * 1024 * 1024 })
+const exec = promisify(execFile)
+async function boundedAdb(args, timeout) {
+  let failure = 'denied'
+  try {
+    const { stdout, stderr } = await exec('adb', ['-s', serial, ...args], {
+      timeout,
+      killSignal: 'SIGKILL',
+      maxBuffer: 64 * 1024,
+    })
+    if (!/permission deni(?:ed|al)|not permitted/i.test(stderr + stdout)) return stdout.trim()
+  } catch (error) {
+    failure = error.killed ? 'deadline' : (error.code ?? 'unavailable')
+  }
+  // A child-process error includes raw command output. Only the failure code leaves this probe.
+  throw new Error('adb command unavailable (' + failure + ')')
+}
+const inspectAdb = (...args) => boundedAdb(args, 1200)
 const shell = (...args) =>
   adb('shell', ...args)
     .toString()
@@ -32,35 +51,9 @@ const stage = (name) => {
 }
 const originalMode = shell('settings', 'get', 'global', 'airplane_mode_on')
 async function launch() {
-  const start = Date.now()
   const timing = {}
   report.launches.push(timing)
-  shell('am', 'force-stop', pkg)
-  shell('am', 'start', '-W', '-n', pkg + '/com.yjwwuwei.healthwater.MainActivity')
-  const pid = shell('pidof', pkg)
-  const page = await (
-    await device.webView({ socketName: 'webview_devtools_remote_' + pid }, { timeout: 30000 })
-  ).page()
-  timing.webViewMs = Date.now() - start
-  const deviceTimeout = 18000
-  page.setDefaultTimeout(deviceTimeout)
-  const overview = page.locator('.daily-overview')
-  try {
-    // Connecting to the WebView does not finish the first ledger read. Playwright's
-    // assertion timeout is independent of page.setDefaultTimeout.
-    await expect(overview).toHaveAttribute('aria-busy', 'false', { timeout: deviceTimeout })
-  } catch (error) {
-    timing.elapsedMs = Date.now() - start
-    timing.overviewBusy = await overview
-      .first()
-      .getAttribute('aria-busy', { timeout: 1000 })
-      .catch(() => null)
-    timing.recoveryVisible = await page.getByRole('region', { name: '恢复本地账本' }).isVisible()
-    throw error
-  }
-  timing.ledgerReadyMs = Date.now() - start
-  await expect(page.getByText('离线 · 本地记录')).toBeVisible()
-  return page
+  return launchCore02({ device, pkg, shell, inspectAdb, timing })
 }
 function permission() {
   const runtime = shell('dumpsys', 'package', pkg).match(
@@ -246,13 +239,23 @@ try {
   report.error = String(error).split('\n')[0].slice(0, 300)
   throw error
 } finally {
-  try {
-    shell('cmd', 'connectivity', 'airplane-mode', originalMode === '1' ? 'enable' : 'disable')
-  } finally {
-    await device.close()
-    await writeFile(
-      path.join(directory, 'core02-android-' + scenario + '.json'),
-      JSON.stringify(report, null, 2) + '\n',
-    )
-  }
+  await finishCore02(
+    report,
+    [
+      [
+        'restore-airplane-mode',
+        () =>
+          boundedAdb(
+            ['shell', 'cmd', 'connectivity', 'airplane-mode', originalMode === '1' ? 'enable' : 'disable'],
+            7000,
+          ),
+      ],
+      ['close-device', () => device.close()],
+    ],
+    () =>
+      writeFile(
+        path.join(directory, 'core02-android-' + scenario + '.json'),
+        JSON.stringify(report, null, 2) + '\n',
+      ),
+  )
 }
