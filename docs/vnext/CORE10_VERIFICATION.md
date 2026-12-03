@@ -1,6 +1,16 @@
 # CORE-10 离线更新与数据恢复验收
 
-CORE-10 状态为 **review**。基线是 PR #21 的普通合并 `076b780cce0cea66f074d1736c99a166e35cce1c`。专属 Cloud 的本轮产品与测试提交为 `4aa5b6131d201e33b3c54d0c1ff95e313bde077c`。最终 PR 正文列出候选完整 HEAD、同 HEAD 的 push、PR 检查及下载入口。[派工 #22](https://github.com/yjwwuwei/health-water-app/issues/22) · [ADR 0006](../adr/0006-offline-recovery.md) · [机器记录](evidence/core10/checks.json)
+CORE-10 状态为 **review**。基线是 PR #21 的普通合并 `076b780cce0cea66f074d1736c99a166e35cce1c`。首轮产品与测试提交为 `4aa5b6131d201e33b3c54d0c1ff95e313bde077c`，C10-R1 修正提交为 `220956b37279fb9b3b020ff42eae09b7f5d5c94f`。PR 正文列出候选完整 HEAD、两次触发的 CI 和附件入口。[Draft PR #23](https://github.com/yjwwuwei/health-water-app/pull/23) · [派工 #22](https://github.com/yjwwuwei/health-water-app/issues/22) · [ADR 0006](../adr/0006-offline-recovery.md)
+
+## C10-R1 旧网页版升级
+
+**红测。** 在专属 Cloud 中，用 `git archive` 展开冻结基线，在独立目录按该版锁文件执行 `npm ci` 和 `npm run build:vnext`。Chromium 安装该生产构建后，在同一源切换至评审版本 `522ee55de453c07338cfe752100df8e32eeef42d`。测试提交 `aa4dbed9b891e03c5f3cbc9906054e8499721a52` 保留了评审版本的页面和 worker。点击真实「保存并更新」后，worker 收到裸字符串、0 个端口，按钮随即保持禁用。另一个旧页有未提交的 317 mL，新开的应用页却只显示普通「确认更新」。测试在要求显示旧版迁移指引处失败。[失败断言与资源指纹](evidence/core10-r1/red-result.json) · [红测截图](evidence/core10-r1/red-companion-on-open.png)
+
+**绿测。** 用同一冻结构建安装旧版，再供应修正后的生产构建。单旧页场景中，已经打开的新页收到旧按钮请求并显示步骤。双旧页场景中，点击旧按钮后再开新标签页也能读到请求。用户可以延后、从设置重新查看步骤，两个旧文档均保持原实例。第二页保留并成功提交了 317 mL。最后一个旧窗口关闭前，新 worker 始终等待。用户断网、关闭该窗口并退出浏览器后，在同一持久化配置中冷开原网址，读到新版和 567 mL。[旧确认按钮](evidence/core10-r1/legacy-confirmed.png) · [第二页草稿](evidence/core10-r1/legacy-other-draft.png) · [迁移步骤](evidence/core10-r1/legacy-migration-steps.png) · [离线重开](evidence/core10-r1/legacy-offline-reopen.png)
+
+**账本核对。** 迁移前后通过界面各下载一份 v5 文件。三条饮水实体的 ID、日期、毫升数和版本逐字段一致，包括一条版本为 2 的删除墓碑。700 mL 次日白水计划、三个杯型（含改名的杯）、饮品快照、恢复记录与原墓碑的关联均一致。两份合成文件各 2777 字节，分别保留导出时间与校验值。其他应用的缓存仍可读。[旧版导出](evidence/core10-r1/legacy-before-v5.json) · [新版离线导出](evidence/core10-r1/legacy-after-v5.json) · [文件与 worker 的 SHA-256](evidence/core10-r1/legacy-migration.json)
+
+旧页没有接收迁移指引或回复草稿握手的代码，原按钮会保持禁用。联网另开原网址可查看指引，也可直接逐页保存、等回执、关闭全部应用窗口后重开。两条旧版场景、原候选 A/B（跨页草稿和在途回执）、404、传输中断、缓存额度异常共 6/6 通过。冻结基线使用仓库支持的 vNext Web 构建，可选姿势模型未打入旧构建。[操作说明](../../README.md#旧网页版点了保存并更新后怎样继续) · [绿测结果及消息实录](evidence/core10-r1/green-result.json) · [Chat 行内评审](https://github.com/yjwwuwei/health-water-app/pull/23#discussion_r4779540377)
 
 ## 原 main 的启动失败
 
@@ -21,7 +31,7 @@ CORE-10 状态为 **review**。基线是 PR #21 的普通合并 `076b780cce0cea6
 | C10-07 第三台 AVD | 预先固定三个样本，依次为空白首次打开、保留已初始化空游客、保留导入账本。每次 force-stop 后主动开启。保留旧回归自身的额外重开，独立记录三个样本。主机时间来自调用 am start 前、Activity 返回、调试连通、观察到账本可用；页面阶段时间从本次 React 启动尝试起算。任一失败即保留证据并中止，未执行的样本可从已记录条数辨认。Cloud 无 KVM/系统镜像，结果由同 HEAD Actions 的 `core10-android-startup.json` 提供。[设备脚本](../../scripts/core08-android-files.mjs) |
 | C10-08 可用性与隐私 | 360px/200% 字号下实测键盘焦点、状态播报元素、操作与横向布局。启动诊断只输出允许的阶段码、毫秒、有限错误分类与状态。设备探针只保存日志标记计数。RHY-R1、C06-R1、C07-R1、引导、提醒控制、备份和离线回归沿用现有入口。[慢启动](evidence/core10/slow-360-200.png) · [不可读状态](evidence/core10/error-360-200.png) |
 
-## Cloud 结果
+## 首轮 Cloud 结果
 
 类型检查与 lint 通过，187 项单测、8 项 v3 及 40 项 vNext 生产测试通过。八个构建变体各自通过发布资源检查、凭证扫描与 Chromium smoke。Android dev APK、app 测试 APK 与 JVM 单测的结果及本地哈希记录在机器证据中。[逐项命令与退出码](evidence/core10/checks.json) · [Web 离线导出实物](evidence/core10/web-offline.json)
 

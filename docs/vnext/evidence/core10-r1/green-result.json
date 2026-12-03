@@ -1,0 +1,70 @@
+{
+  "source": "220956b37279fb9b3b020ff42eae09b7f5d5c94f",
+  "frozenSource": "076b780cce0cea66f074d1736c99a166e35cce1c",
+  "browser": "Chromium 159.0.8154.6 (Playwright 1.65.2, revision 1255)",
+  "command": "npm run build:vnext && npm run test:e2e:vnext -- tests/vnext/core10-legacy-update.spec.ts tests/vnext/core10-update.spec.ts",
+  "stats": {
+    "startTime": "2026-12-03T04:11:06.979Z",
+    "duration": 89126.243,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "results": [
+    {
+      "test": "the single frozen client can finish its pending update without clearing data",
+      "status": "expected",
+      "attempts": 1
+    },
+    {
+      "test": "two frozen clients preserve a draft, defer migration, then reopen their complete v5 ledger offline",
+      "status": "expected",
+      "attempts": 1
+    },
+    {
+      "test": "real A/B rollout preserves the complete offline ledger and protects other windows and in-flight receipts",
+      "status": "expected",
+      "attempts": 1
+    },
+    {
+      "test": "retains the A offline shell and ledger after actual worker installation fails with 404",
+      "status": "expected",
+      "attempts": 1
+    },
+    {
+      "test": "retains the A offline shell and ledger after actual worker installation fails with interrupted",
+      "status": "expected",
+      "attempts": 1
+    },
+    {
+      "test": "retains the A offline shell and ledger after actual worker installation fails with worker-quota",
+      "status": "expected",
+      "attempts": 1
+    }
+  ],
+  "observedLegacyRequests": [
+    {
+      "testDir": "vnext-core10-legacy-update-01440-pdate-without-clearing-data-chromium",
+      "message": {
+        "baseline": "076b780cce0cea66f074d1736c99a166e35cce1c",
+        "wire": {
+          "data": "ACTIVATE_UPDATE",
+          "ports": 0
+        },
+        "disabled": true
+      }
+    },
+    {
+      "testDir": "vnext-core10-legacy-update-42a06--complete-v5-ledger-offline-chromium",
+      "message": {
+        "baseline": "076b780cce0cea66f074d1736c99a166e35cce1c",
+        "wire": {
+          "data": "ACTIVATE_UPDATE",
+          "ports": 0
+        },
+        "disabled": true
+      }
+    }
+  ]
+}

@@ -4,6 +4,8 @@
 
 启动安全出口、两版本确认更新和保留数据恢复已提交评审。64 项中 22 项 done、1 项 review、41 项 planned。原 main 第三台 AVD 的具体挂起环节仍未知。[验收与原失败证据](CORE10_VERIFICATION.md) · [派工 #22](https://github.com/yjwwuwei/health-water-app/issues/22) · [ADR 0006](../adr/0006-offline-recovery.md)
 
+PR #23 首评提出 C10-R1。已追加冻结旧版到候选 worker 的保留数据迁移路径，以及生产 Chromium 的单页、双页草稿和离线冷开红绿证据，等待 Chat 复评。[C10-R1 验收](CORE10_VERIFICATION.md#c10-r1-旧网页版升级) · [行内意见](https://github.com/yjwwuwei/health-water-app/pull/23#discussion_r4779540377)
+
 ## REM-04、REM-05、REM-07 · done
 
 PR #21 的评审提交为 `978c6da2ba8b831658838df1308c62530abc33dd`，Chat 评审 6151381470（COMMENTED），实际合并提交 `076b780cce0cea66f074d1736c99a166e35cce1c`。合并后 main CI 46888785757 attempt 1 为 10/11，第三台 API 36 AVD 等待首页超时。其余十项成功。以下保留合并前的交付记录。[合并与评审](https://github.com/yjwwuwei/health-water-app/pull/21#pullrequestreview-6151381470) · [失败设备 job](https://github.com/yjwwuwei/health-water-app/actions/runs/46888785757/job/143486919765)
