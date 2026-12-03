@@ -34,6 +34,8 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/results.json
       - run: npm run build:vnext
+      - name: Fetch the fixed C10-R1 legacy build source
+        run: git fetch --no-tags --depth=1 origin 076b780cce0cea66f074d1736c99a166e35cce1c
       - run: npm run test:e2e:vnext -- --reporter=list,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/vnext/results.json

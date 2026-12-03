@@ -1,11 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
-import { createServer } from 'node:http'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { build } from 'vite'
 import { createHash } from 'node:crypto'
+import { rollout, ready, update } from './core10-rollout'
 import { button, injectReceiptFault, outside, stored } from './core10-fixture'
 
 const base = '/health-water-app/'
@@ -46,89 +45,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (b) await rm(b, { recursive: true, force: true })
 })
-type Fault = '404' | 'interrupted' | 'worker-quota'
-async function site(fault?: Fault) {
-  let root = a,
-    failures = 0
-  const server = createServer(async (req, res) => {
-    const name = new URL(req.url!, 'http://localhost').pathname
-    if (!name.startsWith(base)) {
-      res.writeHead(404).end()
-      return
-    }
-    const file = name.slice(base.length) || 'index.html'
-    const target = path.resolve(root, file)
-    if (!target.startsWith(root + path.sep)) {
-      res.writeHead(403).end()
-      return
-    }
-    try {
-      let bytes = await readFile(target)
-      if (root === b && fault && file === entryB && fault !== 'worker-quota') {
-        failures++
-        if (fault === '404') res.writeHead(404).end()
-        else {
-          res.writeHead(200, { 'Content-Type': 'application/javascript', 'Content-Length': bytes.length })
-          res.write(bytes.subarray(0, 32))
-          res.socket?.destroy()
-        }
-        return
-      }
-      if (root === b && file === 'sw.js' && fault === 'worker-quota') {
-        failures++
-        bytes = Buffer.concat([
-          Buffer.from(
-            "Cache.prototype.addAll=async()=>{throw new DOMException('fixture quota','QuotaExceededError')}\n",
-          ),
-          bytes,
-        ])
-      }
-      const types: Record<string, string> = {
-        '.js': 'application/javascript',
-        '.html': 'text/html',
-        '.css': 'text/css',
-        '.json': 'application/json',
-        '.png': 'image/png',
-      }
-      res
-        .writeHead(200, {
-          'Content-Type': types[path.extname(file)] ?? 'application/octet-stream',
-          'Cache-Control': 'no-cache',
-        })
-        .end(bytes)
-    } catch {
-      res.writeHead(404).end()
-    }
-  })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  return {
-    url: 'http://127.0.0.1:' + (server.address() as AddressInfo).port + base,
-    deploy() {
-      root = b
-    },
-    failures: () => failures,
-    close: () =>
-      new Promise<void>((resolve) => {
-        server.close(() => resolve())
-        server.closeAllConnections()
-      }),
-  }
-}
-async function ready(page: Page) {
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready
-    if (!navigator.serviceWorker.controller)
-      await new Promise<void>((resolve) =>
-        navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }),
-      )
-  })
-  await expect(page.locator('.daily-overview')).toHaveAttribute('aria-busy', 'false')
-}
-async function update(page: Page) {
-  await page.evaluate(async () => {
-    await (await navigator.serviceWorker.getRegistration())!.update()
-  })
-}
 async function tab(page: Page, name: string) {
   await page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
 }
@@ -140,7 +56,7 @@ test('real A/B rollout preserves the complete offline ledger and protects other 
   page,
   context,
 }, info) => {
-  const host = await site()
+  const host = await rollout(a, b)
   try {
     await page.goto(host.url)
     await ready(page)
@@ -250,7 +166,7 @@ for (const fault of ['404', 'interrupted', 'worker-quota'] as const) {
   test(
     'retains the A offline shell and ledger after actual worker installation fails with ' + fault,
     async ({ page, context }) => {
-      const host = await site(fault)
+      const host = await rollout(a, b, { kind: fault, entry: entryB })
       try {
         await page.goto(host.url)
         await ready(page)
